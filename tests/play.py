@@ -114,6 +114,22 @@ TURNS = """wind => {
   T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
 
+# Tempo und Höhe im einfachen Modus auf flachem Wasser: halber Wind, am Wind (nur kurz angetippt, dann losgelassen), voll angeluvt und Raumwind.
+# Liefert je Kurs km/h und den gefahrenen Winkel zum Wind über Grund. Dazu die Zeit bis 25 km/h.
+POLAR = """wind => {
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = {};
+  const run = (name, ctl) => {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); let sum = 0, n = 0, x = 0, z = 0, t25 = 0;
+    for (let i = 0; i < 1080; i++) {
+      const o = wrap(T.P.yaw - Math.atan2(T.W.x, T.W.z)); T.inp.ax = ctl(i / 60, Math.sign(o) || 1, Math.abs(o)); T.advance(1 / 60); const v = Math.hypot(T.P.vx, T.P.vz) * 3.6;
+      if (!t25 && v > 25) t25 = i / 60; if (i === 600) { x = T.P.x; z = T.P.z; } if (i >= 600) { sum += v; n++; }
+    }
+    T.inp.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; out[name] = [Math.round(sum / n), Math.round(Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3), +t25.toFixed(1)];
+  };
+  run('halb', () => 0); run('hoch', (t, s) => t > 6 && t < 7.2 ? -s : 0); run('voll', (t, s) => t > 6 ? -s : 0); run('raum', (t, s, o) => t > 6 ? Math.max(-0.4, Math.min(0.4, (o - 1.25) * 3)) * s : 0);
+  return out;
+}"""
+
 # Trick-Menü: Jeder Trick jeder Sportart wird im Sprung angetippt, muss gezählt werden und sicher enden. Zu spät gewählt zählt er nicht.
 MENU = """sport => {
   T.R.setPixelRatio(1); T.R.setSize(64, 36, false);
@@ -250,6 +266,12 @@ def main():
                     errors.append(f"Kite {wind} kn: Loop zu eng, der Kite dreht fast auf der Stelle")
                 if r["fail"]:
                     errors.append(f"Kite {wind} kn: Loop misslingt bei Druck {r['fail']} Bilder nach dem Absprung")
+            r = page.evaluate(POLAR, wind); soll = {12: (24, 17, 26), 18: (36, 24, 43), 25: (44, 32, 53), 33: (52, 38, 62)}[wind]
+            print(f"Kite {wind} kn: " + ", ".join(f"{n} {r[k][0]} km/h bei {r[k][1]}°" for k, n in (("halb", "halber Wind"), ("hoch", "am Wind"), ("voll", "voll angeluvt"), ("raum", "Raumwind"))) + f", 25 km/h nach {r['halb'][2]} s")
+            if r["halb"][0] < soll[0] or r["hoch"][0] < soll[1] or r["raum"][0] < soll[2] or r["raum"][0] <= r["halb"][0]:
+                errors.append(f"Kite {wind} kn: zu langsam {r}")
+            if not 60 <= r["voll"][1] <= 81 or r["hoch"][1] > (83 if wind == 12 else 76) or r["halb"][1] > 94 or r["voll"][0] < soll[1] * 0.75:
+                errors.append(f"Kite {wind} kn: läuft keine Höhe oder verhungert am Wind {r}")
             r = page.evaluate(TURNS, wind)
             print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
             if not r["up"] or r["jibe"] > 7:

@@ -23,7 +23,7 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 
 ### Kiten
 
-- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt.
+- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
 
 Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
@@ -110,6 +110,19 @@ Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapz
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
+
+Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
+
+| Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
+|---|---|---|---|---|---|
+| 12 kn | 17 m² | 33 (91°) | 35 (111°) | 21 (74°) | 6 |
+| 18 kn | 12 m² | 44 (91°) | 51 (110°) | 27 (67°) | 10 |
+| 25 kn | 9 m² | 54 (90°) | 63 (111°) | 32 (69°) | 12 |
+| 33 kn | 6 m² | 63 (92°) | 76 (111°) | 37 (70°) | 12 |
+
+„Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
+
+Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
 
 ## Testen
 
