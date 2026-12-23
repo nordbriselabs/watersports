@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Luv und Lee</title>
+<meta name="claude:search" content="3D-Wassersportspiel im Browser: Surfen, Windsurfen, Kitesurfen, Wingfoilen und Stand-up-Paddling an der Nordsee, auf einem Bergsee und auf einer Flusswelle. Man steuert per Touch oder Tastatur, nutzt Wind und Wellen, springt Tricks und fährt Bojen an. Wassersport-Simulation, Surf Game, Kite Game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f6f3ea;--deep:#0b2a36;--sun:#e2572b;--line:rgba(246,243,234,.28)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#12323f;color:var(--ink);font:600 17px/1.35 "Saira Condensed","Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);background:linear-gradient(to top,rgba(7,30,40,.94) 0,rgba(7,30,40,.82) 42%,rgba(7,30,40,0) 78%);overflow-y:auto;touch-action:pan-y}
+#menu>div{width:100%;max-width:520px}h1{font-size:clamp(50px,14vw,84px);line-height:.88;margin:0 0 14px;font-weight:800;letter-spacing:-.01em}
+.row{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:8px;align-items:center}.row>span{flex:0 0 58px;color:rgba(246,243,234,.72);font-weight:500}
+.row>div{display:flex;flex-wrap:wrap;gap:0 16px;flex:1}.row button{min-height:44px;font-size:20px;color:rgba(246,243,234,.68);border-bottom:3px solid transparent}.row button[aria-pressed=true]{color:var(--ink);border-color:var(--sun)}
+#sport button{font-size:25px;font-weight:700}#hint{margin:6px 0 14px;font-weight:500;color:rgba(246,243,234,.86);min-height:46px;max-width:46ch}
+.go{background:var(--sun);min-height:54px;padding:0 30px;font-size:23px;font-weight:700;border-radius:4px}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 6px rgba(5,25,35,.6);padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px)}
+#tl{position:absolute;font-variant-numeric:tabular-nums}#v{font-size:58px;line-height:.85;font-weight:800}#v small{font-size:20px;font-weight:600;margin-left:5px}#sub{margin-top:7px;font-size:18px}
+#tr{position:absolute;right:calc(env(safe-area-inset-right) + 16px);display:flex;gap:10px;align-items:flex-start}#rose{width:66px;height:66px}
+.ic{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(8,36,48,.5);display:grid;place-items:center}.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#ics{display:grid;gap:8px}
+#msg{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:clamp(32px,9vw,54px);line-height:1;font-weight:800;opacity:0;transition:opacity .25s;padding:0 16px}#msg small{display:block;font-size:22px;font-weight:600;margin-top:6px}
+#tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 176px);text-align:center;font-size:18px;opacity:0;transition:opacity .4s}
+#stick{position:absolute;left:calc(env(safe-area-inset-left) + 20px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:132px;height:132px;border-radius:50%;border:2px solid var(--line);background:rgba(8,36,48,.22)}#knob{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:rgba(246,243,234,.82)}
+#act{pointer-events:auto;position:absolute;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 36px);width:108px;height:108px;border-radius:50%;background:rgba(226,87,43,.88);font-size:21px;font-weight:700;touch-action:none;text-shadow:none}#act.on{background:#f0b429;color:#0b2a36}
+#ld{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:124px;height:124px;transform:rotate(-90deg)}#ld circle{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:371;stroke-dashoffset:371}
+#fade{position:fixed;inset:0;background:#0b2a36;opacity:0;pointer-events:none;transition:opacity .28s}
+#load{position:fixed;inset:0;background:#12323f;display:grid;place-content:center;text-align:center;padding:24px;transition:opacity .5s}#load b{font-size:44px;font-weight:800;line-height:1}
+@media(max-height:520px){#menu{background:linear-gradient(to right,rgba(7,30,40,.94),rgba(7,30,40,.7) 50%,rgba(7,30,40,0) 80%);justify-content:safe center}h1{font-size:40px;margin-bottom:4px}#sport button{font-size:21px}#sport{gap:0 14px;flex-wrap:nowrap}#hint{margin:2px 0 6px;min-height:0}.row{margin-bottom:0}#msg{top:16%}#tip{bottom:18px;left:170px;right:150px}#stick{bottom:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="tl"><div id="v"><span id="vn">0</span><small>km/h</small></div><div id="sub"></div></div>
+ <div id="tr"><canvas id="rose" width="132" height="132" aria-label="Windrichtung und nächste Boje"></canvas><div id="ics">
+  <button class="ic" id="bm" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="ic" id="bc" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+  <button class="ic" id="bs" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sw" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></div></div>
+ <div id="msg"></div><div id="tip"></div><div id="stick"><div id="knob"></div></div>
+ <svg id="ld" viewBox="0 0 124 124"><circle cx="62" cy="62" r="59"/></svg><button id="act">Sprung</button>
+</div>
+<div id="menu" hidden><div>
+ <h1>Luv und Lee</h1>
+ <div class="row" id="sport"></div>
+ <div class="row"><span>Revier</span><div id="spot"></div></div><div class="row"><span>Wind</span><div id="wind"></div></div><div class="row"><span>Licht</span><div id="light"></div></div>
+ <p id="hint"></p><button class="go" id="go">Aufs Wasser</button>
+</div></div>
+<div id="fade"></div><div id="load"><b>Luv und Lee</b><span id="lt">Wind und Wellen werden geladen</span></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Das Spiel konnte nicht starten: '+(e.message||'3D-Bibliothek nicht erreichbar')},true)</script>
+<script type="module" src="./js/game.js"></script>
+</body></html>
