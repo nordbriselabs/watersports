@@ -23,11 +23,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #msg{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:clamp(32px,9vw,54px);line-height:1;font-weight:800;opacity:0;transition:opacity .25s;padding:0 16px}#msg small{display:block;font-size:22px;font-weight:600;margin-top:6px}
 #tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 176px);text-align:center;font-size:18px;opacity:0;transition:opacity .4s}
 #stick{position:absolute;left:calc(env(safe-area-inset-left) + 20px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:132px;height:132px;border-radius:50%;border:2px solid var(--line);background:rgba(8,36,48,.22)}#knob{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:rgba(246,243,234,.82)}
+#bar{pointer-events:auto;position:absolute;right:calc(env(safe-area-inset-right) + 20px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:132px;height:132px;border-radius:50%;border:2px solid var(--line);background:rgba(8,36,48,.22)}#bknob{position:absolute;left:21px;top:55px;width:86px;height:18px;border-radius:9px;background:linear-gradient(to right,var(--sun) 0 34%,var(--ink) 34% 66%,var(--deep) 66%);box-shadow:0 0 0 2px var(--ink)}
 #act{pointer-events:auto;position:absolute;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 36px);width:108px;height:108px;border-radius:50%;background:rgba(226,87,43,.88);font-size:21px;font-weight:700;touch-action:none;text-shadow:none}#act.on{background:#f0b429;color:#0b2a36}
 #ld{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:124px;height:124px;transform:rotate(-90deg)}#ld circle{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:371;stroke-dashoffset:371}
 #fade{position:fixed;inset:0;background:#0b2a36;opacity:0;pointer-events:none;transition:opacity .28s}
 #load{position:fixed;inset:0;background:#12323f;display:grid;place-content:center;text-align:center;padding:24px;transition:opacity .5s}#load b{font-size:44px;font-weight:800;line-height:1}
-@media(max-height:520px){#menu{background:linear-gradient(to right,rgba(7,30,40,.94),rgba(7,30,40,.7) 50%,rgba(7,30,40,0) 80%);justify-content:safe center}h1{font-size:40px;margin-bottom:4px}#sport button{font-size:21px}#sport{gap:0 14px;flex-wrap:nowrap}#hint{margin:2px 0 6px;min-height:0}.row{margin-bottom:0}#msg{top:16%}#tip{bottom:18px;left:170px;right:150px}#stick{bottom:14px}}
+@media(max-height:520px){#menu{background:linear-gradient(to right,rgba(7,30,40,.94),rgba(7,30,40,.7) 50%,rgba(7,30,40,0) 80%);justify-content:safe center}h1{font-size:40px;margin-bottom:4px}#sport button{font-size:21px}#sport{gap:0 14px;flex-wrap:nowrap}#hint{margin:2px 0 6px;min-height:0}.row{margin-bottom:0}#msg{top:16%}#tip{bottom:18px;left:170px;right:150px}#go{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px)}#stick,#bar{bottom:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -37,13 +38,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <button class="ic" id="bm" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="ic" id="bc" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
   <button class="ic" id="bs" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sw" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></div></div>
- <div id="msg"></div><div id="tip"></div><div id="stick"><div id="knob"></div></div>
+ <div id="msg"></div><div id="tip"></div><div id="stick"><div id="knob"></div></div><div id="bar" hidden><div id="bknob"></div></div>
  <svg id="ld" viewBox="0 0 124 124"><circle cx="62" cy="62" r="59"/></svg><button id="act">Sprung</button>
 </div>
 <div id="menu" hidden><div>
  <h1>Luv und Lee</h1>
  <div class="row" id="sport"></div>
- <div class="row"><span>Revier</span><div id="spot"></div></div><div class="row"><span>Wind</span><div id="wind"></div></div><div class="row"><span>Licht</span><div id="light"></div></div>
+ <div class="row"><span>Revier</span><div id="spot"></div></div><div class="row"><span>Wind</span><div id="wind"></div></div><div class="row" id="rbar"><span>Kite</span><div id="bar-opt"></div></div><div class="row"><span>Licht</span><div id="light"></div></div>
  <p id="hint"></p><button class="go" id="go">Aufs Wasser</button>
 </div></div>
 <div id="fade"></div><div id="load"><b>Luv und Lee</b><span id="lt">Wind und Wellen werden geladen</span></div>
