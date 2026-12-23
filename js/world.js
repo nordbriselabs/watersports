@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { WAVE_GLSL, SHORE_GLSL } from './waves.js';
 import { Foam, FOAM_M } from './foam.js';
+import { REAL } from './spots.js';
 
 // ---------- Rauschen ----------
 const ih = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
@@ -20,9 +21,9 @@ function erode(x, y, oct = 8) {
   }
   return s;
 }
-const ridged = (x, y) => { let s = 0, a = 0.55; for (let i = 0; i < 5; i++) { const r = 1 - Math.abs(noise(x, y) * 2 - 1); s += a * r * r; x = x * 2.1 + 5; y = y * 2.1 + 3; a *= 0.48; } return s; };
-const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const ridged = (x, y) => { let s = 0, a = 0.55; for (let i = 0; i < 5; i++) { const r = 1 - Math.abs(noise(x, y) * 2 - 1); s += a * r * r; x = x * 2.1 + 5; y = y * 2.1 + 3; a *= 0.48; } return s; };
+export const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ---------- Tageszeiten ----------
 export const LIGHTS = {
@@ -223,7 +224,7 @@ export class Water {
 // ---------- Landschaften ----------
 export const SPOTS = {
   meer: {
-    name: 'Nordsee', wind: 0.35, water: { deep: [0.012, 0.075, 0.10], shal: [0.05, 0.27, 0.27], sand: [0.42, 0.36, 0.25] }, bounds: [-900, -420, 1800, 480], lim: [-850, 850, -820, 400], start: [0, -170], shore: [0, -40, 0],
+    name: 'Nordsee', wave: 1, wind: 0.35, water: { deep: [0.012, 0.075, 0.10], shal: [0.05, 0.27, 0.27], sand: [0.42, 0.36, 0.25] }, bounds: [-900, -420, 1800, 480], lim: [-850, 850, -820, 400], start: [0, -170], shore: [0, -40, 0],
     h(x, z) {
       z += 9 * (noise(x / 95, 3) - 0.5) + 3 * (noise(x / 21, 9) - 0.5);
       if (z < 0) return Math.max(-10, z * 0.034 - 0.5 * Math.exp(-(((z + 26) / 9) ** 2)));
@@ -231,7 +232,7 @@ export const SPOTS = {
     },
   },
   see: {
-    name: 'Bergsee', wind: 0.12, water: { deep: [0.008, 0.07, 0.085], shal: [0.05, 0.30, 0.27], sand: [0.30, 0.31, 0.24] }, bounds: [-640, -480, 1280, 960], lim: [-900, 900, -900, 900], start: [60, 40], shore: [470, 0, 1.57],
+    name: 'Bergsee', calm: true, wind: 0.12, water: { deep: [0.008, 0.07, 0.085], shal: [0.05, 0.30, 0.27], sand: [0.30, 0.31, 0.24] }, bounds: [-640, -480, 1280, 960], lim: [-900, 900, -900, 900], start: [60, 40], shore: [470, 0, 1.57],
     r(x, z) { const a = Math.atan2(z / 380, x / 520); return Math.hypot(x / 520, z / 380) - 0.2 * (fbm(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2 + 5, 3) - 0.5); },
     h(x, z) {
       const r = this.r(x, z); if (r < 1) return Math.max(-10, (r - 1) * 42);
@@ -242,11 +243,12 @@ export const SPOTS = {
     name: 'Flusswelle', wind: -1.5, water: { deep: [0.03, 0.13, 0.11], shal: [0.09, 0.34, 0.27], sand: [0.2, 0.25, 0.18] }, bounds: [-20, -80, 40, 160],
     h(x, z) { const a = Math.abs(x); return a < 7.5 ? -1.6 : 1.35 + ss(9, 60, a) * 3 * fbm(x / 20, z / 26) + ss(60, 260, a) * 7; },
   },
+  ...REAL,
 };
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 export { canvas };
-function treeTex(kind) {
+export function treeTex(kind) {
   return canvas(kind === 'laub' ? 512 : 256, kind === 'laub' ? 1024 : 512, (g, W, H) => {
     if (kind === 'fichte') {
       g.fillStyle = '#2b2119'; g.fillRect(W / 2 - 4, H * 0.08, 8, H * 0.92); const tiers = 30;
@@ -262,27 +264,34 @@ function treeTex(kind) {
     }
   });
 }
-const grassTex = () => canvas(256, 128, (g, W, H) => { for (let i = 0; i < 210; i++) { const q = rnd() + rnd() - 1, x = W / 2 + q * 95, l = (30 + rnd() * 92) * (1 - 0.72 * q * q), b = (rnd() - 0.3) * 70, k = 105 + rnd() * 80; g.strokeStyle = `rgb(${k | 0},${k * 0.98 | 0},${k * 0.55 | 0})`; g.lineWidth = 1.2 + rnd() * 1.6; g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + b * 0.2, H - l * 0.6, x + b, H - l); g.stroke(); } });
+export const grassTex = () => canvas(256, 128, (g, W, H) => { for (let i = 0; i < 210; i++) { const q = rnd() + rnd() - 1, x = W / 2 + q * 95, l = (30 + rnd() * 92) * (1 - 0.72 * q * q), b = (rnd() - 0.3) * 70, k = 105 + rnd() * 80; g.strokeStyle = `rgb(${k | 0},${k * 0.98 | 0},${k * 0.55 | 0})`; g.lineWidth = 1.2 + rnd() * 1.6; g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + b * 0.2, H - l * 0.6, x + b, H - l); g.stroke(); } });
 
 function crossGeo(w, h) {
   const p = [], n = [], u = [], ix = [];
   for (let k = 0; k < 2; k++) { const c = Math.cos(k * 1.57) * w / 2, s = Math.sin(k * 1.57) * w / 2, b = p.length / 3; p.push(-c, 0, -s, c, 0, s, c, h, s, -c, h, -s); for (let i = 0; i < 4; i++) n.push(0, 0.9, 0.3); u.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g;
 }
-const leaf = (t, sway = 0, at = 0.35) => { const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: at, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = s => { landU.uNz.value ||= noiseTex(); Object.assign(s.uniforms, landU); s.vertexShader = 'varying vec3 vI;varying float vH;uniform float uLt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+const leaf = (t, sway = 0, at = 0.35) => { const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: at, side: THREE.DoubleSide, alphaToCoverage: true }); m.customProgramCacheKey = () => `blatt-${sway}`; m.onBeforeCompile = s => { landU.uNz.value ||= noiseTex(); Object.assign(s.uniforms, landU); s.vertexShader = 'varying vec3 vI;varying float vH;uniform float uLt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vI=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vH=uv.y;transformed.x+=${sway.toFixed(3)}*uv.y*uv.y*(sin(uLt*1.7+vI.x*.13+vI.z*.09)+.5*sin(uLt*4.1+vI.x));`); s.fragmentShader = 'varying vec3 vI;varying float vH;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=cloudSh(vI.xz)*mix(.42,1.12,smoothstep(0.,.8,vH));').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; return m; };
-function scatter(tex, w, h, n, place, sway = 0.12, lum = 1) {
+export function scatter(tex, w, h, n, place, sway = 0.12, lum = 1) {
   const m = new THREE.InstancedMesh(crossGeo(w, h), leaf(tex, sway, h < 2 ? 0.55 : 0.35), n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0;
   for (let i = 0; i < n * 14 && k < n; i++) { const q = place(); if (!q) continue; o.position.set(q[0], q[1] - 0.1, q[2]); o.rotation.y = rnd() * 6.28; const s = (q[3] || 1) * (0.6 + rnd() * 0.8); o.scale.set(s, s * (0.85 + rnd() * 0.3), s); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.setRGB(0.78 + rnd() * 0.5, 0.82 + rnd() * 0.4, 0.75 + rnd() * 0.35).multiplyScalar(lum)); k++; }
   m.count = k; m.frustumCulled = false; return m;
 }
-const mat = (c, r = 0.8, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
-const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-function house(w, d, h, wall, roof) {
+export const mat = (c, r = 0.8, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
+export const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+export function house(w, d, h, wall, roof) {
   const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry(w, h, d), mat(wall), 0, h / 2, 0));
   const s = new THREE.Shape(); s.moveTo(-w / 2 - 0.5, 0); s.lineTo(w / 2 + 0.5, 0); s.lineTo(0, w * 0.48); const r = mesh(new THREE.ExtrudeGeometry(s, { depth: d + 1, bevelEnabled: false }), mat(roof, 0.9), 0, h, -d / 2 - 0.5); g.add(r);
   const win = mat(0x1c2a33, 0.15, { metalness: 0.4 }); for (const z of [-1, 1]) for (let i = -1; i < 2; i += 2) for (let f = 0; f < Math.floor(h / 2.8); f++) g.add(mesh(new THREE.BoxGeometry(1.1, 1.3, 0.1), win, i * w * 0.25, 1.6 + f * 2.8, z * (d / 2 + 0.02)));
   for (const x of [-1, 1]) for (let i = -1; i < 2; i++) g.add(mesh(new THREE.BoxGeometry(0.1, 1.3, 1.1), win, x * (w / 2 + 0.02), 1.6, i * d * 0.3)); return g;
+}
+// Feste Bauteile zu wenigen Netzen zusammenfassen: Farbe wandert in die Eckpunkte, ein Netz je Oberflächenart
+export function bake(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), sets = new Map(), gone = [], live = o => { for (; o && o !== g; o = o.parent) if (o.userData.spin || o.userData.float) return true; return false; };
+  g.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || !m.isMeshStandardMaterial || m.map || m.vertexColors || m.transparent || live(o)) return; const k = [m.roughness.toFixed(1), m.metalness, m.emissive.getHex(), m.side].join(); if (!sets.has(k)) sets.set(k, { m, p: [], n: [], c: [], ix: [] }); const S = sets.get(k), G = o.geometry, p = G.attributes.position, n = G.attributes.normal, b = S.p.length / 3; M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); S.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); S.n.push(v.x, v.y, v.z); S.c.push(m.color.r, m.color.g, m.color.b); } if (G.index) for (const i of G.index.array) S.ix.push(b + i); else for (let i = 0; i < p.count; i++) S.ix.push(b + i); gone.push(o); });
+  gone.forEach(o => { o.removeFromParent(); o.geometry.dispose(); }); for (const S of sets.values()) { const G = new THREE.BufferGeometry(), m = S.m.clone(); m.color.set(0xffffff); m.vertexColors = true; for (const [k, a] of [['position', S.p], ['normal', S.n], ['color', S.c]]) G.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); G.setIndex(S.ix); const o = new THREE.Mesh(G, m); o.frustumCulled = false; g.add(o); } return g;
 }
 // Rauschtextur: R grob, G fein, B/A Gefälle von R
 let nz; function noiseTex() {
@@ -296,26 +305,26 @@ export const landU = { uNz: { value: null }, uLt: { value: 0 }, uCs: { value: 0.
 // Ziehende Wolkenschatten, gleich für Boden und Bäume
 const CLOUD = 'uniform sampler2D uNz;uniform float uLt,uCs,uSw;float cloudSh(vec2 p){return 1.-uCs*smoothstep(.44,.6,texture2D(uNz,p*.00021+vec2(uLt*.0011,uLt*.0004)).r);}';
 function ground(key) {
-  landU.uNz.value = noiseTex(); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.55 });
+  const S = SPOTS[key], alp = (S.alp || 1).toFixed(2), [lo, hi, gn] = (S.soil || [2.4, 5.2, 0]).map(v => v.toFixed(2)); landU.uNz.value = noiseTex(); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.55 });
   const body = {
-    see: `float sl=1.-wn.y; float a=n1.r+n2.r*.6+n3.r*.4-1.; float hh=vW.y+a*70.;
+    see: `float sl=(1.-wn.y)*${S.alp ? '.55' : '1.'}; float a=n1.r+n2.r*.6+n3.r*.4-1.; float hh=(vW.y+a*70.)*${alp};
       vec3 gr=mix(vec3(.10,.17,.035),vec3(.20,.24,.07),clamp(n2.r*1.6-.4+n4.g*.3,0.,1.)); gr*=.62+.75*n4.g;
-      vec3 fo=vec3(.022,.045,.02)*(.7+.9*n3.g); gr=mix(gr,fo,vC.r);
+      vec3 fo=${S.alp ? 'vec3(.034,.072,.026)' : 'vec3(.022,.045,.02)'}*(.7+.9*n3.g); gr=mix(gr,fo,vC.r);
       float st=sin(vW.y*.16+n1.r*22.+n2.r*6.)*.5+.5; vec3 ro=mix(vec3(.20,.195,.19),vec3(.42,.40,.375),st*.45+n3.r*.6)*(.55+.9*n4.r); ro=mix(ro,vec3(.30,.25,.19)*(.6+.8*n3.r),smoothstep(.55,.7,n2.r)*.5);
       vec3 sc=vec3(.36,.345,.32)*(.55+.9*n4.g);
       float rk=smoothstep(.2,.34,sl+a*.22+smoothstep(330.,520.,hh)*.24)*(1.-.88*vC.r); vec3 c=mix(gr,mix(sc,ro,smoothstep(.28,.44,sl+a*.1)),rk);
       float sn=smoothstep(430.,560.,hh)*smoothstep(.5,.3,sl+a*.12); c=mix(c,vec3(.84,.88,.95),sn);
       float sh=smoothstep(1.7,.5,vW.y+a*1.2); c=mix(c,vec3(.33,.31,.27)*(.4+1.1*n4.g),sh); float wt=smoothstep(uSw+.12,uSw-.02,vW.y+a*.05); c*=1.-.5*wt;
       bump=mix(.35,1.25,rk)*(1.-sn*.7); rgh=mix(mix(.95,.6,sn),.25,wt);`,
-    meer: `float a=n1.r+n2.r*.6-.8; float gv=smoothstep(2.4,5.2,vW.y+a*3.)*smoothstep(.34,.52,n3.r*.6+n2.r*.5);
+    meer: `float a=n1.r+n2.r*.6-.8; float gv=smoothstep(${lo},${hi},vW.y+a*${S.soil ? '.8' : '3.'})*mix(smoothstep(.34,.52,n3.r*.6+n2.r*.5),1.,${gn});
       float rip=sin(dot(vW.xz,vec2(.8,3.1))*2.2+n4.r*9.+n3.r*14.)*.5+.5; vec3 sa=mix(vec3(.56,.46,.31),vec3(.70,.60,.43),n2.r+rip*.12*near)*(.78+.42*n4.g);
-      vec3 ge=mix(vec3(.13,.17,.06),vec3(.33,.31,.15),n3.g*.7+n2.r*.4)*(.6+.8*n4.g); vec3 c=mix(sa,ge,gv*.9);
-      float wt=smoothstep(uSw+.22,uSw-.04,vW.y+a*.1); c*=mix(vec3(1.),vec3(.46,.44,.43),wt); float kel=smoothstep(.07,.0,abs(vW.y-uSw-.42-a*.3))*smoothstep(.5,.62,n4.r); c=mix(c,vec3(.07,.06,.035),kel*.8);
+      vec3 ge=mix(vec3(.13,.17,.06),vec3(.33,.31,.15),n3.g*.7+n2.r*.4)*(.6+.8*n4.g); ge=mix(ge,mix(vec3(.10,.19,.04),vec3(.19,.27,.07),n2.r*1.3-.2)*(.65+.7*n4.g),${gn}); vec3 c=mix(sa,ge,gv*.9);
+      float wt=smoothstep(uSw+.13,uSw-.05,vW.y+a*.08); c*=mix(vec3(1.),vec3(.46,.44,.43),wt); float kel=smoothstep(.07,.0,abs(vW.y-uSw-.42-a*.3))*smoothstep(.5,.62,n4.r); c=mix(c,vec3(.07,.06,.035),kel*.8);
       bump=mix(.5,.9,gv)*(1.-.8*wt)+rip*.0; rgh=mix(.95,.2,wt);`,
     fluss: `vec3 c=mix(vec3(.085,.15,.03),vec3(.19,.23,.07),n2.r*.8+n3.g*.4-.2)*(.55+.9*n4.g); float path=smoothstep(1.6,1.1,abs(abs(vW.x)-13.5-n1.r*2.)); c=mix(c,vec3(.36,.32,.26)*(.6+.7*n4.g),path);
       c*=1.-.55*smoothstep(.5,.66,n2.g*.4+n1.r*.7)*(1.-path*.3); bump=.6; rgh=.95;`,
-  }[key];
-  m.onBeforeCompile = s => {
+  }[S.alp ? 'see' : S.real ? 'meer' : key];
+  m.customProgramCacheKey = () => `boden-${key}`; /* sonst teilen sich alle Reviere den zuerst übersetzten Boden */ m.onBeforeCompile = s => {
     Object.assign(s.uniforms, landU); s.vertexShader = 'varying vec3 vW;varying vec3 vWn;varying vec3 vC;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vWn=normal;vC=color;');
     s.fragmentShader = 'varying vec3 vW;varying vec3 vWn;varying vec3 vC;float bump,rgh;vec2 gB;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `vec3 wn=normalize(vWn); if(wn.y<0.) wn=-wn; float near=exp(-length(cameraPosition-vW)*.02);
       vec4 n1=texture2D(uNz,vW.xz*.0017),n2=texture2D(uNz,vW.xz*.0091),n3=texture2D(uNz,vW.zx*.047),n4=texture2D(uNz,vW.xz*.31); { ${body} diffuseColor.rgb=c*cloudSh(vW.xz); }
@@ -326,22 +335,24 @@ function ground(key) {
 }
 
 // Walddichte am Bergsee: 0 Wiese, 1 dichter Wald
-const forest = (x, z, h) => ss(0.36, 0.56, fbm(x / 170 + 7, z / 170, 3) + ss(30, 110, h) * 0.22) * ss(1.5, 7, h) * ss(350, 270, h + 70 * noise(x / 60, z / 60));
+export const forest = (x, z, h) => ss(0.36, 0.56, fbm(x / 170 + 7, z / 170, 3) + ss(30, 110, h) * 0.22) * ss(1.5, 7, h) * ss(350, 270, h + 70 * noise(x / 60, z / 60));
 export function buildLand(key) {
   seed = 11; const S = SPOTS[key], g = new THREE.Group(), pos = [], uv = [], col = [], ix = []; let nx, nz, at;
   if (key === 'meer') { nx = 300; nz = 120; at = (i, j) => { const u = i / nx * 2 - 1, v = j / nz; return [900 * u + 1900 * u ** 5, -30 + 170 * v + 900 * v ** 5]; }; }
+  else if (S.real) { const [n, a, b, c, d] = S.mesh; nx = nz = n; at = (i, j) => { const u = i / nx * 2 - 1, v = j / nz * 2 - 1; return [a * u + b * u ** 5, c * v + d * v ** 5]; }; }
   else if (key === 'see') { nx = 560; nz = 210; at = (i, j) => { const a = i / nx * 6.28318, v = j / nz, r = 0.75 + 0.9 * v + 5.4 * v ** 3.2; return [520 * r * Math.cos(a), 380 * r * Math.sin(a)]; }; }
   else { nx = 80; nz = 90; at = (i, j) => { const u = i / nx * 2 - 1, s = u < 0 ? -1 : 1; return [s * (7.4 + 330 * Math.abs(u) ** 2), -240 + j / nz * 480]; }; }
   
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const [x, z] = at(i, j), h = S.h(x, z); pos.push(x, h, z); uv.push(0, 0); col.push(key === 'see' ? forest(x, z, h) : 0, 0, 0);
+    const [x, z] = at(i, j), h = S.h(x, z); pos.push(x, h, z); uv.push(0, 0); col.push(key === 'see' ? forest(x, z, h) : S.alp ? S.wood(x, z, h) : 0, 0, 0);
   }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (key === 'fluss' && i === nx / 2 - 1) continue; const a = j * (nx + 1) + i, b = a + nx + 1; if (key === 'see') ix.push(a, a + 1, b, a + 1, b + 1, b); else ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (key === 'fluss' && i === nx / 2 - 1) continue; const a = j * (nx + 1) + i, b = a + nx + 1; if (S.real && Math.max(pos[a * 3 + 1], pos[a * 3 + 4], pos[b * 3 + 1], pos[b * 3 + 4]) < -5) continue; if (key === 'see') ix.push(a, a + 1, b, a + 1, b + 1, b); else ix.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(ix); geo.computeVertexNormals();
   const gm = ground(key);
   g.add(new THREE.Mesh(geo, gm));
 
-  if (key === 'meer') {
+  if (S.real) { S.deco(g, S); g.userData.live = []; g.traverse(o => { if (o.userData.spin || o.userData.float) g.userData.live.push(o); }); g.userData.live.forEach(bake); }
+  else if (key === 'meer') {
     g.add(scatter(grassTex(), 1.9, 1.15, 9000, () => { const x = (rnd() * 2 - 1) * 480, z = 44 + rnd() * rnd() * 130, h = S.h(x, z); return h > 2.8 && noise(x / 9, z / 9) > 0.36 && [x, h, z]; }, 0.16));
     g.add(scatter(treeTex('laub'), 7, 10, 300, () => { const x = (rnd() * 2 - 1) * 1300, z = 150 + rnd() * 240; return noise(x / 70, z / 70) > 0.52 && [x, S.h(x, z), z]; }));
     // Leuchtturm
@@ -369,7 +380,8 @@ export function buildLand(key) {
     // Zuschauer
     for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, z = -9 + i * 1.5 + rnd(), p = new THREE.Group(), c = mat([0xc84b3c, 0x2c5f8a, 0xe0b040, 0x3b3f45, 0xe8e6e0, 0x4f7d5c][i % 6]); p.add(mesh(new THREE.CapsuleGeometry(0.2, 0.5, 4, 10), c, 0, 1.12, 0), mesh(new THREE.CapsuleGeometry(0.15, 0.6, 4, 10), mat(0x2a3140), 0, 0.45, 0), mesh(new THREE.SphereGeometry(0.115, 12, 10), mat(0xc99b7d), 0, 1.68, 0)); p.position.set(s * (8.7 + rnd() * 0.8), 1.4, z); p.scale.setScalar(0.93 + rnd() * 0.12); g.add(p); }
   }
+  bake(g);
   // Höhenkarte des Grunds für Wasser und Physik
-  const D = 512, dd = new Float32Array(D * D), hf = new Uint16Array(D * D), b = S.bounds; for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const k = j * D + i; dd[k] = key === 'fluss' ? -1.6 : Math.max(-12, Math.min(4, S.h(b[0] + (i + 0.5) / D * b[2], b[1] + (j + 0.5) / D * b[3]))); hf[k] = THREE.DataUtils.toHalfFloat(dd[k]); }
+  const D = 512, dd = new Float32Array(D * D), hf = new Uint16Array(D * D), b = S.bounds; for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const k = j * D + i; dd[k] = key === 'fluss' ? -1.6 : Math.max(-12, Math.min(30, S.h(b[0] + (i + 0.5) / D * b[2], b[1] + (j + 0.5) / D * b[3]))); hf[k] = THREE.DataUtils.toHalfFloat(dd[k]); }
   const dt = new THREE.DataTexture(hf, D, D, THREE.RedFormat, THREE.HalfFloatType); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true; g.userData.tex = dt; g.userData.map = { d: dd, n: D, b }; return g;
 }

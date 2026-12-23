@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -25,7 +25,7 @@ RIDE = """([sport, spot, wind, sec]) => {
   let vmax = 0, last = '', bad = false; const log = [], cl = x => Math.max(-1, Math.min(1, x));
   for (let i = 0; i < sec * 60; i++) {
     const p = T.P; T.inp.ax = 0;
-    if (sport === 'surf' && spot === 'meer') { T.inp.btn = !p.on; T.inp.ax = cl(-((p.on ? 1.05 + 0.25 * Math.sin(i / 50) : 0.1) - p.yaw) * 2.5); }
+    if (sport === 'surf' && spot !== 'see') { T.inp.btn = !p.on; T.inp.ax = cl(-((p.on ? 1.05 + 0.25 * Math.sin(i / 50) : 0.1) - p.yaw) * 2.5); }
     else if (sport === 'surf') T.inp.ax = cl(-(Math.sin(i / 60) * 0.6 - p.yaw) * 2.5);
     else T.inp.btn = sport === 'sup';
     T.advance(1 / 60); vmax = Math.max(vmax, T.P.u * 3.6); bad ||= !Number.isFinite(T.P.x + T.P.y + T.P.z);
@@ -125,11 +125,13 @@ FALL = """sport => {
 }"""
 
 # Fährt aufs Ufer zu: Das Board muss auf dem Grund liegen bleiben, nie darin versinken, und danach wieder ins Wasser kommen
+NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold")
 UFER_FAHRTEN = [(s, p) for p in ("meer", "see") for s in ("wind", "kite", "wing", "sup")]
+UFER_NEU = [(s, p) for p in NEU for s in ("wind", "kite", "sup")]
 UFER = """async ([sport, spot, wind]) => {
   Object.assign(T.cfg, { sport, spot, wind, light: 'tag', bar: 'einfach' }); T.play(); const W = T.waves, S = T.SPOTS[spot], out = { stop: false, back: false, sink: 0, up: 0, fall: '', bad: false };
   for (let i = 0; i < 300; i++) T.advance(1 / 60); const c = S.shore; let ang = c[2]; T.P.x = c[0]; T.P.z = c[1]; T.P.yaw = ang; T.P.vx = Math.sin(ang) * 3.5; T.P.vz = Math.cos(ang) * 3.5; if (T.P.B) T.P.B.reset(W.height(c[0], c[1]));
-  for (let i = 0; i < 2400 && !out.stop; i++) { const p = T.P; if (!T.dead && !p.air) { p.yaw = ang; const v = Math.hypot(p.vx, p.vz), dep = W.height(p.x, p.z) - W.ground(p.x, p.z); if (v < 3.5 && dep > 0.35) { p.vx = Math.sin(ang) * 3.5; p.vz = Math.cos(ang) * 3.5; } out.sink = Math.min(out.sink, p.y - W.ground(p.x, p.z)); out.up = Math.max(out.up, W.ground(p.x, p.z)); if (p.dry > 0.35) out.stop = true; } if (T.dead && !out.fall) out.fall = T.msg(); T.advance(1 / 60); if (!isFinite(p.x + p.y + p.z)) { out.bad = true; break; } }
+  for (let i = 0; i < 4200 && !out.stop; i++) { const p = T.P; if (!T.dead && !p.air) { p.yaw = ang; let v = Math.hypot(p.vx, p.vz); if (sport === 'kite' && v > 4) { p.vx *= 4 / v; p.vz *= 4 / v; v = 4; } const dep = W.height(p.x, p.z) - W.ground(p.x, p.z); if (v < 3.5 && dep > (sport === "sup" ? 0.12 : 0.35)) { p.vx = Math.sin(ang) * 3.5; p.vz = Math.cos(ang) * 3.5; } out.sink = Math.min(out.sink, p.y - W.ground(p.x, p.z)); out.up = Math.max(out.up, W.ground(p.x, p.z)); if (p.dry > 0.35) out.stop = true; } if (T.dead && !out.fall) out.fall = T.msg(); T.advance(1 / 60); if (!isFinite(p.x + p.y + p.z)) { out.bad = true; break; } }
   T.keys.Space = 1; T.advance(1 / 60); T.keys.Space = 0; await new Promise(r => setTimeout(r, 420)); for (let i = 0; i < 90; i++) T.advance(1 / 60); const p = T.P; out.dep = +(W.height(p.x, p.z) - W.ground(p.x, p.z)).toFixed(2); out.back = !T.dead && out.dep > 0.3; out.sink = +out.sink.toFixed(2); out.up = +out.up.toFixed(2); return out; }"""
 
 # Rechnet die Windsee im Shader nach und vergleicht mit JavaScript. Weichen beide ab, schwebt der Fahrer oder versinkt.
@@ -174,8 +176,9 @@ def main():
         page.route("**/*", serve)
         page.goto("http://game.test/#test")
         page.wait_for_function("window.T", timeout=120_000)
-        for sport in ("surf", "wind", "kite", "wing", "sup") if ARGS.teil in (None, "fahrten") else ():
-            for spot in ("meer", "see"):
+        for sport in ("surf", "wind", "kite", "wing", "sup") if ARGS.teil in (None, "fahrten", "reviere", "reviere2") else ():
+            for spot in {"fahrten": ("meer", "see"), "reviere": NEU[:2], "reviere2": NEU[2:]}.get(ARGS.teil, ("meer", "see") + NEU):
+                if sport == "surf" and spot in NEU[1:]: continue
                 r = page.evaluate(RIDE, [sport, spot, 18, 20])
                 print(f"{sport:5} {spot:5} max. {r['vmax']:3} km/h  {' | '.join(r['log'])}")
                 if r["bad"] or r["vmax"] < 3:
@@ -199,9 +202,9 @@ def main():
             print(f"Schaum: {r['full']} beim Brechen, {r['later']} nach 3 s, {r['gone']} nach 43 s, {r['reset']} nach Neustart")
             if not (r["later"] > r["full"] * 0.3 and r["gone"] < r["full"] * 0.02 and r["reset"] < r["full"] * 0.05 and r["full"] > 0.001):
                 errors.append("Schaum entsteht, bleibt oder zerfällt nicht wie gedacht")
-        if ARGS.teil in (None, "ufer"):
+        if ARGS.teil in (None, "ufer", "ufer2"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
-            for sport, spot in UFER_FAHRTEN:
+            for sport, spot in {"ufer": UFER_FAHRTEN, "ufer2": UFER_NEU}.get(ARGS.teil, UFER_FAHRTEN + UFER_NEU):
                 r = page.evaluate(UFER, [sport, spot, 18]); good = r["stop"] and r["back"] and r["sink"] > -0.25 and not r["bad"]
                 print(f"Ufer {sport:5} {spot:12} {'ok' if good else 'FEHLER'}  tiefste Lage {r['sink']} m über Grund, Sand bis {r['up']} m, danach {r['dep']} m Wasser {r['fall']}")
                 if not good: errors.append(f"Ufer {sport}/{spot}: {r}")

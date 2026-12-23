@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP an der Nordsee, auf einem Bergsee und auf einer Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Vier Reviere folgen echtem Gelände: Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Dazu kommen eine erfundene Nordseeküste, ein Bergsee und eine Flusswelle.
 
 ## Starten
 
@@ -40,6 +40,10 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
+### Am Ufer
+
+Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt aufsetzen. Langsam rutschst du auf den Sand und bleibst stehen, bei Tempo hakt die Finne oder das Foil ein. Mit dem Knopf „Ins Wasser“ (Leertaste) startest du von dort neu.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -50,12 +54,14 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 | `js/board.js` | Kiteboard als schwimmender Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Himmel, Wasser, Landschaften |
+| `js/spots.js` | Die vier echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
-| `assets/` | Fertige Fahrerfigur (Netz und Texturen) |
+| `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
+| `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
@@ -75,6 +81,26 @@ Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in 
 
 Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Haare und Texturen entstehen in `tools/build_rider.py`.
 
+### Reviere
+
+`tools/build_spots.py` holt Höhenkacheln und schreibt je Revier zwei Raster: den Nahbereich (etwa 3 km, 8 bis 14 m Punktabstand) und das Umland (16 km). `js/spots.js` legt Dünen- und Felsdetails darüber und stellt die Wahrzeichen auf.
+
+| | Echt | Geschätzt |
+|---|---|---|
+| Alle | Küstenlinie, Höhen, Lage zueinander | Wassertiefe, Strandneigung, Farben, Seegang, Autos, Leute, Bewuchs |
+| Brouwersdam | Verlauf des Damms | Lage von Straße, Pavillons, Kitezone und Port Zélande |
+| Reschensee | Tal und Gipfel, Lage und Höhe des Kirchturms | Fassade des Turms, Häuser, Straße |
+| Ellenbogen | Lage von List-Ost und Uthörn, Farben und Höhe des Turms | Lage von List-West, Küste im Königshafen (dort sind die Höhendaten falsch) |
+| Gold | Maße und Lage der Fehmarnsundbrücke, Lage und Aussehen des Leuchtturms Flügge | Winkel der Brücke, Deich, Windräder, Turm an der Strukkamphuk |
+
+Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `SEA` (`js/waves.js`) und in `OPT.spot` (`js/game.js`).
+
+Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus.
+
+### Ufer
+
+`waves.ground(x, z)` liefert den Grund, `waves.shore(x, z)` die auslaufenden Wellen. Beide stehen auch im Shader. `shoal` in `js/game.js` bremst das Board auf dem Grund, der Tiefgang je Sportart steht in `DRAFT`.
+
 ### Kiteboard
 
 `BoardBody` in `js/board.js` tastet das Wasser unter Heck, Mitte und Nase ab. Auftrieb wächst mit dem Quadrat der Fahrt, die eingegrabene Kante hält das Board unten, und die Beine federn. Ohne Wasserkontakt gibt es weder Halt noch Widerstand. Über einen Kamm kann das Board deshalb abheben. Alle Beiwerte sind geschätzt und stehen am Anfang der Datei.
@@ -92,7 +118,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, sturz, wasser, tricks, tricks2, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
