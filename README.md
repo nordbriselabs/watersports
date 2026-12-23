@@ -23,12 +23,8 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 
 ### Kiten
 
-Im Menü wählst du, wer den Kite fliegt:
-
-- **Selbst lenken:** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Losgelassen bleibt der Kite, wo er ist. Voller Einschlag dreht ihn direkt, in der Luft bis zum Kiteloop.
-- **Assistent:** Der Kite folgt deinem Kurs. Sprung halten schickt ihn nach oben, loslassen springt ab, in der Luft drücken fliegt einen Loop.
-
-Springen: ankanten (linker Stick nach unten), Kite zügig über 12 Uhr schicken, dort die Bar heranziehen. Zur Landung wieder nach vorn lenken.
+- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Ein Druck auf Sprung genügt, den Moment wählt das Spiel. In der Luft drückst du noch einmal für einen Loop, der Stick dreht dich.
+- **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
 ## Aufbau
 

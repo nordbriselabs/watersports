@@ -28,18 +28,18 @@ RIDE = """([sport, spot, wind, sec]) => {
   return { vmax: Math.round(vmax), bad, log, img: document.getElementById('c').toDataURL('image/jpeg', 0.9) };
 }"""
 
-# Kite mit Assistent: hält die Sprungtaste eine Zeit lang und misst den Sprung.
-JUMP = """([wind, hold]) => {
-  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'auto' }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
-  run(900); const v = Math.round(T.P.u * 3.6), pull = Math.round(T.P.K.T);
-  T.keys.Space = 1; run(Math.round(hold * 60)); T.keys.Space = 0; run(1);
-  let h = 0, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
+# Kite im einfachen Modus: drückt nach verschieden langer Anfahrt auf Sprung und misst die Höhe.
+JUMP = """([wind, run0]) => {
+  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
+  run(Math.round(run0 * 60)); const v = Math.round(T.P.u * 3.6), pull = Math.round(T.P.K.T);
+  T.keys.Space = 1; run(5); T.keys.Space = 0; for (let i = 0; i < 150 && !T.P.air; i++) run(1);
+  let h = T.P.maxh, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
   return { v, pull, h: +h.toFixed(1), t: +t.toFixed(1) };
 }"""
 
 # Zufällige Steuerung an Board und Bar. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
 FUZZ = """wind => {
-  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'selbst' }); T.play();
+  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'profi' }); T.play();
   let seed = 7, lee = 9, bad = 0, air = 0, tmax = 0; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, I = T.inp;
   for (let i = 0; i < 300; i++) {
     I.tx = R() < 0.25 ? 0 : R() < 0.4 ? Math.sign(R() - 0.5) : R() * 2 - 1; I.ty = R() * 2 - 1; I.ax = R() < 0.5 ? 0 : R() * 2 - 1; I.ay = R() * 2 - 1;
@@ -85,9 +85,9 @@ def main():
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
         for wind in (12, 18, 25, 33):
-            for hold in (0.5, 0.9, 1.3):
-                r = page.evaluate(JUMP, [wind, hold])
-                print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Taste {hold} s gehalten: {r['h']} m hoch, {r['t']} s Luft")
+            for sec in (10, 13, 16):
+                r = page.evaluate(JUMP, [wind, sec])
+                print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft")
             r = page.evaluate(FUZZ, wind)
             print(f"Kite {wind} kn, zufällig gesteuert: weiteste Lage nach Luv {r['lee']}, höchster Zug {r['tmax']} N, {r['air']} s in der Luft")
             if r["bad"] or r["lee"] < -0.15:
