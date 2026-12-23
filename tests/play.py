@@ -68,7 +68,7 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
-        for wind in (12, 18, 25):
+        for wind in (12, 18, 25, 33):
             for hold in (0.3, 0.8, 1.1):
                 r = page.evaluate(JUMP, [wind, hold])
                 print(f"Kite {wind} kn, {hold} s gehalten: {r['h']} m, {r['t']} s  {r['msg']}")
