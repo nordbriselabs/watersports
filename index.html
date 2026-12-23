@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .go{background:var(--sun);min-height:54px;padding:0 30px;font-size:23px;font-weight:700;border-radius:4px}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 6px rgba(5,25,35,.6);padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px)}
 #tl{position:absolute;font-variant-numeric:tabular-nums}#v{font-size:58px;line-height:.85;font-weight:800}#v small{font-size:20px;font-weight:600;margin-left:5px}#sub{margin-top:7px;font-size:18px}
-#tr{position:absolute;right:calc(env(safe-area-inset-right) + 16px);display:flex;gap:10px;align-items:flex-start}#rose{width:66px;height:66px}
+#tr{position:absolute;right:calc(env(safe-area-inset-right) + 16px);display:flex;gap:10px;align-items:flex-start}#gz{display:grid;gap:8px}#rose{width:66px;height:66px}#kw{width:66px;height:42px}
 .ic{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(8,36,48,.5);display:grid;place-items:center}.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#ics{display:grid;gap:8px}
 #msg{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:clamp(32px,9vw,54px);line-height:1;font-weight:800;opacity:0;transition:opacity .25s;padding:0 16px}#msg small{display:block;font-size:22px;font-weight:600;margin-top:6px}
 #tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 176px);text-align:center;font-size:18px;opacity:0;transition:opacity .4s}
@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <canvas id="c"></canvas>
 <div id="hud" hidden>
  <div id="tl"><div id="v"><span id="vn">0</span><small>km/h</small></div><div id="sub"></div></div>
- <div id="tr"><canvas id="rose" width="132" height="132" aria-label="Windrichtung und nächste Boje"></canvas><div id="ics">
+ <div id="tr"><div id="gz"><canvas id="rose" width="132" height="132" aria-label="Windrichtung und nächste Boje"></canvas><canvas id="kw" width="132" height="84" aria-label="Position des Kites im Windfenster" hidden></canvas></div><div id="ics">
   <button class="ic" id="bm" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="ic" id="bc" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
   <button class="ic" id="bs" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sw" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></div></div>
