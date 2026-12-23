@@ -13,16 +13,16 @@ export class Foam {
     this.m = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: /* glsl */`${WAVE_GLSL}
-      varying vec2 v; uniform sampler2D uPrev,uWk,uFt,uDt; uniform vec4 uDb; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uFlow,uDtm,uKeep,uCapJ,uT;
+      varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uFlow,uDtm,uKeep,uCapJ,uT;
       void main(){
         vec2 q=v*${FOAM_M}.; q+=${FOAM_M}.*floor((uC1-q)/${FOAM_M}.+.5); // Ort dieses Bildpunkts nahe am Fahrer
         vec2 old=texture2D(uPrev,v-(uWind*.22-vec2(0.,uFlow))*uDtm/${FOAM_M}.).rg; vec2 e=abs(q-uC0); if(max(e.x,e.y)>${FOAM_M / 2 - 1}.||uKeep<.5) old=vec2(0.);
-        vec3 o,G; vec2 D; chop(q,0.,o,D,G); float dep=texture2D(uDt,clamp((q-uDb.xy)/uDb.zw,.002,.998)).r*10., sh=mix(.12,1.,smoothstep(0.,1.6,dep)); G*=sh; D*=sh;
+        vec3 o,G; vec2 D; chop(q,0.,o,D,G);
         float J=(1.+G.x)*(1.+G.z)-G.y*G.y, n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
         float br=1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4));
         vec4 s=swell(q); vec2 w=q+D; float wk=texture2D(uWk,w/${wakeM}.).r*(1.-smoothstep(25.,31.,length(w-uPl.xz)));
         float f=old.r*exp(-uDtm*1.5), l=old.g*exp(-uDtm*.16)-uDtm*.012;
-        f=min(1.,max(f+br*uDtm*8.,max(s.y,wk*.85))); l=max(l,f*.85);
+        f=min(1.,max(f+br*uDtm*8.,max(s.y,wk*.85)))*smoothstep(-.02,.05,.3-ground(q)); l=max(l,f*.85);
         gl_FragColor=vec4(f,max(l,0.),0.,1.); }`,
     });
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); this.q.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.q); this.c = new THREE.Camera();

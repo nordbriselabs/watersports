@@ -1,6 +1,6 @@
 // Himmel, Wasser, Landschaft
 import * as THREE from 'three';
-import { WAVE_GLSL } from './waves.js';
+import { WAVE_GLSL, SHORE_GLSL } from './waves.js';
 import { Foam, FOAM_M } from './foam.js';
 
 // ---------- Rauschen ----------
@@ -134,26 +134,27 @@ export class Water {
     this.snap = 1500 * this.a * 2 / seg;
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: normalTex() }, uFt: { value: foamTex() }, uWk: { value: this.wt },
-      uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
+      uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
       uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uFm: { value: null },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: /* glsl */`${WAVE_GLSL}
-      uniform vec2 uC; uniform sampler2D uDt; uniform vec4 uDb; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vD,vG;
+      uniform vec2 uC; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG;
       void main(){ vec2 p=position.xz+uC; vQ=p; float dist=length(position.xz);
-        vec2 q=(p-uDb.xy)/uDb.zw; float dep=texture2D(uDt,clamp(q,.002,.998)).r*10.; vD=dep; float sh=smoothstep(.0,1.6,dep);
-        vec3 c,G; vec2 D; chop(p,dist,c,D,G); sh=mix(.12,1.,sh); c*=sh; D*=sh; G*=sh; vec4 s=swell(p); float e=.3;
+        vec3 c,G; vec2 D; chop(p,dist,c,D,G); vec4 s=swell(p); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
         float gx=(swell(p+vec2(e,0.)).x-s.x)/e, gz=(swell(p+vec2(0.,e)).x-swell(p-vec2(0.,e)).x)/(2.*e);
         vec3 P=vec3(p.x+D.x,c.x+s.x,p.y+D.y+s.z); P.y-=s.z*s.z*.05;
         P.y+=s.y*.22*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.);
         vG=gust(p)*uGu.w; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
+      ${SHORE_GLSL}
       uniform samplerCube uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uWk,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow;
-      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vD,vG;
+      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG;
       void main(){
+        float d0=-ground(vP.xz), vD=vP.y+d0; if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec2 p=vQ; p.y+=uFlow*uT; // Muster haften am Wasser und schwingen mit
         vec2 w=uWind*uT, wp=vec2(-uWind.y,uWind.x);
         vec2 n0=texture2D(uNt,p*.93-w*.55).xy-.5, n1=texture2D(uNt,p*.31-w*.32).xy-.5, n2=texture2D(uNt,vec2(dot(p,uWind),dot(p,wp))*.083-vec2(uT*.055,0.)).xy-.5, n3=texture2D(uNt,p*.021+w*.004).xy-.5;
@@ -167,8 +168,9 @@ export class Water {
         vec3 f1=texture2D(uFt,p*.17+n1*.05).rgb, f2=texture2D(uFt,p*.53+n1*.06).rgb, f3=texture2D(uFt,p*1.7).rgb;
         float pat=f1.r*.5+f2.r*.42+f3.r*.2, lace=smoothstep(1.02-la*.8,1.3-la*.55,pat+.1*f3.b)*smoothstep(.04,.3,la)*(.35+.5*la);
         float thick=smoothstep(.42,.95,fr+(pat-.5)*.75), wind=smoothstep(.8,1.,uCap)*smoothstep(.55,1.1,texture2D(uFt,vec2(dot(p,uWind)*.012-uT*.012,dot(p,wp)*.12)+n2*.08).r+.25*vG)*pat*.4*mid;
-        float shore=smoothstep(.55,.0,vD+.18*sin(uT*.7+p.x*.06)+vF.z*.5)*.75; shore=smoothstep(1.02-shore,1.32-shore*.75,pat)*step(.01,shore);
-        float fo=clamp(max(max(thick,lace),max(shore,wind)),0.,1.);
+        // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
+        float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(1.1,.35,d0), smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.02-wash*.8,1.32-wash*.72,pat+.08*f3.b)*step(.01,wash);
+        float fo=clamp(max(max(thick,lace),max(shor,wind)),0.,1.);
         vec3 N=normalize(vN+vec3(dn.x,0.,dn.y)*(1.-.5*fo)); if(!gl_FrontFacing) N=-N;
         float nv=max(dot(N,V),0.); float F=.02+.98*pow(1.-nv,5.); F=min(F,mix(.9,.55,1.-exp(-dist*.003)))*(1.-.24*uRough);
         // Kleine Wellen verwischen die Spiegelung, sonst zeichnet sie Himmelskanten als Ringe nach
@@ -188,7 +190,7 @@ export class Water {
         c=mix(c,fc,fo*mix(.72,.96,thick));
         c*=1.-.10*vG*exp(-dist*.002);
         vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog,1.3)); c=mix(c,hz,fg);
-        gl_FragColor=vec4(c,smoothstep(.0,.07,vD));
+        gl_FragColor=vec4(c,smoothstep(-.01,.025,vD)*max(mix(.5,1.,smoothstep(.0,.5,vD)),max(fo,F)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`, transparent: true,
@@ -221,7 +223,7 @@ export class Water {
 // ---------- Landschaften ----------
 export const SPOTS = {
   meer: {
-    name: 'Nordsee', wind: 0.35, water: { deep: [0.012, 0.075, 0.10], shal: [0.05, 0.27, 0.27], sand: [0.42, 0.36, 0.25] }, bounds: [-900, -420, 1800, 460],
+    name: 'Nordsee', wind: 0.35, water: { deep: [0.012, 0.075, 0.10], shal: [0.05, 0.27, 0.27], sand: [0.42, 0.36, 0.25] }, bounds: [-900, -420, 1800, 480], lim: [-850, 850, -820, 400], start: [0, -170], shore: [0, -40, 0],
     h(x, z) {
       z += 9 * (noise(x / 95, 3) - 0.5) + 3 * (noise(x / 21, 9) - 0.5);
       if (z < 0) return Math.max(-10, z * 0.034 - 0.5 * Math.exp(-(((z + 26) / 9) ** 2)));
@@ -229,7 +231,7 @@ export const SPOTS = {
     },
   },
   see: {
-    name: 'Bergsee', wind: 0.12, water: { deep: [0.008, 0.07, 0.085], shal: [0.05, 0.30, 0.27], sand: [0.30, 0.31, 0.24] }, bounds: [-640, -480, 1280, 960],
+    name: 'Bergsee', wind: 0.12, water: { deep: [0.008, 0.07, 0.085], shal: [0.05, 0.30, 0.27], sand: [0.30, 0.31, 0.24] }, bounds: [-640, -480, 1280, 960], lim: [-900, 900, -900, 900], start: [60, 40], shore: [470, 0, 1.57],
     r(x, z) { const a = Math.atan2(z / 380, x / 520); return Math.hypot(x / 520, z / 380) - 0.2 * (fbm(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2 + 5, 3) - 0.5); },
     h(x, z) {
       const r = this.r(x, z); if (r < 1) return Math.max(-10, (r - 1) * 42);
@@ -260,17 +262,17 @@ function treeTex(kind) {
     }
   });
 }
-const grassTex = () => canvas(256, 128, (g, W, H) => { for (let i = 0; i < 260; i++) { const x = W / 2 + (rnd() - 0.5) * 150, l = 40 + rnd() * 80, b = (rnd() - 0.3) * 70, k = 105 + rnd() * 80; g.strokeStyle = `rgb(${k | 0},${k * 0.98 | 0},${k * 0.55 | 0})`; g.lineWidth = 1.2 + rnd() * 1.6; g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + b * 0.2, H - l * 0.6, x + b, H - l); g.stroke(); } });
+const grassTex = () => canvas(256, 128, (g, W, H) => { for (let i = 0; i < 210; i++) { const q = rnd() + rnd() - 1, x = W / 2 + q * 95, l = (30 + rnd() * 92) * (1 - 0.72 * q * q), b = (rnd() - 0.3) * 70, k = 105 + rnd() * 80; g.strokeStyle = `rgb(${k | 0},${k * 0.98 | 0},${k * 0.55 | 0})`; g.lineWidth = 1.2 + rnd() * 1.6; g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + b * 0.2, H - l * 0.6, x + b, H - l); g.stroke(); } });
 
 function crossGeo(w, h) {
   const p = [], n = [], u = [], ix = [];
   for (let k = 0; k < 2; k++) { const c = Math.cos(k * 1.57) * w / 2, s = Math.sin(k * 1.57) * w / 2, b = p.length / 3; p.push(-c, 0, -s, c, 0, s, c, h, s, -c, h, -s); for (let i = 0; i < 4; i++) n.push(0, 0.9, 0.3); u.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g;
 }
-const leaf = (t, sway = 0) => { const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.35, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = s => { landU.uNz.value ||= noiseTex(); Object.assign(s.uniforms, landU); s.vertexShader = 'varying vec3 vI;varying float vH;uniform float uLt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+const leaf = (t, sway = 0, at = 0.35) => { const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: at, side: THREE.DoubleSide, alphaToCoverage: true }); m.onBeforeCompile = s => { landU.uNz.value ||= noiseTex(); Object.assign(s.uniforms, landU); s.vertexShader = 'varying vec3 vI;varying float vH;uniform float uLt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vI=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vH=uv.y;transformed.x+=${sway.toFixed(3)}*uv.y*uv.y*(sin(uLt*1.7+vI.x*.13+vI.z*.09)+.5*sin(uLt*4.1+vI.x));`); s.fragmentShader = 'varying vec3 vI;varying float vH;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=cloudSh(vI.xz)*mix(.42,1.12,smoothstep(0.,.8,vH));').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; return m; };
 function scatter(tex, w, h, n, place, sway = 0.12, lum = 1) {
-  const m = new THREE.InstancedMesh(crossGeo(w, h), leaf(tex, sway), n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0;
+  const m = new THREE.InstancedMesh(crossGeo(w, h), leaf(tex, sway, h < 2 ? 0.55 : 0.35), n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0;
   for (let i = 0; i < n * 14 && k < n; i++) { const q = place(); if (!q) continue; o.position.set(q[0], q[1] - 0.1, q[2]); o.rotation.y = rnd() * 6.28; const s = (q[3] || 1) * (0.6 + rnd() * 0.8); o.scale.set(s, s * (0.85 + rnd() * 0.3), s); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.setRGB(0.78 + rnd() * 0.5, 0.82 + rnd() * 0.4, 0.75 + rnd() * 0.35).multiplyScalar(lum)); k++; }
   m.count = k; m.frustumCulled = false; return m;
 }
@@ -290,9 +292,9 @@ let nz; function noiseTex() {
   return (nz = tex(d, S));
 }
 const clampB = v => Math.max(0, Math.min(255, v));
-export const landU = { uNz: { value: null }, uLt: { value: 0 }, uCs: { value: 0.5 } };
+export const landU = { uNz: { value: null }, uLt: { value: 0 }, uCs: { value: 0.5 }, uSw: { value: 0.2 } };
 // Ziehende Wolkenschatten, gleich für Boden und Bäume
-const CLOUD = 'uniform sampler2D uNz;uniform float uLt,uCs;float cloudSh(vec2 p){return 1.-uCs*smoothstep(.44,.6,texture2D(uNz,p*.00021+vec2(uLt*.0011,uLt*.0004)).r);}';
+const CLOUD = 'uniform sampler2D uNz;uniform float uLt,uCs,uSw;float cloudSh(vec2 p){return 1.-uCs*smoothstep(.44,.6,texture2D(uNz,p*.00021+vec2(uLt*.0011,uLt*.0004)).r);}';
 function ground(key) {
   landU.uNz.value = noiseTex(); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.55 });
   const body = {
@@ -303,13 +305,13 @@ function ground(key) {
       vec3 sc=vec3(.36,.345,.32)*(.55+.9*n4.g);
       float rk=smoothstep(.2,.34,sl+a*.22+smoothstep(330.,520.,hh)*.24)*(1.-.88*vC.r); vec3 c=mix(gr,mix(sc,ro,smoothstep(.28,.44,sl+a*.1)),rk);
       float sn=smoothstep(430.,560.,hh)*smoothstep(.5,.3,sl+a*.12); c=mix(c,vec3(.84,.88,.95),sn);
-      float sh=smoothstep(1.7,.5,vW.y+a*1.2); c=mix(c,vec3(.33,.31,.27)*(.4+1.1*n4.g),sh); c*=1.-.45*smoothstep(.45,.02,vW.y);
-      bump=mix(.35,1.25,rk)*(1.-sn*.7); rgh=mix(.95,.6,sn);`,
+      float sh=smoothstep(1.7,.5,vW.y+a*1.2); c=mix(c,vec3(.33,.31,.27)*(.4+1.1*n4.g),sh); float wt=smoothstep(uSw+.12,uSw-.02,vW.y+a*.05); c*=1.-.5*wt;
+      bump=mix(.35,1.25,rk)*(1.-sn*.7); rgh=mix(mix(.95,.6,sn),.25,wt);`,
     meer: `float a=n1.r+n2.r*.6-.8; float gv=smoothstep(2.4,5.2,vW.y+a*3.)*smoothstep(.34,.52,n3.r*.6+n2.r*.5);
       float rip=sin(dot(vW.xz,vec2(.8,3.1))*2.2+n4.r*9.+n3.r*14.)*.5+.5; vec3 sa=mix(vec3(.56,.46,.31),vec3(.70,.60,.43),n2.r+rip*.12*near)*(.78+.42*n4.g);
       vec3 ge=mix(vec3(.13,.17,.06),vec3(.33,.31,.15),n3.g*.7+n2.r*.4)*(.6+.8*n4.g); vec3 c=mix(sa,ge,gv*.9);
-      float wt=smoothstep(1.05,.12,vW.y+a*.35); c*=mix(vec3(1.),vec3(.5,.49,.5),wt); float kel=smoothstep(.09,.0,abs(vW.y-1.05-a*.4))*smoothstep(.5,.62,n4.r); c=mix(c,vec3(.07,.06,.035),kel*.8);
-      bump=mix(.5,.9,gv)*(1.-.8*wt)+rip*.0; rgh=mix(.95,.28,wt);`,
+      float wt=smoothstep(uSw+.22,uSw-.04,vW.y+a*.1); c*=mix(vec3(1.),vec3(.46,.44,.43),wt); float kel=smoothstep(.07,.0,abs(vW.y-uSw-.42-a*.3))*smoothstep(.5,.62,n4.r); c=mix(c,vec3(.07,.06,.035),kel*.8);
+      bump=mix(.5,.9,gv)*(1.-.8*wt)+rip*.0; rgh=mix(.95,.2,wt);`,
     fluss: `vec3 c=mix(vec3(.085,.15,.03),vec3(.19,.23,.07),n2.r*.8+n3.g*.4-.2)*(.55+.9*n4.g); float path=smoothstep(1.6,1.1,abs(abs(vW.x)-13.5-n1.r*2.)); c=mix(c,vec3(.36,.32,.26)*(.6+.7*n4.g),path);
       c*=1.-.55*smoothstep(.5,.66,n2.g*.4+n1.r*.7)*(1.-path*.3); bump=.6; rgh=.95;`,
   }[key];
@@ -367,8 +369,7 @@ export function buildLand(key) {
     // Zuschauer
     for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, z = -9 + i * 1.5 + rnd(), p = new THREE.Group(), c = mat([0xc84b3c, 0x2c5f8a, 0xe0b040, 0x3b3f45, 0xe8e6e0, 0x4f7d5c][i % 6]); p.add(mesh(new THREE.CapsuleGeometry(0.2, 0.5, 4, 10), c, 0, 1.12, 0), mesh(new THREE.CapsuleGeometry(0.15, 0.6, 4, 10), mat(0x2a3140), 0, 0.45, 0), mesh(new THREE.SphereGeometry(0.115, 12, 10), mat(0xc99b7d), 0, 1.68, 0)); p.position.set(s * (8.7 + rnd() * 0.8), 1.4, z); p.scale.setScalar(0.93 + rnd() * 0.12); g.add(p); }
   }
-  // Tiefenkarte
-  const D = 256, dd = new Uint8Array(D * D), b = S.bounds; for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) dd[j * D + i] = Math.max(0, Math.min(255, -S.h(b[0] + (i + 0.5) / D * b[2], b[1] + (j + 0.5) / D * b[3]) * 25.5));
-  if (key === 'fluss') dd.fill(41);
-  const dt = new THREE.DataTexture(dd, D, D, THREE.RedFormat); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true; g.userData.depth = dt; return g;
+  // Höhenkarte des Grunds für Wasser und Physik
+  const D = 512, dd = new Float32Array(D * D), hf = new Uint16Array(D * D), b = S.bounds; for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const k = j * D + i; dd[k] = key === 'fluss' ? -1.6 : Math.max(-12, Math.min(4, S.h(b[0] + (i + 0.5) / D * b[2], b[1] + (j + 0.5) / D * b[3]))); hf[k] = THREE.DataUtils.toHalfFloat(dd[k]); }
+  const dt = new THREE.DataTexture(hf, D, D, THREE.RedFormat, THREE.HalfFloatType); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true; g.userData.tex = dt; g.userData.map = { d: dd, n: D, b }; return g;
 }

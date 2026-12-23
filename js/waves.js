@@ -25,12 +25,24 @@ export class Waves {
       uS: { value: new THREE.Vector4() },                                     // Höhe, Tempo, Abstand, Brechzone z
       uS2: { value: new THREE.Vector4() },                                    // Peel-Tempo, Front, Rücken, Modus
       uTs: { value: 0 }, uHs: { value: 1 }, uCapJ: { value: 0 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
+      uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
     };
   }
   // Windsee aus Höhe und Länge: kurze Wellen reiten auf langen, Steilheit nimmt zum kurzen Ende leicht ab
   setSea([Hs, Lp], ang, k = 1, wind = 0) {
     const lens = RATIO.map(r => r * Lp), a = RATIO.map((r, i) => (lens[i] < 1.3 ? 0 : WEIGHT[i] * r ** 1.12)), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
     this.setChop(lens, a.map(v => v / n * Hs * k * NORM), ang); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
+  }
+  // Höhenkarte des Grunds: d Höhen in m (Wasserstand 0), n Punkte je Seite, b Ausschnitt [x, z, Breite, Tiefe]
+  setGround(map, tex) { this.map = map; if (tex) { this.u.uDt.value = tex; this.u.uDb.value.set(...map.b); } }
+  ground(x, z) {
+    const m = this.map; if (!m) return -50; const n = m.n, c = v => Math.min(0.998, Math.max(0.002, v)), u = c((x - m.b[0]) / m.b[2]) * n - 0.5, v = c((z - m.b[1]) / m.b[3]) * n - 0.5, i = Math.max(0, Math.floor(u)), j = Math.max(0, Math.floor(v)), i1 = Math.min(n - 1, i + 1), j1 = Math.min(n - 1, j + 1), p = Math.max(0, u - i), q = Math.max(0, v - j), d = m.d;
+    return (d[j * n + i] * (1 - p) + d[j * n + i1] * p) * (1 - q) + (d[j1 * n + i] * (1 - p) + d[j1 * n + i1] * p) * q;
+  }
+  // Auslaufende Wellen am Ufer. Über trockenem Grund steigt und fällt der Wasserstand als Ganzes, dadurch wandert die Wasserlinie
+  shore(x, z) {
+    const S = this.u.uSh.value, d = -this.ground(x, z); if (d > 1.4 || S.x <= 0) return 0; const f = S.y * this.ts + S.z * Math.max(d, 0) + 1.4 * Math.sin(x * 0.013 + z * 0.017) + 0.8 * Math.sin(x * 0.047 - z * 0.039), s = 0.5 + 0.5 * Math.sin(f + 0.6 * Math.sin(f));
+    return S.x * ((s - 0.35) * (1 - sstep(0.15, 1.2, d)) + 0.9 * s ** 4 * sstep(0, 0.2, d) * (1 - sstep(0.45, 1.3, d)));
   }
   setWind(dx, dz, speed, amt) { this.g = { dx, dz, speed, amt }; }
   // Böenfeld, zieht mit dem Wind übers Wasser (0 bis 1)
@@ -63,7 +75,7 @@ export class Waves {
       if (!c.a) continue; const th = c.k * (c.dx * x + c.dz * z) - c.ph, s = Math.sin(th), q = Math.cos(th), e = Math.exp(SHARP * (s - 1)), d = SWAY * c.a, g = c.a * SHARP * q * e, j = d * c.k * s, m = d * c.w * s;
       h += c.a * (e - MEAN); X += d * q * c.dx; Z += d * q * c.dz; hx += g * c.k * c.dx; hz += g * c.k * c.dz; xx -= j * c.dx * c.dx; xz -= j * c.dx * c.dz; zz -= j * c.dz * c.dz; u += m * c.dx; v += m * c.dz; w -= g * c.w;
     }
-    const n = this.env(x, z); o.h = h * n; o.X = X * n; o.Z = Z * n; o.hx = hx * n; o.hz = hz * n; o.xx = xx * n; o.xz = xz * n; o.zz = zz * n; o.u = u * n; o.v = v * n; o.w = w * n; return o;
+    const n = this.env(x, z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(x, z))) : 1); o.h = h * n; o.X = X * n; o.Z = Z * n; o.hx = hx * n; o.hz = hz * n; o.xx = xx * n; o.xz = xz * n; o.zz = zz * n; o.u = u * n; o.v = v * n; o.w = w * n; return o;
   }
   // Ruhepunkt, dessen Wasser gerade bei x,z liegt
   rest(x, z, o = {}) {
@@ -73,9 +85,9 @@ export class Waves {
   }
   // Verdichtung der Fläche: 1 in Ruhe, klein am Kamm. Unter der Schwelle bricht die Welle.
   capJ(part) {
-    if (!part) return -9; const J = [], o = {}; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+    if (!part) return -9; const J = [], o = {}, map = this.map; this.map = null; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
     for (let i = 0; i < 6000; i++) { this.raw(R() * 4000, R() * 4000, o); J.push((1 + o.xx) * (1 + o.zz) - o.xz * o.xz); }
-    return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
+    this.map = map; return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
   }
   chop(x, z) { return this.rest(x, z, tr).h; }
   // Brandungswelle an Position x,z: Höhe h, Abstand vor dem Kamm d, Schaum f
@@ -91,26 +103,33 @@ export class Waves {
     const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, xp = (r - 0.5) * 40 + S.vp * tb, dx = x - xp;
     const shoal = 0.3 + 0.7 * sstep(S.bz - 170, S.bz + 10, zc), fade = 1 - sstep(-75, -8, zc), on = sstep(0, 3, tb);
     const br = on * (1 - sstep(-7, 5, dx)), near = on * Math.exp(-((dx / 16) ** 2));
-    const H = S.H * (0.85 + 0.3 * r) * shoal * fade * mix(1, 0.5, br);
+    const H = S.H * (0.85 + 0.3 * r) * shoal * fade * mix(1, 0.5, br) * (this.map ? sstep(0.1, 1.6, -this.ground(x, z)) : 1);
     const wf = mix(S.wf * mix(1.5, 1, near), S.wf * 0.75, br), p = d > 0 ? Math.exp(-((d / wf) ** 2)) : Math.exp(-((d / S.wb) ** 2));
     o.h = H * p - H * 0.13 * Math.exp(-(((d - 2.3 * S.wf) / (1.3 * S.wf)) ** 2));
     o.d = d; o.H = H; o.xp = xp; o.zc = zc; o.n = n;
     o.f = br * sstep(wf * 2, wf * 0.6, d) * (d > 0 ? 1 : Math.exp(d / 9)) * fade;
     return o;
   }
-  height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h; }
+  height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h + this.shore(q.x, q.z); }
   // Alles, was ein Körper vom Wasser spürt: Höhe h, Neigung sx/sz, Strömung vx/vz und ht, die Änderung der Höhe am festen Ort
   surface(x, z, o = {}) {
     const q = this.rest(x, z, tr), e = 0.35, S = this.s, a = this.swell(q.x, q.z, tmp), h = a.h, f = a.f, gx = (this.swell(q.x + e, q.z, tmp).h - this.swell(q.x - e, q.z, tmp).h) / (2 * e), gz = (this.swell(q.x, q.z + e, tmp).h - this.swell(q.x, q.z - e, tmp).h) / (2 * e), st = S.mode === 1 ? (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 : 0;
-    const A = 1 + q.xx, B = q.xz, C = 1 + q.zz, D = A * C - B * B, hx = q.hx + gx, hz = q.hz + gz;
-    o.h = q.h + h; o.sx = (C * hx - B * hz) / D; o.sz = (A * hz - B * hx) / D; o.ht = q.w + st - o.sx * q.u - o.sz * q.v;
+    const A = 1 + q.xx, B = q.xz, C = 1 + q.zz, D = A * C - B * B, r = this.shore(q.x, q.z), hx = q.hx + gx + (r ? (this.shore(q.x + e, q.z) - r) / e : 0), hz = q.hz + gz + (r ? (this.shore(q.x, q.z + e) - r) / e : 0);
+    o.h = q.h + h + r; o.sx = (C * hx - B * hz) / D; o.sz = (A * hz - B * hx) / D; o.ht = q.w + st - o.sx * q.u - o.sz * q.v;
     o.vx = q.u; o.vz = q.v + (S.mode === 1 ? h * 1.1 + f * S.c * 0.45 : 0); return o; // in der Brandung schiebt die Welle selbst, das Weißwasser am stärksten
   }
 }
 const tmp = {}, tr = {};
 
+export const SHORE_GLSL = /* glsl */`
+uniform sampler2D uDt; uniform vec4 uDb,uSh; uniform float uTs;
+float ground(vec2 p){ return texture2D(uDt,clamp((p-uDb.xy)/uDb.zw,.002,.998)).r; }
+float swash(vec2 p,float d){ float f=uSh.y*uTs+uSh.z*max(d,0.)+1.4*sin(p.x*.013+p.y*.017)+.8*sin(p.x*.047-p.y*.039); return .5+.5*sin(f+.6*sin(f)); }
+float shore(vec2 p){ float d=-ground(p); if(d>1.4||uSh.x<=0.) return 0.; float s=swash(p,d);
+  return uSh.x*((s-.35)*(1.-smoothstep(.15,1.2,d))+.9*s*s*s*s*smoothstep(0.,.2,d)*(1.-smoothstep(.45,1.3,d))); }`;
 export const WAVE_GLSL = /* glsl */`
-uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform float uTs; uniform vec4 uGu;
+uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu;
+${SHORE_GLSL}
 float gust(vec2 p){ float a=dot(p,uGu.xy)-uGu.z, b=dot(p,vec2(-uGu.y,uGu.x));
   return smoothstep(.1,.8,sin(a*.023+1.7*sin(b*.019))*.55+sin(a*.041-b*.027+2.1)*.45); }
 // x: Höhe, y: Schaum, z: Vorwurf der Lippe, w: Nähe zur Brechkante
@@ -122,7 +141,7 @@ vec4 swell(vec2 p){
   float r=fract(n*.6180339), tb=(zc-uS.w)/uS.y, dx=p.x-((r-.5)*40.+uS2.x*tb);
   float shoal=.3+.7*smoothstep(uS.w-170.,uS.w+10.,zc), fade=1.-smoothstep(-75.,-8.,zc), on=smoothstep(0.,3.,tb);
   float br=on*(1.-smoothstep(-7.,5.,dx)), near=on*exp(-dx*dx/256.);
-  float H=uS.x*(.85+.3*r)*shoal*fade*mix(1.,.5,br);
+  float H=uS.x*(.85+.3*r)*shoal*fade*mix(1.,.5,br)*smoothstep(.1,1.6,-ground(p));
   float wf=mix(uS2.y*mix(1.5,1.,near),uS2.y*.75,br), q=d>0.?exp(-d*d/(wf*wf)):exp(-d*d/(uS2.z*uS2.z));
   float e=(d-2.3*uS2.y)/(1.3*uS2.y);
   float lip=on*smoothstep(-9.,-1.,dx)*smoothstep(13.,2.,dx)*smoothstep(1.,2.,H);
@@ -136,5 +155,5 @@ void chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
   for(int i=0;i<${N};i++){ vec4 w=uW[i]; float a=w.w*exp(-dist*w.z*.012);
     float th=w.z*dot(w.xy,p)-uP[i], s=sin(th), c=cos(th), e=exp(${SHARP}*(s-1.)), d=${SWAY.toFixed(3)}*a;
     o.x+=a*(e-${MEAN}); o.yz+=a*${SHARP}*c*e*w.z*w.xy; D+=d*c*w.xy; G-=d*w.z*s*vec3(w.x*w.x,w.x*w.y,w.y*w.y); }
-  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); o*=n; D*=n; G*=n;
+  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); n*=mix(.06,1.,smoothstep(0.,1.6,-ground(p))); o*=n; D*=n; G*=n;
 }`;
