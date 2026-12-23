@@ -1,8 +1,11 @@
 """Spielt alle Sportarten im Headless-Chromium durch und misst Tempo und Kite-Sprünge.
 
 Einrichten:  npm install && pip install playwright && playwright install chromium
-Starten:     python3 tests/play.py [Ordner für Screenshots]
+Starten:     python3 tests/play.py [Ordner für Screenshots] [--teil fahrten|12|18|25|33]
+Ohne --teil läuft alles. Einen vorhandenen Browser nennt die Umgebungsvariable CHROMIUM.
 """
+import argparse
+import os
 import pathlib
 import sys
 
@@ -10,7 +13,11 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+ARGS = argparse.ArgumentParser()
+ARGS.add_argument("out", nargs="?", type=pathlib.Path)
+ARGS.add_argument("--teil", choices=["fahrten", "12", "18", "25", "33"])
+ARGS = ARGS.parse_args()
+OUT = ARGS.out
 
 # Fährt einen Sport mit einfachem Autopiloten, meldet Höchsttempo und Einblendungen.
 RIDE = """([sport, spot, wind, sec]) => {
@@ -98,6 +105,25 @@ TURNS = """wind => {
   T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
 
+# Rechnet die Windsee im Shader nach und vergleicht mit JavaScript. Weichen beide ab, schwebt der Fahrer oder versinkt.
+SHADER = """async wind => {
+  const THREE = await import('three'), { WAVE_GLSL } = await import('./js/waves.js'); Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, light: 'tag', bar: 'einfach' }); T.play(); for (let i = 0; i < 300; i++) T.advance(1 / 60);
+  const n = 32, rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), sc = new THREE.Scene(), px = new Float32Array(n * n * 4), o = {}; let err = 0;
+  const frag = `${WAVE_GLSL} varying vec2 v; void main(){ vec2 p=v*200.-100.; vec3 o,G; vec2 D; chop(p,0.,o,D,G); gl_FragColor=vec4(o.x,D,swell(p).x); }`;
+  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: T.waves.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: frag })));
+  T.R.setRenderTarget(rt); T.R.render(sc, new THREE.Camera()); T.R.readRenderTargetPixels(rt, 0, 0, n, n, px); T.R.setRenderTarget(null);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 200 - 100, z = (j + 0.5) / n * 200 - 100, k = (j * n + i) * 4; T.waves.raw(x, z, o); err = Math.max(err, Math.abs(px[k] - o.h), Math.abs(px[k + 1] - o.X), Math.abs(px[k + 2] - o.Z), Math.abs(px[k + 3] - T.waves.swell(x, z).h)); }
+  return +(err * 1000).toFixed(1);
+}"""
+
+# Schaum bleibt nach dem Brechen liegen und zerfällt dann. Nach einem Neustart ist die Karte leer.
+FOAM = """() => {
+  Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind: 25, light: 'tag', bar: 'einfach' }); T.play(); const F = T.water.foam, n = F.a.width, px = new Uint16Array(n * n * 4), C = T.water.u.uC.value;
+  const half = h => { const e = h >> 10 & 31, m = h & 1023; return e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024; }, mean = () => { T.R.readRenderTargetPixels(F.a, 0, 0, n, n, px); let s = 0; for (let i = 1; i < px.length; i += 4) s += half(px[i]); return +(s / n / n).toFixed(4); };
+  const go = sec => { for (let i = 0; i < sec * 20; i++) { T.waves.tick(0.05); F.step(T.R, 0.05, C.x, C.y); } }, cap = T.waves.u.uCapJ.value; go(6); const full = mean();
+  T.waves.u.uCapJ.value = -9; const S2 = T.waves.u.uS2.value, H = S2.w; S2.w = 0; T.water.wake.fill(0); T.water.wt.needsUpdate = true; go(3); const later = mean(); go(40); const gone = mean(); S2.w = H; T.waves.u.uCapJ.value = cap; go(6); F.clear(); T.waves.u.uCapJ.value = -9; S2.w = 0; go(0.05); const reset = mean(); T.play(); return { full, later, gone, reset };
+}"""
+
 
 def serve(route):
     url = route.request.url.split("#")[0]
@@ -115,13 +141,13 @@ def main():
 
     errors = []
     with sync_playwright() as p:
-        b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+        b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", serve)
         page.goto("http://game.test/#test")
         page.wait_for_function("window.T", timeout=120_000)
-        for sport in ("surf", "wind", "kite", "wing", "sup"):
+        for sport in ("surf", "wind", "kite", "wing", "sup") if ARGS.teil in (None, "fahrten") else ():
             for spot in ("meer", "see"):
                 r = page.evaluate(RIDE, [sport, spot, 18, 20])
                 print(f"{sport:5} {spot:5} max. {r['vmax']:3} km/h  {' | '.join(r['log'])}")
@@ -130,10 +156,20 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
-        r = page.evaluate(TRICKS)
-        print("Tricks:", ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r.items()))
-        errors += [f"Trick {k} nicht gewertet" for k, v in r.items() if not v]
-        for wind in (12, 18, 25, 33):
+        if ARGS.teil in (None, "fahrten"):
+            for wind in (18, 33):
+                r = page.evaluate(SHADER, wind)
+                print(f"Wellen {wind} kn: Shader und JavaScript weichen höchstens {r} mm ab")
+                if not r < 15:
+                    errors.append(f"Wellen {wind} kn: Shader und JavaScript rechnen verschieden")
+            r = page.evaluate(FOAM)
+            print(f"Schaum: {r['full']} beim Brechen, {r['later']} nach 3 s, {r['gone']} nach 43 s, {r['reset']} nach Neustart")
+            if not (r["later"] > r["full"] * 0.3 and r["gone"] < r["full"] * 0.02 and r["reset"] < r["full"] * 0.05 and r["full"] > 0.001):
+                errors.append("Schaum entsteht, bleibt oder zerfällt nicht wie gedacht")
+            r = page.evaluate(TRICKS)
+            print("Tricks:", ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r.items()))
+            errors += [f"Trick {k} nicht gewertet" for k, v in r.items() if not v]
+        for wind in [w for w in (12, 18, 25, 33) if ARGS.teil in (None, str(w))]:
             for sec in (10, 13, 16):
                 r = page.evaluate(JUMP, [wind, sec])
                 print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft, Kite beim Absprung {r['at']:.2f} rad vor 12 Uhr")

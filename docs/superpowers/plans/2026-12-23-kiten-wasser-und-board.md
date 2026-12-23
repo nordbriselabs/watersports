@@ -12,7 +12,7 @@
 - Der Schaum schmiert am Rand seines Ausschnitts, wenn der Fahrer weit fährt oder neu startet.
 
 ## Schritte
-- [ ] **1. Wellen** (`js/waves.js`, `tests/physics.mjs`): waagerechte Verschiebung `SWAY = 0.5` mal Teilwelle. `rest(x, z)` findet den Ruhepunkt, `surface(x, z, o)` liefert `h, sx, sz, vx, vy, vz`. `capJ` ist die Schwelle, ab der Kämme brechen, aus dem Anteil je Windstärke bestimmt. Tests: Umkehrung auf 1 cm, keine Falten, Tempo gleich der Zeitableitung, Shader gleich JavaScript.
-- [ ] **2. Schaum und Wasserfarbe** (`js/foam.js`, `js/world.js`): Schaumkarte im Ruhezustand des Wassers, wandert mit dem Fahrer. Test: Schaum ist nach dem Brechen noch da und nach 40 s weg.
-- [ ] **3. Board** (`js/board.js`, `js/game.js`): drei Auftriebspunkte, Fahrer auf gefederten Beinen, Nickbewegung. Zug, Kante und Widerstand wirken nur mit Wasserkontakt und gegen das bewegte Wasser. Tests: gleitet bei 9 m/s 2 bis 10 cm tief, sinkt im Stand ein, übersteht 8 m/s Aufprall, gleiches Ergebnis bei 30 und 60 Bildern.
-- [ ] **4. Abnahme:** alle Testfahrten wie vorher grün, Bilder vorher und nachher, README.
+- [x] **1. Wellen** (`js/waves.js`, `tests/physics.mjs`): waagerechte Verschiebung `SWAY = 0.5` mal Teilwelle. `rest(x, z)` findet den Ruhepunkt, `surface(x, z, o)` liefert `h, sx, sz, vx, vy, vz`. `capJ` ist die Schwelle, ab der Kämme brechen, aus dem Anteil je Windstärke bestimmt. Tests: Umkehrung auf 1 cm, keine Falten, Tempo gleich der Zeitableitung, Shader gleich JavaScript.
+- [x] **2. Schaum und Wasserfarbe** (`js/foam.js`, `js/world.js`): Schaumkarte im Ruhezustand des Wassers, wandert mit dem Fahrer. Test: Schaum ist nach dem Brechen noch da und nach 40 s weg.
+- [x] **3. Board** (`js/board.js`, `js/game.js`): drei Auftriebspunkte, Fahrer auf gefederten Beinen, Nickbewegung. Zug, Kante und Widerstand wirken nur mit Wasserkontakt und gegen das bewegte Wasser. Tests: gleitet bei 9 m/s 2 bis 10 cm tief, sinkt im Stand ein, übersteht 8 m/s Aufprall, gleiches Ergebnis bei 30 und 60 Bildern.
+- [x] **4. Abnahme:** alle Testfahrten wie vorher grün, Bilder vorher und nachher, README.

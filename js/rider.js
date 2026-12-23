@@ -27,8 +27,8 @@ export class Rider {
     this.first = true;
   }
   // T: Zielpose. ax = Schulterachse (rechts nach links), look = Blickrichtung, kn = Knierichtung, el = Ellbogenrichtung
-  pose(T, dt, fast = 14) {
-    const k = this.first ? 1 : 1 - Math.exp(-dt * 10), kh = this.first ? 1 : 1 - Math.exp(-dt * fast); this.first = false; const p = this.p;
+  pose(T, dt, fast = 14, slow = 10) {
+    const k = this.first ? 1 : 1 - Math.exp(-dt * slow), kh = this.first ? 1 : 1 - Math.exp(-dt * fast); this.first = false; const p = this.p;
     for (const n in T) p[n].lerp(T[n], n[0] === 'h' ? kh : k);
     const up = t1.subVectors(p.che, p.pel).normalize().clone(), ax = p.ax.clone().addScaledVector(up, -p.ax.dot(up)).normalize(), f = V().crossVectors(ax, up);
     m4.makeBasis(ax, up, f); this.body.quaternion.setFromRotationMatrix(m4); this.body.position.copy(p.pel); const L = p.che.distanceTo(p.pel) / 0.5; this.body.scale.set(1, L, 1);
@@ -160,5 +160,5 @@ export function poseRider(o, R, st, dt) {
     const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
     Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30;
   }
-  R.pose(T, dt, fast);
+  R.pose(T, dt, fast, sport === 'kite' ? 24 : 10);
 }

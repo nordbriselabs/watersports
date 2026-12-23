@@ -1,6 +1,9 @@
 // Wellenmodell: dieselbe Formel läuft hier (Physik) und im Wasser-Shader (Bild).
 import * as THREE from 'three';
+// Wasserteilchen laufen auf Kreisbahnen: am Kamm nach vorn, im Tal zurück. Jeder Punkt der Fläche hat deshalb einen
+// Ruhepunkt q und liegt waagerecht um D(q) daneben. Kämme werden dadurch enger, Täler weiter.
 const TAU = Math.PI * 2, G = 9.81, SHARP = 1.6, MEAN = 0.32;
+export const SWAY = 0.5; // waagerechter Ausschlag je Teilwelle, halbe Wellenhöhe wie bei Tiefwasserwellen
 const fract = x => x - Math.floor(x);
 const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -9,6 +12,8 @@ export const N = 9;
 export const SEA = { meer: { 12: [0.42, 13], 18: [0.95, 23], 25: [1.75, 37], 33: [2.7, 54] }, see: { 12: [0.1, 3.6], 18: [0.25, 6.2], 25: [0.5, 10], 33: [0.85, 15] } };
 // Umrechnung: eine Teilwelle mit Höhe 1 hat eine Streuung von 0,36, Hs ist das Vierfache der Streuung
 const NORM = 1 / (4 * 0.36 * 0.8);
+// Anteil der Fläche, der je Windstärke gerade bricht
+const BREAK = { 12: 0.001, 18: 0.013, 25: 0.045, 33: 0.1 };
 const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
 
 export class Waves {
@@ -19,13 +24,13 @@ export class Waves {
       uP: { value: new Float32Array(N) },                                     // Phase
       uS: { value: new THREE.Vector4() },                                     // Höhe, Tempo, Abstand, Brechzone z
       uS2: { value: new THREE.Vector4() },                                    // Peel-Tempo, Front, Rücken, Modus
-      uTs: { value: 0 }, uHs: { value: 1 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
+      uTs: { value: 0 }, uHs: { value: 1 }, uCapJ: { value: 0 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
     };
   }
   // Windsee aus Höhe und Länge: kurze Wellen reiten auf langen, Steilheit nimmt zum kurzen Ende leicht ab
-  setSea([Hs, Lp], ang, k = 1) {
+  setSea([Hs, Lp], ang, k = 1, wind = 0) {
     const lens = RATIO.map(r => r * Lp), a = RATIO.map((r, i) => (lens[i] < 1.3 ? 0 : WEIGHT[i] * r ** 1.12)), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
-    this.setChop(lens, a.map(v => v / n * Hs * k * NORM), ang); this.u.uHs.value = Math.max(0.05, Hs * k);
+    this.setChop(lens, a.map(v => v / n * Hs * k * NORM), ang); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
   }
   setWind(dx, dz, speed, amt) { this.g = { dx, dz, speed, amt }; }
   // Böenfeld, zieht mit dem Wind übers Wasser (0 bis 1)
@@ -51,13 +56,30 @@ export class Waves {
     this.t += dt; this.ts += dt; this.u.uTs.value = this.ts; if (this.g) this.u.uGu.value.set(this.g.dx, this.g.dz, this.t * this.g.speed * 0.8, this.g.amt);
     this.comp.forEach((c, i) => { c.ph = (c.w * this.t + c.p) % TAU; this.u.uP.value[i] = c.ph; });
   }
-  chop(x, z) {
-    let h = 0;
-    for (const c of this.comp) h += c.a * (Math.exp(SHARP * (Math.sin(c.k * (c.dx * x + c.dz * z) - c.ph) - 1)) - MEAN);
-    return h * this.env(x, z);
+  // Windsee am Ruhepunkt: Höhe h, Versatz X/Z, Ableitungen nach dem Ruhepunkt, Tempo des Teilchens
+  raw(x, z, o) {
+    let h = 0, X = 0, Z = 0, hx = 0, hz = 0, xx = 0, xz = 0, zz = 0, u = 0, v = 0, w = 0;
+    for (const c of this.comp) {
+      if (!c.a) continue; const th = c.k * (c.dx * x + c.dz * z) - c.ph, s = Math.sin(th), q = Math.cos(th), e = Math.exp(SHARP * (s - 1)), d = SWAY * c.a, g = c.a * SHARP * q * e, j = d * c.k * s, m = d * c.w * s;
+      h += c.a * (e - MEAN); X += d * q * c.dx; Z += d * q * c.dz; hx += g * c.k * c.dx; hz += g * c.k * c.dz; xx -= j * c.dx * c.dx; xz -= j * c.dx * c.dz; zz -= j * c.dz * c.dz; u += m * c.dx; v += m * c.dz; w -= g * c.w;
+    }
+    const n = this.env(x, z); o.h = h * n; o.X = X * n; o.Z = Z * n; o.hx = hx * n; o.hz = hz * n; o.xx = xx * n; o.xz = xz * n; o.zz = zz * n; o.u = u * n; o.v = v * n; o.w = w * n; return o;
   }
+  // Ruhepunkt, dessen Wasser gerade bei x,z liegt
+  rest(x, z, o = {}) {
+    let a = x, b = z;
+    for (let i = 0; i < 6; i++) { this.raw(a, b, o); const ex = x - a - o.X, ez = z - b - o.Z; if (ex * ex + ez * ez < 1e-6) break; const A = 1 + o.xx, B = o.xz, C = 1 + o.zz, D = A * C - B * B; a += (C * ex - B * ez) / D; b += (A * ez - B * ex) / D; }
+    o.x = a; o.z = b; return o;
+  }
+  // Verdichtung der Fläche: 1 in Ruhe, klein am Kamm. Unter der Schwelle bricht die Welle.
+  capJ(part) {
+    if (!part) return -9; const J = [], o = {}; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 6000; i++) { this.raw(R() * 4000, R() * 4000, o); J.push((1 + o.xx) * (1 + o.zz) - o.xz * o.xz); }
+    return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
+  }
+  chop(x, z) { return this.rest(x, z, tr).h; }
   // Brandungswelle an Position x,z: Höhe h, Abstand vor dem Kamm d, Schaum f
-  swell(x, z, o = {}) {
+  swell(x, z, o = {}, ts = this.ts) {
     const S = this.s; o.h = 0; o.f = 0; o.d = 99; o.H = 0; o.xp = -999; o.zc = 0;
     if (S.mode < 0.5) return o;
     if (S.mode > 1.5) {
@@ -65,7 +87,7 @@ export class Waves {
       o.h = S.H * p - S.H * 0.35 * Math.exp(-(((d + 5.2) / 2) ** 2)); o.d = d; o.H = S.H;
       o.f = sstep(-1.6, -4, d) * sstep(-34, -8, d); return o;
     }
-    const s = z - S.c * this.ts, n = Math.floor(s / S.L + 0.5), d = s - n * S.L, zc = S.c * this.ts + n * S.L;
+    const s = z - S.c * ts, n = Math.floor(s / S.L + 0.5), d = s - n * S.L, zc = S.c * ts + n * S.L;
     const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, xp = (r - 0.5) * 40 + S.vp * tb, dx = x - xp;
     const shoal = 0.3 + 0.7 * sstep(S.bz - 170, S.bz + 10, zc), fade = 1 - sstep(-75, -8, zc), on = sstep(0, 3, tb);
     const br = on * (1 - sstep(-7, 5, dx)), near = on * Math.exp(-((dx / 16) ** 2));
@@ -76,9 +98,16 @@ export class Waves {
     o.f = br * sstep(wf * 2, wf * 0.6, d) * (d > 0 ? 1 : Math.exp(d / 9)) * fade;
     return o;
   }
-  height(x, z) { return this.chop(x, z) + this.swell(x, z, tmp).h; }
+  height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h; }
+  // Alles, was ein Körper vom Wasser spürt: Höhe h, Neigung sx/sz, Strömung vx/vz und ht, die Änderung der Höhe am festen Ort
+  surface(x, z, o = {}) {
+    const q = this.rest(x, z, tr), e = 0.35, S = this.s, a = this.swell(q.x, q.z, tmp), h = a.h, f = a.f, gx = (this.swell(q.x + e, q.z, tmp).h - this.swell(q.x - e, q.z, tmp).h) / (2 * e), gz = (this.swell(q.x, q.z + e, tmp).h - this.swell(q.x, q.z - e, tmp).h) / (2 * e), st = S.mode === 1 ? (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 : 0;
+    const A = 1 + q.xx, B = q.xz, C = 1 + q.zz, D = A * C - B * B, hx = q.hx + gx, hz = q.hz + gz;
+    o.h = q.h + h; o.sx = (C * hx - B * hz) / D; o.sz = (A * hz - B * hx) / D; o.ht = q.w + st - o.sx * q.u - o.sz * q.v;
+    o.vx = q.u; o.vz = q.v + (S.mode === 1 ? h * 1.1 + f * S.c * 0.45 : 0); return o; // in der Brandung schiebt die Welle selbst, das Weißwasser am stärksten
+  }
 }
-const tmp = {};
+const tmp = {}, tr = {};
 
 export const WAVE_GLSL = /* glsl */`
 uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform float uTs; uniform vec4 uGu;
@@ -101,10 +130,11 @@ vec4 swell(vec2 p){
   f=max(f, lip*smoothstep(.9,1.,q)*.9);
   return vec4(H*q-H*.13*exp(-e*e), f, lip*H*pow(q,5.)*1.15, near*q*step(1.,H));
 }
-vec3 chop(vec2 p,float dist){ // Höhe, dh/dx, dh/dz
-  vec3 o=vec3(0.);
+// Windsee am Ruhepunkt p. o: Höhe und Ableitungen, D: Versatz, G: Ableitungen des Versatzes (xx, xz, zz)
+void chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
+  o=vec3(0.); D=vec2(0.); G=vec3(0.);
   for(int i=0;i<${N};i++){ vec4 w=uW[i]; float a=w.w*exp(-dist*w.z*.012);
-    float th=w.z*dot(w.xy,p)-uP[i], e=exp(${SHARP}*(sin(th)-1.));
-    o.x+=a*(e-${MEAN}); o.yz+=a*${SHARP}*cos(th)*e*w.z*w.xy; }
-  return o*(.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07));
+    float th=w.z*dot(w.xy,p)-uP[i], s=sin(th), c=cos(th), e=exp(${SHARP}*(s-1.)), d=${SWAY.toFixed(3)}*a;
+    o.x+=a*(e-${MEAN}); o.yz+=a*${SHARP}*c*e*w.z*w.xy; D+=d*c*w.xy; G-=d*w.z*s*vec3(w.x*w.x,w.x*w.y,w.y*w.y); }
+  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); o*=n; D*=n; G*=n;
 }`;

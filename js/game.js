@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Waves, SEA } from './waves.js';
 import { Sky, Water, SPOTS, buildLand, landU } from './world.js';
 import { Rider, buildCraft, poseRider } from './rider.js';
+import { BoardBody } from './board.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -24,7 +25,7 @@ const save = () => { try { localStorage.setItem('luv-cfg', JSON.stringify(cfg));
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270, phone ? 256 : 512);
 const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 // Gischt
@@ -46,7 +47,7 @@ function setup() {
   spotKey = cfg.sport === 'surf' && cfg.spot === 'see' ? 'fluss' : cfg.spot; const D = SPOTS[spotKey], w = D.water, u = water.u;
   if (landKey !== spotKey) { if (land) scene.remove(land); land = lands[spotKey] ||= buildLand(spotKey); landKey = spotKey; scene.add(land); }
   wms = cfg.wind * 0.5144; rig = Math.min(1, (27 / cfg.wind) ** 1.7); /* bei Sturm kleineres Material */ wdir.set(Math.cos(D.wind), 0, Math.sin(D.wind)); const f = wms / 9.3;
-  if (!river()) waves.setSea(SEA[spotKey][cfg.wind], D.wind, cfg.sport === 'surf' ? 0.42 : 1);
+  if (!river()) waves.setSea(SEA[spotKey][cfg.wind], D.wind, cfg.sport === 'surf' ? 0.42 : 1, cfg.wind);
   else { waves.setChop([7, 5, 3.7, 2.8, 2.1, 1.5, 1.3, 1, 1], [0.03, 0.03, 0.03, 0.025, 0.02, 0.016, 0.01, 0, 0], -1.57); waves.u.uHs.value = 0.2; }
   if (oceanSurf()) { const [H, c] = { 12: [1.5, 6.3], 18: [2.3, 7.1], 25: [3.1, 7.8], 33: [3.8, 8.4] }[cfg.wind]; waves.setSwell({ H, c, L: 13.4 * c, bz: -340, vp: c * 0.79, wf: 1.4 * H, wb: 4 * H, mode: 1 }); }
   else if (spotKey === 'meer') waves.setSwell({ H: { 12: 0.6, 18: 1.2, 25: 1.9, 33: 2.6 }[cfg.wind] * (cfg.sport === 'sup' ? 0.6 : 1), c: 6.5, L: 62, bz: -105, vp: 9, wf: 4.4 + f, wb: 8 + 2 * f, mode: 1 });
@@ -54,7 +55,7 @@ function setup() {
   sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1)); const L = sky.L; u.uDeep.value.setRGB(...w.deep); u.uShal.value.setRGB(...w.shal); u.uSand.value.setRGB(...w.sand); u.uDt.value = land.userData.depth; u.uDb.value.set(...D.bounds); u.uWind.value.set(wdir.x, wdir.z); u.uFlow.value = river() ? 5 : 0; u.uRough.value = river() ? 0.7 : { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (spotKey === 'see' ? 0.85 : 1); u.uAmb.value = { tag: 1.45, abend: 0.85, grau: 1 }[cfg.light]; u.uCap.value = river() ? 0 : { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (spotKey === 'see' ? 0.75 : 1);
   waves.setWind(wdir.x, wdir.z, wms, river() ? 0 : { 12: 0.7, 18: 0.85, 25: 1, 33: 1 }[cfg.wind]); u.uShadow.value = cfg.light === 'grau' ? 0.4 : 1; const k = u.uAmb.value; spray.material.uniforms.c.value.setRGB(0.92, 0.95, 0.97).multiplyScalar(k * 0.85);
   if (craft) { craftG.remove(craft.g); if (craft.kite) scene.remove(craft.kite.g); } craft = buildCraft(cfg.sport); craftG.add(craft.g, rider.g); if (craft.kite) scene.add(craft.kite.g); lines.visible = !!craft.kite; rider.first = true;
-  needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); respawn(true);
+  needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); water.foam.clear(); respawn(true);
 }
 function respawn(first) {
   const b = Math.atan2(wdir.x, wdir.z); let x = 0, z = 0, yaw = 0, u = 0;
@@ -65,7 +66,7 @@ function respawn(first) {
   else { x = first ? 60 : P.x; z = first ? 40 : P.z; yaw = windy() ? b + Math.PI / 2 : -2.2; if (SPOTS.see.h(x, z) > -2) { x *= 0.8; z *= 0.8; } }
   P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, spin: 0, flip: 0, sr: 0, fr: 0, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, lq: false, after: 0, pulled: true, chg: 0, pw: 1, tk: null, jibe: 0, jt: 0, send: 0 };
   st = { sport: cfg.sport, side: 1, hike: 0.3, crouch: 0, turn: 0, t: 0, prone: cfg.sport === 'surf' && !river() ? 1 : 0, boom: 0.5, stroke: 0, pside: 1, pad: false, lineDir: V(-0.5, 0.7, 0.4).normalize(), kd: V(wdir.x * 0.25, 1, wdir.z * 0.25).normalize(), le: V(-wdir.x, 0.3, -wdir.z).normalize(), steer: 0, sheet: 0.5, slack: 0 };
-  if (craft.kite) { const c = Math.sin(yaw) * -wdir.z + Math.cos(yaw) * wdir.x; P.K = newKite(Math.sign(c) || 1); kiteStart(P.K, P.K.ks * 0.1); P.K.hold = P.K.ks * 0.88; if (first) { P.vx *= 2; P.vz *= 2; } st.kd.copy(P.K.k); }
+  if (craft.kite) { P.B = new BoardBody(); P.B.reset(P.y); const c = Math.sin(yaw) * -wdir.z + Math.cos(yaw) * wdir.x; P.K = newKite(Math.sign(c) || 1); kiteStart(P.K, P.K.ks * 0.1); P.K.hold = P.K.ks * 0.88; if (first) { P.vx *= 2; P.vz *= 2; } st.kd.copy(P.K.k); }
   rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
 }
 const gameBuoy = () => cfg.sport !== 'surf';
@@ -105,6 +106,7 @@ function kiteSim(dt, ix, iy) {
     const b = Math.abs(inp.bx); K.full = b > 0.93 ? (K.full || 0) + dt : 0; if (b > 0.08) { K.hold = null; if (K.full > 0.22 && (P.air || K.full > 0.8)) d = Math.sign(inp.bx); else { tgt = clamp(K.phi + Math.sign(inp.bx) * (0.12 + 0.95 * b), -1.28, 1.28); lim = 0.5 + 0.5 * b; } } else { if (K.hold === null) { K.rest = (K.rest || 0) + dt; if (K.rest > 0.12 && Math.abs(K.turn) < 1.2 || K.rest > 0.6) { K.hold = clamp(K.phi, -1.05, 1.05); K.rest = 0; } } tgt = K.hold; } if (Math.abs(inp.bx) > 0.08) K.rest = 0;
   } else if (K.loop) { // volle Runde, die Bahn rechnet loopFly
     d = K.loop; sheet = 1; if (Math.abs(K.lt) > 6.2) { K.loop = 0; P.loops++; P.after = 1.2; if (inp.a && airLeft(P.y - waves.height(P.x, P.z)) > 1.4) startLoop(K); } }
+  else if (P.air && P.hop) { sheet = 0.5; tgt = K.ks * 0.78; } // Hüpfer über einen Kamm: Der Kite bleibt, wo er beim Fahren steht
   else if (P.air) { sheet = P.vy > 0 ? lerp(0.5, cfg.wind > 30 ? 0.86 : 1, P.pw) : 0.8; lim = 1; const tti = P.vy < -0.5 ? Math.max(0, P.y - waves.height(P.x, P.z)) / -P.vy : 9; // Sekunden bis zum Wasser
     tgt = K.ks * (tti < 1.5 ? 1 : P.vy < -1 ? 0.2 : P.air < 0.7 ? -0.3 : -0.02); if (tti < 1.5) sheet = 0.9; }
   else if (P.chg > 0 && !P.send) { sheet = clamp(0.74 - Math.max(0, K.T - 900) / 2200, 0.1, 0.74); lim = 1; tgt = K.ks * (0.98 + 0.26 * Math.sin(st.t * 3.4)); } // Power aufbauen: Kite tief, Powerstrokes gegen die Kante
@@ -128,12 +130,13 @@ function kiteSim(dt, ix, iy) {
   st.kd.copy(K.k); st.le.copy(K.h); P.kv = K.v.length() / LINE; P.kt = K.T / 620; st.steer = damp(st.steer, K.d, 14, dt); st.sheet = K.sheet; st.slack = damp(st.slack, clamp(0.55 - K.T / 260, 0, 0.55), 6, dt);
 }
 // Fahrer auf dem Board: Leinenzug, Gewicht, Kante und Wasserwiderstand. Liefert neue Geschwindigkeit längs und quer.
-function kiteBoard(dt, u, lat, fx, fz, iy, slope) {
-  const K = P.K, k = K.k, T = K.T, Fz = T * k.y, Fu = T * (k.x * fx + k.z * fz), Fl = T * (k.x * fz - k.z * fx), N = Math.max(0, MASS * G - Fz), v = Math.abs(u), man = self();
+function kiteBoard(dt, u, lat, fx, fz, iy, slope, cross) {
+  const B = P.B, wet = B.wet, K = P.K, k = K.k, T = K.T, Fz = T * k.y, Fu = T * (k.x * fx + k.z * fz), Fl = T * (k.x * fz - k.z * fx), N = Math.max(0, MASS * G - Fz), v = Math.abs(u), man = self();
   const e = P.edge = damp(P.edge, P.send ? 1 : P.chg > 0 ? 0.85 : P.load > 0 ? 1 : clamp(man ? 0.6 - 0.45 * iy : 0.62 + (iy < 0 ? -0.35 * iy : 0), 0.1, 1), 7, dt); // Kante
-  const grip = (180 + 60 * v * v) * (0.35 + 0.9 * e), Kl = 260 + 95 * v, side = clamp(Kl * lat, -grip, grip); lat += (Fl - side) / MASS * dt; if (Math.abs(side) < grip) lat = lerp(lat, Fl / Kl, 1 - Math.exp(-Kl / MASS * dt));
-  const pl = sstep(2, 4.2, v), hump = 15 * v * v * (1 - pl), D = hump + pl * (0.075 * N + 0.74 * v * v) + 0.13 * (0.6 + 0.8 * e) * Math.abs(side) + Math.abs(P.yr) * v * 9; u += (Fu - Math.sign(u) * Math.min(D, MASS * v / dt)) / MASS * dt - G * slope * 0.55 * Math.min(1, N / 400) * dt;
-  P.sink = damp(P.sink, 1 - sstep(1.2, 4, v), 3, dt); P.lean = Math.atan2(Math.abs(Fl), Math.max(120, N)); st.sideT = Math.abs(Fl) > 25 ? -Math.sign(Fl) : st.sideT || 1; P.lift = Fz / (MASS * G); P.pull = Math.abs(side);
+  const grip = (180 + 60 * v * v) * (0.35 + 0.9 * e) * wet, Kl = (260 + 95 * v) * wet + 1e-3, side = clamp(Kl * lat, -grip, grip); lat += (Fl - side) / MASS * dt; if (Math.abs(side) < grip) lat = lerp(lat, clamp(Fl / Kl, -9, 9), 1 - Math.exp(-Kl / MASS * dt)); lat -= G * cross * 0.5 * wet * dt;
+  const pl = sstep(2, 4.2, v), hump = 15 * v * v * (1 - pl), D = wet * (hump + pl * (0.075 * N + 0.74 * v * v) + 0.13 * (0.6 + 0.8 * e) * Math.abs(side) + Math.abs(P.yr) * v * 9 + 60 * Math.max(0, B.nose - 0.14) * v * v) + 0.45 * (1 - wet) * v * v + 0.14 * MASS * G * clamp(B.load - 1, 0, 4); // Nase im Wasser und hartes Aufsetzen bremsen
+  u += (Fu - Math.sign(u) * Math.min(D, MASS * v / dt)) / MASS * dt - G * slope * 0.75 * wet * dt;
+  P.sink = damp(P.sink, 1 - sstep(1.2, 4, v), 3, dt); P.lean = Math.atan2(Math.abs(Fl), Math.max(120, N)); st.sideT = Math.abs(Fl) > 25 ? -Math.sign(Fl) : st.sideT || 1; P.lift = Fz / (MASS * G); P.pull = Math.min(1600, Math.max(Math.abs(side), damp(P.pull, Math.abs(side), 3, dt)));
   if (Math.abs(lat) > 7.5) { if (self()) crash('Vom Kite umgerissen'); else lat = clamp(lat, -7.5, 7.5); } if (!self() && v < 4 && K.down <= 0) u += (4 - v) * 0.65 * dt; // kleine Anfahrhilfe
   if (!self()) { const lee = u * (fx * wdir.x + fz * wdir.z), mx = wms * (P.jibe ? 0.45 : 0.62); if (lee > mx) u -= (lee - mx) * 2.6 * dt; }
   return [u, lat];
@@ -146,14 +149,14 @@ function step(dt) {
   if (mode === 'menu') { // Demo-Fahrt
     a = sport === 'sup' || (sport === 'surf' && !P.on); iy = 0.6; const want = river() ? Math.sin(time * 0.9) * 0.6 : oceanSurf() ? (P.on ? 0.98 + 0.12 * Math.sin(time) : 0.15) : windy() ? Math.atan2(wdir.x, wdir.z) + (spotKey === 'meer' ? 1 : -1) * (Math.PI / 2 + 0.12 * Math.sin(time * 0.2)) : P.yaw + 0.05; ix = clamp(-wrap(want - P.yaw) * 2.2, -1, 1); if (dead <= 0 && (SPOTS[spotKey].h(P.x, P.z) > -1.8 && !river() || P.z < -700 || Math.hypot(P.x, P.z) > 700)) respawn(true); }
   const depth = -SPOTS[spotKey].h(P.x, P.z), flow = river() ? 5 : 0;
-  const hy = (x, z) => waves.height(x, z), y0 = hy(P.x, P.z), sw = waves.swell(P.x, P.z, so), e = 0.7, gx = (hy(P.x + e, P.z) - hy(P.x - e, P.z)) / (2 * e), gz = (hy(P.x, P.z + e) - hy(P.x, P.z - e)) / (2 * e); P.sx = damp(P.sx, gx, 14, dt); P.sz = damp(P.sz, gz, 14, dt);
+  const hy = (x, z) => waves.height(x, z), y0 = hy(P.x, P.z), sw = waves.swell(P.x, P.z, so), e = 0.7, gx = (hy(P.x + e, P.z) - hy(P.x - e, P.z)) / (2 * e), gz = (hy(P.x, P.z + e) - hy(P.x, P.z - e)) / (2 * e); P.sx = damp(P.sx, gx, 14, dt); P.sz = damp(P.sz, gz, 14, dt); let cwx = 0, cwz = -flow; if (sport === 'kite' && !P.air) [cwx, cwz] = probe(); // Strömung unter dem Board
   const svy = clamp((y0 - P.py) / dt, -12, 12); P.svy = P.py ? damp(P.svy, svy, 20, dt) : 0; P.py = y0; st.t += dt; st.pad = false;
   if (dead > 0 && craft.kite) { P.send = P.chg = 0; if (P.K.hold !== null) P.K.hold = 0.1; P.K.loop = 0; P.load = 0; kiteSim(dt, 0, -1); }
   if (dead > 0) { dead -= dt; const k = Math.exp(-2.5 * dt); P.vx *= k; P.vz = (P.vz + flow) * k - flow; P.x += P.vx * dt; P.z += P.vz * dt; P.y = y0; P.rol = damp(P.rol, 1.75, 5, dt); if (dead <= 0) { if (oceanSurf() || river()) { dead = 0.01; reset(); } else { const y = P.yaw, x = P.x, z = P.z; respawn(false); P.x = x; P.z = Math.min(z, spotKey === 'meer' ? -45 : z); P.yaw = y; camYaw = y; P.vx = P.vz = 0; } } return; }
   P.pr = a && !P.prs; P.prs = a; if (craft.kite) kiteSim(dt, ix, iy);
   if (P.air) return craft.kite ? kiteAir(dt, y0, ix, iy) : airStep(dt, y0, ix, iy);
   // Kurs
-  let fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rvz = P.vz + flow, u = P.vx * fx + rvz * fz, lat = P.vx * fz - rvz * fx; const v = Math.abs(u);
+  let fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rvx = P.vx - cwx, rvz = P.vz - cwz, u = rvx * fx + rvz * fz, lat = rvx * fz - rvz * fx; const v = Math.abs(u);
   let rate = 0; if (windy()) rate = s.turn * (0.55 + 0.45 * Math.min(1, v / 6)) * (v > 14 ? 14 / v : 1); else if (sport === 'sup') rate = 0.95 - 0.2 * Math.min(1, v / 3) + (iy < -0.4 ? 0.5 : 0); else rate = P.on ? 2.3 : 1.5;
   let turn = ix; if (windy() && mode === 'play' && !(craft.kite && self())) { // Kurshilfe: nicht in den Wind stellen, losgelassen auf gutem Kurs bleiben
     const off = wrap(P.yaw - Math.atan2(wdir.x, wdir.z)), o = Math.abs(off), sg = Math.sign(off) || 1; if (o > 2.05 && -turn * sg > 0) turn *= clamp((2.4 - o) / 0.35, 0, 1); if (Math.abs(ix) < 0.12) { if (o > 1.9) turn += sg * Math.min(0.6, (o - 1.9) * 2); else if (o < 0.95) turn -= sg * Math.min(0.5, (0.95 - o) * 1.5); } }
@@ -163,10 +166,10 @@ function step(dt) {
     if (P.jibe && turn * P.jibe > 0) { const pr = clamp((P.K.phi * P.jibe + 0.75) / 1.1, 0, 1); turn *= lerp(0.3, 1.1, pr); } }
   if (windy() && v < 1.6) { const up = Math.cos(P.yaw - Math.atan2(-wdir.x, -wdir.z)); if (up > 0.6) turn += Math.sign(Math.sin(P.yaw - Math.atan2(-wdir.x, -wdir.z))) * -0.8; }
   P.yr = damp(P.yr, -turn * rate, 7, dt); P.yaw += P.yr * dt; if (river()) { P.yaw = clamp(P.yaw, -1.15, 1.15); }
-  fx = Math.sin(P.yaw); fz = Math.cos(P.yaw); u = P.vx * fx + rvz * fz; lat = P.vx * fz - rvz * fx; if (sport !== 'kite') lat *= Math.exp(-(sport === 'surf' ? 4.5 : sport === 'sup' ? 3 : 6) * dt); u += Math.abs(P.yr) * Math.abs(lat) * 0.1 * dt;
+  fx = Math.sin(P.yaw); fz = Math.cos(P.yaw); u = rvx * fx + rvz * fz; lat = rvx * fz - rvz * fx; if (sport !== 'kite') lat *= Math.exp(-(sport === 'surf' ? 4.5 : sport === 'sup' ? 3 : 6) * dt); u += Math.abs(P.yr) * Math.abs(lat) * 0.1 * dt;
   const slope = P.sx * fx + P.sz * fz; let acc = -G * slope * (sport === 'surf' ? 0.95 : sport === 'sup' ? 0.75 : P.foil > 0.5 ? 0.35 : 0.5);
   let hike = 0, boom = 0.5, side = st.sideT || 1;
-  if (sport === 'kite') { [u, lat] = kiteBoard(dt, u, lat, fx, fz, iy, slope); if (dead > 0) return; acc = 0; hike = clamp(P.lean / 1.05, 0.05, 0.84); side = st.sideT; }
+  if (sport === 'kite') { [u, lat] = kiteBoard(dt, u, lat, fx, fz, iy, slope, P.sx * fz - P.sz * fx); if (dead > 0) return; acc = 0; hike = clamp(P.lean / 1.05, 0.05, 0.84); side = st.sideT; }
   else if (windy()) {
     const ax = W.x - (P.vx), az = W.z - P.vz, aw = Math.hypot(ax, az) || 1e-3, dot = (fx * ax + fz * az) / aw, cr = (fz * ax - fx * az) / aw, sinG = Math.abs(cr); if (sinG > 0.12) side = -Math.sign(cr); // Wind kommt von dieser Seite
     let pow = 0.82 + 0.24 * Math.max(0, iy); if (iy < -0.25) pow = Math.max(0, 0.82 + (iy + 0.25) * 1.2); if (sport !== 'kite' && a) pow *= 0.9; const cd = 0.17 + 0.95 * Math.max(0, dot) ** 2, drive = s.K * rig * aw * aw * pow * (s.CL * sinG + cd * dot); acc += drive; hike = clamp(s.K * rig * aw * aw * pow * sinG * 0.42, 0, 1); boom = lerp(0.16, 1.25, sstep(-0.85, 0.9, dot));
@@ -183,23 +186,36 @@ function step(dt) {
       if (d < -2.6 || (d > waves.s.wf * 3.6)) { P.off = (P.off || 0) + dt; if (P.off > 0.7) { const t = P.ride; P.on = 0; P.off = 0; if (river()) { return crash('Abgetrieben'); } const n = Math.round(t); rec('welle', n); rec('punkte', score); save(); reset(d < 0 ? 'Über die Schulter raus' : 'Welle verloren', `${n} s auf der Welle`); } } else P.off = 0;
       if (!river() && P.z > -24) { const n = Math.round(P.ride); add(300, 'Bis zum Strand', `${n} s auf der Welle`); rec('welle', n); rec('punkte', score); save(); P.on = 0; reset(); } }
   }
-  u += acc * dt; u = clamp(u, -2, 24); P.vx = u * fx + lat * fz; P.vz = u * fz - lat * fx - flow; 
+  u += acc * dt; u = clamp(u, -2, 24); P.vx = u * fx + lat * fz + cwx; P.vz = u * fz - lat * fx + cwz; 
   if (river()) { if (Math.abs(P.x) > 6.5) { P.x = Math.sign(P.x) * 6.5; P.vx *= -0.3; P.yaw *= 0.9; } }
   if (!river() && depth < 1.1) { const D = SPOTS[spotKey], gxh = D.h(P.x + 4, P.z) - D.h(P.x - 4, P.z), gzh = D.h(P.x, P.z + 4) - D.h(P.x, P.z - 4), l = Math.hypot(gxh, gzh) || 1; P.vx -= gxh / l * dt * 9; P.vz -= gzh / l * dt * 9; P.yaw += clamp(wrap(Math.atan2(-gxh, -gzh) - P.yaw), -1, 1) * dt * 3; tip('Flachwasser: zurück ins Tiefe', 1.5); }
   if (!river() && (Math.abs(P.x) > 850 || P.z < -820)) { P.x *= 0.2; P.z = -170; reset('Zurück ins Revier'); }
   P.x += P.vx * dt; P.z += P.vz * dt; if (sport === 'surf' && P.on) P.z += P.assist * dt * 0.95; P.u = Math.hypot(P.vx, P.vz + flow); if (mode === 'play') { rec('kmh', Math.round(P.u * 3.6)); }
   // Vertikale
-  const ride = P.foil * 0.62 + (P.u > 4 ? 0.05 : 0.0) - (sport === 'kite' ? P.sink * 0.5 : 0), ty = y0 + ride + 0.03; if (P.foil > 0.5) P.y = damp(P.y, ty, 5, dt); else P.y = Math.max(ty, damp(P.y, ty, 24, dt)); P.gvy = damp(P.gvy || 0, P.svy, 12, dt);
+  const ride = P.foil * 0.62 + (P.u > 4 ? 0.05 : 0.0), ty = y0 + ride + 0.03; if (P.foil > 0.5) P.y = damp(P.y, ty, 5, dt); else P.y = Math.max(ty, damp(P.y, ty, 24, dt)); P.gvy = damp(P.gvy || 0, P.svy, 12, dt); if (P.B) float(dt, Math.abs(u), y0);
   // Absprung
   if (sport === 'kite') kiteJump(dt, a); const can = sport !== 'kite' && windy() || (sport === 'surf' && P.on); if (can && a) P.load = Math.min(1, P.load + dt * 2.2); else if (sport !== 'kite' && P.load > 0.08) { const l = P.load, sp = clamp(P.u / 9, 0.25, 1.25), g = windy() ? clamp(wms / 9.3, 0.7, 1.25) : 1; jump((sport === 'surf' ? 2.6 : s.jump) * (0.45 + 0.55 * l) * (0.4 + 0.6 * sp) * g + Math.max(0, P.gvy) * 0.8); P.load = 0; } else if (sport !== 'kite') P.load = 0;
   if (!P.air && windy() && sport !== 'kite' && P.foil < 0.5 && P.u > 7.5 && P.gvy > 2.6 && P.svy < P.gvy - 1.6) jump(P.gvy * 0.9 + 0.6);
   // Haltung
-  st.sideT = side; st.side = damp(st.side, side, 5, dt); if (sport === 'kite') { P.hv = (P.hv || 0) + ((hike - st.hike) * 42 - (P.hv || 0) * 9) * dt; st.hike = clamp(st.hike + P.hv * dt, 0, 1); } else st.hike = damp(st.hike, hike, 4, dt); st.boom = damp(st.boom, boom, 4, dt); st.turn = damp(st.turn, -P.yr / 2, 8, dt); st.crouch = damp(st.crouch, clamp(P.load + (sport === 'kite' ? P.sink * 0.9 : 0) + (windy() ? 0.1 : 0.25) + Math.abs(P.svy) * 0.04, 0, 1), 8, dt); st.prone = sport === 'surf' && !P.on ? 1 : 0;
+  st.sideT = side; st.side = damp(st.side, side, 5, dt); if (sport === 'kite') { P.hv = (P.hv || 0) + ((hike - st.hike) * 42 - (P.hv || 0) * 9) * dt; st.hike = clamp(st.hike + P.hv * dt, 0, 1); } else st.hike = damp(st.hike, hike, 4, dt); st.boom = damp(st.boom, boom, 4, dt); st.turn = damp(st.turn, -P.yr / 2, 8, dt); st.crouch = damp(st.crouch, clamp(P.load + (windy() ? 0.1 : 0.25) + Math.abs(P.svy) * 0.04, 0, 1), 8, dt); if (P.B) st.crouch = clamp(P.B.leg * 5 + P.load * 0.45 + P.sink * 0.5, 0, 1.8); st.prone = sport === 'surf' && !P.on ? 1 : 0;
   const bank = P.yr * (sport === 'surf' ? 0.33 : sport === 'sup' ? 0.1 : P.foil > 0.5 ? 0.38 : 0.25) * Math.min(1, P.u / 5); P.bank = damp(P.bank, bank, 8, dt); const edge = sport === 'kite' ? st.side * st.hike * 0.42 : P.foil > 0.5 ? st.side * st.hike * 0.16 : 0;
-  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = damp(P.pit, -Math.atan(P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt); P.spin = P.flip = 0;
-  wakeFx(dt, fx, fz);
+  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = P.B ? -P.B.pitch : damp(P.pit, -Math.atan(P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt); P.spin = P.flip = 0;
+  if (!P.B || P.B.wet > 0.15) wakeFx(dt, fx, fz);
 }
-function jump(vy) { P.tk = { ang: 0, dir: 0, dur: 1, armed: false, seq: [], gt: 0, g: 0, bt: 0, b: 0 }; P.air = 1e-3; P.vy = vy; P.y0 = P.y; P.maxh = 0; P.spin = P.flip = 0; P.sr = P.fr = 0; snd.splash(0.35); for (let i = 0; i < 16; i++) puff(P.x + rr(0.3), P.y, P.z + rr(0.3), P.vx * 0.5 + rr(1), 1 + Math.random() * 2.4, P.vz * 0.5 + rr(1), 0.12 + Math.random() * 0.2, 0.5 + Math.random() * 0.5); }
+// Wasser unter Heck, Mitte und Nase des Kiteboards abtasten. Liefert die mittlere Strömung.
+function probe() {
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); let cx = 0, cz = 0, sx = 0, sz = 0;
+  for (let i = 0; i < 3; i++) { const l = (i - 1) * 0.52, o = waves.surface(P.x + fx * l, P.z + fz * l, so2), p = P.B.pt[i]; p.h = o.h; p.sl = o.sx * fx + o.sz * fz; p.rate = o.ht + o.sx * P.vx + o.sz * P.vz; cx += o.vx / 3; cz += o.vz / 3; sx += o.sx / 3; sz += o.sz / 3; }
+  P.sx = sx; P.sz = sz; return [cx, cz];
+}
+const so2 = {};
+// Auf und Ab des Kiteboards: Auftrieb, Beine, Aufsetzen. Hohe Hüpfer über einen Kamm werden zum richtigen Flug.
+function float(dt, v, y0) {
+  const B = P.B, w0 = B.dry; B.step(dt, v, MASS, Math.min(P.K.T * P.K.k.y, 0.8 * MASS * G), 0.08 + 0.17 * P.sink, 0.21 * Math.sin(0.12 + 0.42 * st.hike) * P.edge); P.y = B.y + 0.03 + Math.min(B.deep, 0.09) * (1 - P.sink); /* im Gleiten verdrängt das Board das Wasser über sich */ P.gvy = B.vr;
+  if (w0 > 0.06 && B.slam > 1.6) { const n = Math.min(26, B.slam * 5), fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; puff(P.x + fx * rr(0.6) + fz * s * 0.2, P.y, P.z + fz * rr(0.6) - fx * s * 0.2, P.vx * 0.5 + fz * s * (1 + Math.random() * 2), 0.8 + Math.random() * 1.8, P.vz * 0.5 - fx * s * (1 + Math.random() * 2), 0.06 + Math.random() * 0.16, 0.35 + Math.random() * 0.45); } snd.splash(clamp(B.slam / 14, 0.05, 0.4)); }
+  if (B.dry > 0.35 && P.y - y0 > 1 && !P.chg && !P.send) { P.pw = 0.4; P.loops = 0; P.lt = 0; jump(B.vr); P.hop = true; }
+}
+function jump(vy) { P.hop = false; P.tk = { ang: 0, dir: 0, dur: 1, armed: false, seq: [], gt: 0, g: 0, bt: 0, b: 0 }; P.air = 1e-3; P.vy = vy; P.y0 = P.y; P.maxh = 0; P.spin = P.flip = 0; P.sr = P.fr = 0; snd.splash(0.35); for (let i = 0; i < 16; i++) puff(P.x + rr(0.3), P.y, P.z + rr(0.3), P.vx * 0.5 + rr(1), 1 + Math.random() * 2.4, P.vz * 0.5 + rr(1), 0.12 + Math.random() * 0.2, 0.5 + Math.random() * 0.5); }
 function airStep(dt, y0, ix, iy) {
   const s = S(), g = cfg.sport === 'kite' ? (P.vy > 0 ? s.grav * 0.95 : s.grav * (inp.a ? 0.8 : 1)) : s.grav || G; P.air += dt; P.vy -= g * dt; if (cfg.sport === 'kite' && P.vy < -5.4) P.vy = damp(P.vy, -5.4, 5, dt); P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
   const soon = P.vy < 0 && h < 2.4, near = x => Math.round(x / 6.2832) * 6.2832; P.sr = damp(P.sr, Math.abs(ix) > 0.35 ? -ix * 6.4 : 0, 6, dt); P.fr = damp(P.fr, Math.abs(iy) > 0.5 ? iy * 6 : 0, 6, dt); P.spin += P.sr * dt; P.flip += P.fr * dt;
@@ -216,12 +232,12 @@ function kiteJump(dt, a) {
   const K = P.K, man = self(); let go = false;
   if (man) { const p = inp.by > 0.7 || a; if (p && !P.pulled && P.lift > 0.5) go = true; P.pulled = p; P.load = clamp(P.pull / 900, 0, 1) * (P.lift > 0.35 ? 1 : 0); P.load = P.lift > 0.35 ? clamp(P.lift, 0, 1) : 0; }
   else { // Einfach: Halten baut Power auf, Loslassen schickt den Kite. Abgehoben wird, wenn er oben ist.
-    if (P.pr && !P.send) P.chg = 1e-3;
+    if ((P.pr || P.hq) && !P.send) P.chg = 1e-3; P.hq = false; // im Hüpfer gedrückt zählt nach dem Aufsetzen
     if (P.chg > 0 && !P.send) { if (a) { P.chg = Math.min(1, P.chg + dt / 1.9); P.load = P.chg; } else { P.pw = clamp(P.chg, 0.12, 1); P.send = 1e-3; tip('Kite steigt, gleich hebst du ab', 1); } }
     if (P.send) { if (P.pr) P.lq = true; P.send += dt; go = P.send > 0.35 && K.phi * K.ks < 0.1 || P.send > 2.8; } }
   const free = man && P.lift > 1.02 + 0.75 * sstep(0.5, 1, P.edge) * clamp(P.u / 7, 0, 1) && P.u > 1; // hartes Ankanten hält den Fahrer unten
   if (!go && (!free || P.send)) return;
-  const l = clamp(P.lift, 0, 1.6), side = clamp((P.pull || 0) / 800, 0, 1), pop = free && !go ? 0.6 : (1 + 3.6 * side * P.edge) * clamp(l, 0.25, 1.1) + Math.max(0, P.gvy) * 0.6; P.toff = l; P.load = P.send = P.chg = 0; if (man) P.pw = 1; jump(man || !go ? pop : Math.max(pop, 2.6) * lerp(0.6, { 12: 1.75, 18: 1.65, 25: 1.25, 33: 0.95 }[cfg.wind], P.pw)); P.loops = 0; P.lt = 0; if (go && !man) K.sheet = Math.max(K.sheet, lerp(0.5, 0.85, P.pw));
+  const l = clamp(P.lift, 0, 1.6), side = clamp((P.pull || 0) / 800, 0, 1), pop = free && !go ? 0.6 : (1 + 3.6 * side * P.edge) * clamp(l, 0.25, 1.1) + Math.max(0, P.gvy) * 0.6; P.toff = l; P.load = P.send = P.chg = 0; if (man) P.pw = 1; jump(man || !go ? pop : Math.max(pop, 2.6) * lerp(0.6, { 12: 1.9, 18: 1.8, 25: 1.45, 33: 1.3 }[cfg.wind], P.pw)); P.loops = 0; P.lt = 0; if (go && !man) K.sheet = Math.max(K.sheet, lerp(0.5, 0.85, P.pw));
   if (go && man) tip(l > 0.95 ? 'Guter Absprung, der Kite trägt' : K.phi * K.ks > 0.3 ? 'Zu früh: Der Kite war noch nicht oben' : 'Wenig Zug beim Absprung', 1.8);
 }
 // Tricks in der Luft: linker Stick links Backroll, rechts Frontroll, hoch Grab, runter Board-off. Halten hängt weitere Rollen an.
@@ -251,7 +267,7 @@ const LOOPP = 1.35; // Zug, am stärksten unten in der Powerzone
 const late = () => tip('Dafür bist du schon zu tief', 1);
 function startRoll(k, d, left) { if (left < 0.75) return late(); k.dir = d; k.ang = 1e-3; k.dur = clamp(left * 0.62, 0.8, 1.25); }
 function kiteAir(dt, y0, ix, iy) {
-  const K = P.K, k = K.k, h0 = P.y - y0; P.air += dt; if (!self()) { if (P.pr) P.lq = true; if (P.lq && !K.loop && P.air > 0.12) { P.lq = false; if (P.vy < 0 && airLeft(h0) < 0.55) tip('Für den Loop bist du zu tief', 1.2); else startLoop(K); } } P.after = Math.max(0, (P.after || 0) - dt); P.lt += K.turn * dt; if (self() && Math.abs(P.lt) > 5.6 && Math.abs(K.d) > 0.35) { P.loops++; P.lt -= Math.sign(P.lt) * 6.2832; } if (Math.abs(K.d) < 0.2) P.lt *= Math.exp(-dt * 1.5);
+  const K = P.K, k = K.k, h0 = P.y - y0; P.air += dt; if (!self()) { if (P.pr) P[P.hop ? 'hq' : 'lq'] = true; if (P.lq && !K.loop && P.air > 0.12) { P.lq = false; if (P.vy < 0 && airLeft(h0) < 0.55) tip('Für den Loop bist du zu tief', 1.2); else startLoop(K); } } P.after = Math.max(0, (P.after || 0) - dt); P.lt += K.turn * dt; if (self() && Math.abs(P.lt) > 5.6 && Math.abs(K.d) > 0.35) { P.loops++; P.lt -= Math.sign(P.lt) * 6.2832; } if (Math.abs(K.d) < 0.2) P.lt *= Math.exp(-dt * 1.5);
   const L = K.T / MASS, rx = P.vx - W.x, rz = P.vz - W.z, rv = Math.hypot(rx, P.vy, rz) * 0.42 / MASS; const yank = K.loop && !self() ? 0.9 : 1; P.vx += (L * k.x * yank - rx * rv) * dt; P.vz += (L * k.z * yank - rz * rv) * dt; P.vy += (L * k.y * (yank < 1 ? 0.42 : 1) - G - P.vy * rv) * dt; P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; P.u = Math.hypot(P.vx, P.vz); const dw = P.vx * wdir.x + P.vz * wdir.z - wms * (K.loop ? 1 : P.after ? 0.85 : 0.62); if (dw > 0) { const br = K.loop ? 5 : 2.4; P.vx -= wdir.x * dw * br * dt; P.vz -= wdir.z * dw * br * dt; } if (!self()) { const cr = P.vx * wdir.z - P.vz * wdir.x, over = Math.abs(cr) - 8.5; if (over > 0) { const q = Math.sign(cr) * over * 5 * dt; P.vx -= wdir.z * q; P.vz += wdir.x * q; } } // schneller als der Wind treibt niemand ab
   const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
   if (!self()) { const v0 = K.loop ? Math.max(-5, -h / ((6.28 - Math.abs(K.lt)) * loopR(K) / K.lv + 0.5)) : -5; // im Loop reicht die Höhe bis zum Ende der Runde
@@ -262,7 +278,7 @@ function kiteAir(dt, y0, ix, iy) {
   P.rr += ((-Math.asin(clamp(kx, -1, 1)) * 0.8 * g - P.rol) * 17 - P.rr * 2.8) * dt; P.rol += P.rr * dt; P.pp = (P.pp || 0) + ((Math.asin(clamp(kz, -1, 1)) * 0.6 * g + (soon ? -0.12 : 0.05) - P.pit) * 17 - (P.pp || 0) * 2.8) * dt; P.pit += P.pp * dt;
   st.crouch = damp(st.crouch, soon ? 0.3 : clamp(0.9 - Math.max(0, L / G - 1) * 0.35, 0.35, 0.9), 5, dt); st.hike = damp(st.hike, 0.1, 4, dt); st.air = 1; P.yr = 0; P.sink = 0;
   if (h <= 0.03 && P.vy < 1) {
-    st.air = 0; const T = P.air, H = P.maxh, im = -P.vy, k2 = P.tk, half = self() && k2.dir && k2.ang > 0.9 && k2.ang < 5.2, off = self() && k2.bt > 0, more = K.loop && Math.abs(K.lt) > 4 ? P.loops++ : 0, seq = [...k2.seq, ...Array(P.loops).fill('l')], low = self() && K.loop; st.grab = st.off = 0; k2.dir = ''; k2.ang = 0; P.air = 0; P.y = y0; P.spin = P.flip = 0; P.loops = 0; P.rr = P.pp = 0; P.pulled = true; K.loop = 0; if (self() && K.hold !== null) K.hold = clamp(K.phi, -0.9, 0.9); splash(P.x, y0, P.z, 10 + im * 5, 1.5 + im * 0.35); snd.splash(clamp(im / 8, 0.15, 1)); shake = clamp(im / 36, 0, 0.3); P.gvy = P.svy = 0; st.crouch = clamp(0.35 + im * 0.09, 0, 1);
+    st.air = 0; const T = P.air, H = P.maxh, im = -P.vy, k2 = P.tk, half = self() && k2.dir && k2.ang > 0.9 && k2.ang < 5.2, off = self() && k2.bt > 0, more = K.loop && Math.abs(K.lt) > 4 ? P.loops++ : 0, seq = [...k2.seq, ...Array(P.loops).fill('l')], low = self() && K.loop; st.grab = st.off = 0; k2.dir = ''; k2.ang = 0; P.air = 0; P.y = y0; P.spin = P.flip = 0; P.loops = 0; P.rr = P.pp = 0; P.B.reset(P.y, -im, -P.pit); P.pulled = true; K.loop = 0; if (self() && K.hold !== null) K.hold = clamp(K.phi, -0.9, 0.9); splash(P.x, y0, P.z, 10 + im * 5, 1.5 + im * 0.35); snd.splash(clamp(im / 8, 0.15, 1)); shake = clamp(im / 36, 0, 0.3); P.gvy = P.svy = 0; st.crouch = clamp(0.35 + im * 0.09, 0, 1);
     if (half) return crash('Mitten in der Rolle gelandet'); if (off) return crash('Board nicht mehr an den Füßen'); if (im > (low ? 8 : 11)) return crash(low ? 'Kiteloop zu tief' : 'Zu hart gelandet'); const loss = clamp(1 - im * 0.022, 0.75, 1); P.vx *= loss; P.vz *= loss; if (mode !== 'play') return;
     const hm = Math.round(H * 10) / 10; if (seq.length || H > 1.1) { const cnt = {}; seq.forEach(q => { cnt[q] = (cnt[q] || 0) + 1; }); const ks = Object.keys(cnt), nm = ks.map(q => `${cnt[q] > 1 ? cnt[q] + '× ' : ''}${TRICKS[q][0]}`), pt = nm.length > 1 ? `${nm.slice(0, -1).join(', ')} und ${nm[nm.length - 1]}` : nm[0] || (H > 7 ? 'Riesensprung' : 'Sprung');
       const mul = 1 + 0.5 * Math.max(0, ks.length - 1), base = seq.reduce((v, q) => v + TRICKS[q][1], 0) * mul, rc = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + base), pt, `${hm.toFixed(1).replace('.', ',')} m, ${T.toFixed(1).replace('.', ',')} s Luft${mul > 1 ? `, Kombi ×${String(mul).replace('.', ',')}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save(); }
@@ -305,7 +321,7 @@ function draw(dt) {
   } else cam.lookAt(camLook);
   const fv = (tall ? 70 : 58) + clamp(spd - 5, 0, 12) * 0.75 + (kite ? (mode === 'play' ? 9 + (P.K.loop ? 9 : 0) : 5) : 0); if (Math.abs(cam.fov - fv) > 0.05) { cam.fov = damp(cam.fov, fv, 3, dt); cam.updateProjectionMatrix(); }
   sky.follow(pivot.position, cam.position); water.follow(P.x, P.z); water.u.uPl.value.set(P.x, P.y, P.z); water.u.uT.value = time; water.tick(dt, river() ? 5 : 0); if (buoy.visible) { const b = buoy.position; b.y = waves.height(b.x, b.z); buoy.rotation.set(0.12 * Math.sin(time * 1.3), 0, 0.1 * Math.sin(time * 1.7)); }
-  spindrift(dt);
+  water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   for (let i = 0; i < NP; i++) { if (sp.l[i] <= 0) { sp.a[i * 2 + 1] = 0; continue; } sp.l[i] -= dt; const j = i * 3; sp.v[j + 1] -= 8 * dt; sp.v[j] += (W.x * 0.5 - sp.v[j]) * dt * 0.8; sp.v[j + 2] += (W.z * 0.5 - sp.v[j + 2]) * dt * 0.8; for (let q = 0; q < 3; q++) sp.p[j + q] += sp.v[j + q] * dt; sp.a[i * 2] *= 1 + dt * 1.1; sp.a[i * 2 + 1] = clamp(sp.l[i] / sp.m[i], 0, 1) * 0.5; } sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true; spray.material.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
   landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, spray, lines, buoy, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false;
   R.render(scene, cam);
@@ -315,7 +331,7 @@ const rc = $('rose').getContext('2d'); let ht = 0;
 function hud(dt) {
   if ((msgT -= dt) < 0) $('msg').style.opacity = 0; if ((tipT -= dt) < 0) $('tip').style.opacity = 0; $('ld').firstElementChild.style.strokeDashoffset = 371 * (1 - P.load); if ((ht += dt) < 0.08) return; ht = 0;
   $('vn').textContent = Math.round(P.u * 3.6); const b = best[cfg.sport] || {}; $('sub').textContent = P.air && P.maxh > 1 ? `${(P.y - waves.height(P.x, P.z)).toFixed(1).replace('.', ',')} m hoch` : `${score} Punkte${b.punkte ? `, Rekord ${b.punkte}` : ''}`;
-  $('act').textContent = cfg.sport === 'sup' || (cfg.sport === 'surf' && !P.on) ? 'Paddeln' : craft.kite && P.air ? 'Loop' : craft.kite && P.send ? 'Kite steigt' : craft.kite && P.chg > 0 ? (P.chg < 1 ? 'Power' : 'Loslassen') : 'Sprung'; if (craft.kite) { stick.classList.toggle('flat', !self() && !P.air); stick.classList.toggle('air', !!P.air); }
+  $('act').textContent = cfg.sport === 'sup' || (cfg.sport === 'surf' && !P.on) ? 'Paddeln' : craft.kite && P.air && !P.hop ? 'Loop' : craft.kite && P.send ? 'Kite steigt' : craft.kite && P.chg > 0 ? (P.chg < 1 ? 'Power' : 'Loslassen') : 'Sprung'; if (craft.kite) { stick.classList.toggle('flat', !self() && !P.air); stick.classList.toggle('air', !!P.air); }
   $('kw').hidden = !craft.kite; if (craft.kite) { const c = kc, K = P.K, sx = -K.wz / Math.hypot(K.wx, K.wz), sz = K.wx / Math.hypot(K.wx, K.wz), x = 66 + (K.k.x * sx + K.k.z * sz) * 58, y = 74 - K.k.y * 58, p = clamp(K.T / 1400, 0, 1); c.clearRect(0, 0, 132, 84); c.fillStyle = 'rgba(8,36,48,.4)'; c.strokeStyle = 'rgba(246,243,234,.6)'; c.lineWidth = 4; c.beginPath(); c.arc(66, 74, 60, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#f0b429'; c.lineWidth = 7; c.beginPath(); c.arc(66, 74, 60, -Math.PI / 2 - 0.2, -Math.PI / 2 + 0.2); c.stroke();
     c.strokeStyle = `rgb(${246 - p * 20},${243 - p * 156},${234 - p * 191})`; c.lineWidth = 2 + p * 6; c.beginPath(); c.moveTo(66, 74); c.lineTo(x, y); c.stroke(); const a = Math.atan2(K.h.x * sx + K.h.z * sz, K.h.y + (K.k.y > 0.8 ? -(K.h.x * K.wx + K.h.z * K.wz) : 0)); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#e2572b'; c.beginPath(); c.moveTo(0, -11); c.lineTo(9, 7); c.lineTo(-9, 7); c.fill(); c.restore(); }
   const c = rc; c.clearRect(0, 0, 132, 132); c.save(); c.translate(66, 66); c.fillStyle = 'rgba(8,36,48,.5)'; c.beginPath(); c.arc(0, 0, 64, 0, 7); c.fill(); const dr = (yaw, f) => { c.save(); c.rotate(camYaw - yaw); f(); c.restore(); }; dr(Math.atan2(wdir.x, wdir.z), () => { c.fillStyle = '#f6f3ea'; c.beginPath(); c.moveTo(0, -40); c.lineTo(15, -12); c.lineTo(5, -15); c.lineTo(5, 38); c.lineTo(-5, 38); c.lineTo(-5, -15); c.lineTo(-15, -12); c.fill(); }); if (buoy.visible) dr(Math.atan2(buoy.position.x - P.x, buoy.position.z - P.z), () => { c.fillStyle = '#ff6a1f'; c.beginPath(); c.arc(0, -54, 8.5, 0, 7); c.fill(); }); c.restore();
@@ -359,4 +375,4 @@ function advance(dt) {
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; advance(dt); draw(dt); if (mode === 'play') hud(dt); snd.tick();
   if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
 setTimeout(() => { setup(); marks(); $('menu').hidden = false; const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
-  if (location.hash === '#test') window.T = { scene, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);
+  if (location.hash === '#test') window.T = { scene, water, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);
