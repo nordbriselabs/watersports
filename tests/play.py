@@ -57,6 +57,19 @@ TRICKS = """() => {
   return out;
 }"""
 
+# Kiteloop: egal wann im Sprung gedrückt, er muss ganz herumfliegen, ziehen und sicher enden.
+LOOPS = """wind => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, r = { fail: [], turn: 999, pull: 0, gain: 0, n: 0 };
+  for (const wait of [-20, 2, 10, 25, 45, 75]) {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); run(800); T.keys.Space = 1; run(120); T.keys.Space = 0;
+    if (wait < 0) run(20); else { for (let i = 0; i < 250 && !T.P.air; i++) run(1); run(wait); }
+    T.keys.Space = 1; run(4); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1);
+    let turn = 0, pull = 0, lo = 999, hi = 0, wet = false; for (let i = 0; i < 1200 && T.P.air; i++) { const K = T.P.K; run(1); if (K.loop) { turn += Math.abs(K.turn) / 60; pull = Math.max(pull, K.T); lo = Math.min(lo, T.P.u); } if (turn) hi = Math.max(hi, T.P.u); if (K.down > 0) wet = true; }
+    run(1); r.n++; r.turn = Math.min(r.turn, Math.round(turn * 57.3)); r.pull += pull; r.gain += (hi - lo) * 3.6; if (!T.msg().includes('Kiteloop') || T.dead > 0 || wet) r.fail.push(wait);
+  }
+  r.pull = Math.round(r.pull / r.n); r.gain = Math.round(r.gain / r.n); return r;
+}"""
+
 # Zufällige Steuerung an Board und Bar. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
 FUZZ = """wind => {
   Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'profi' }); T.play();
@@ -129,6 +142,11 @@ def main():
             print(f"Kite {wind} kn: angetippt {r['tap']} m, volle Power {r['full']} m, höchstens {r['max']} m, härteste Landung {r['vy']} m/s, Stürze {r['falls']}")
             if r["falls"] or r["full"] < r["tap"] * 1.3:
                 errors.append(f"Kite {wind} kn: Sturz bei der Landung oder Power ohne Wirkung")
+            if wind > 12:
+                r = page.evaluate(LOOPS, wind)
+                print(f"Kite {wind} kn: {r['n'] - len(r['fail'])} von {r['n']} Loops sauber, kleinste Drehung {r['turn']}°, im Mittel {r['pull']} N Zug und {r['gain']} km/h Schub")
+                if r["fail"]:
+                    errors.append(f"Kite {wind} kn: Loop misslingt bei Druck {r['fail']} Bilder nach dem Absprung")
             r = page.evaluate(TURNS, wind)
             print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
             if not r["up"] or r["jibe"] > 7:
