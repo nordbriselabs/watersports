@@ -64,7 +64,7 @@ export const REAL = {
   reschensee: {
     hint: 'Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht wirklich im Wasser, also Abstand halten.',
     name: 'Reschensee', real: true, wind: -1.82, near: [3000, 4600], far: 15000, unit: 0.05, calm: true, alp: 0.42, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
-    bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [250, -70], shore: [250, -70, 1.57], mesh: [380, 1350, 5600, 2000, 5000],
+    bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [20, -225], view: [349, -302], shore: [250, -70, 1.57], mesh: [380, 1350, 5600, 2000, 5000],
     h(x, z) { const h = at('reschensee', x, z); if (h < 0.5) return h; const m = ss(40, 420, h); return h + ss(1, 5, h) * 1.6 * (fbm(x / 40, z / 40) - 0.45) + m * (130 * (ridged(x / 620 + 3, z / 620 + 1) - 0.42) + 26 * (fbm(x / 90, z / 90) - 0.5)); },
     // Wald an den Hängen, Wiesen auf dem Schwemmkegel und an der Ostseite unten
     wood(x, z, h) { return Math.min(1, forest(x, z, h * 0.42 + 14) * 1.2 + 0.75 * ss(70, 130, h) * ss(640, 500, h + 90 * noise(x / 90, z / 90)) * ss(0.3, 0.45, noise(x / 260 + 4, z / 260))) * (x > 0 ? ss(25, 110, h + 50 * noise(x / 120, z / 120)) : 1); },
@@ -99,7 +99,7 @@ export const REAL = {
   gold: {
     hint: 'Orther Reede: großes, flaches Stehrevier mit Südwestwind. Im Südosten steht die Fehmarnsundbrücke.',
     name: 'Fehmarn, Gold', real: true, wind: -0.62, near: [2800, 2800], far: 16000, unit: 0.02, calm: true, water: { deep: [0.016, 0.105, 0.115], shal: [0.10, 0.36, 0.33], sand: [0.44, 0.40, 0.29] },
-    bounds: [-1350, -1350, 2700, 2700], lim: [-1300, 1300, -1300, 1300], start: [150, 0], shore: [190, 0, 1.57], mesh: [320, 1100, 6400, 1100, 6400], soil: [0.5, 1.0, 0.92],
+    bounds: [-1350, -1350, 2700, 2700], lim: [-1300, 1300, -1300, 1300], start: [150, 0], view: [1425, 2127], shore: [190, 0, 1.57], mesh: [320, 1100, 6400, 1100, 6400], soil: [0.5, 1.0, 0.92],
     h(x, z) { const h = at('gold', x, z); return h > 0.8 ? h + 0.5 * (fbm(x / 60, z / 60) - 0.45) : h; },
     deco(g, S) {
       const wl = z => { let x = 0; while (S.h(x, z) < 0.1 && x < 1300) x += 3; return x; };

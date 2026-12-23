@@ -35,6 +35,15 @@ RIDE = """([sport, spot, wind, sec]) => {
   return { vmax: Math.round(vmax), bad, log, img: document.getElementById('c').toDataURL('image/jpeg', 0.9) };
 }"""
 
+# Reschensee: gegen den Kirchturm fahren, stürzen und mit Abstand neu starten, ohne wieder dagegen zu treiben
+TURM = """sport => {
+  Object.assign(T.cfg, { sport, spot: 'reschensee', wind: 18, light: 'tag', bar: 'einfach' }); T.play(); for (let i = 0; i < 60; i++) T.advance(1 / 60);
+  const [x, z] = T.SPOTS.reschensee.tower; T.P.x = x; T.P.z = z + 9; let hit = false, again = 0, was = true;
+  for (let i = 0; i < 300 && !hit; i++) { T.P.yaw = Math.PI; T.P.vx = 0; T.P.vz = -4; T.advance(1 / 60); hit = !!T.dead && T.msg().includes('Kirchturm'); }
+  for (let i = 0; i < 900; i++) { T.advance(1 / 60); if (T.dead && !was) again++; was = !!T.dead; }
+  return { hit, again, back: !T.dead };
+}"""
+
 # Kite im einfachen Modus: drückt nach verschieden langer Anfahrt auf Sprung und misst die Höhe.
 JUMP = """([wind, run0]) => {
   Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
@@ -204,6 +213,11 @@ def main():
                 errors.append("Schaum entsteht, bleibt oder zerfällt nicht wie gedacht")
         if ARGS.teil in (None, "ufer", "ufer2"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for sport in ("wind", "kite", "sup") if ARGS.teil in (None, "ufer2") else ():
+                r = page.evaluate(TURM, sport)
+                print(f"Kirchturm {sport}: {r}")
+                if not r["hit"] or r["again"] or not r["back"]:
+                    errors.append(f"Kirchturm {sport}: {r}")
             for sport, spot in {"ufer": UFER_FAHRTEN, "ufer2": UFER_NEU}.get(ARGS.teil, UFER_FAHRTEN + UFER_NEU):
                 r = page.evaluate(UFER, [sport, spot, 18]); good = r["stop"] and r["back"] and r["sink"] > -0.25 and not r["bad"]
                 print(f"Ufer {sport:5} {spot:12} {'ok' if good else 'FEHLER'}  tiefste Lage {r['sink']} m über Grund, Sand bis {r['up']} m, danach {r['dep']} m Wasser {r['fall']}")
