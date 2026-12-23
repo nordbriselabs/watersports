@@ -37,6 +37,26 @@ JUMP = """([wind, run0]) => {
   return { at, v, pull, h: +h.toFixed(1), t: +t.toFixed(1) };
 }"""
 
+# Power: antippen gegen zwei Sekunden halten. Keine Landung darf im einfachen Modus zum Sturz führen.
+POWER = """wind => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, jump = (wait, hold) => {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); run(wait); T.keys.Space = 1; run(hold); T.keys.Space = 0;
+    for (let i = 0; i < 200 && !T.P.air; i++) run(1); let vy = 0; for (let i = 0; i < 1200 && T.P.air; i++) { vy = -T.P.vy; run(1); } return { h: T.P.maxh, vy, fall: T.dead > 0 };
+  };
+  const mean = a => +(a.reduce((x, y) => x + y.h, 0) / a.length).toFixed(1), w = [600, 670, 740, 810, 880, 950], tap = w.map(x => jump(x, 5)), full = w.map(x => jump(x, 120)), all = [...tap, ...full];
+  return { tap: mean(tap), full: mean(full), max: +Math.max(...all.map(x => x.h)).toFixed(1), vy: +Math.max(...all.map(x => x.vy)).toFixed(1), falls: all.filter(x => x.fall).length };
+}"""
+
+# Tricks: Taste kurz drücken, bei der Landung muss der Trick gezählt sein.
+TRICKS = """() => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, out = {};
+  for (const [key, name, len] of [['ArrowLeft', 'Backroll', 6], ['ArrowRight', 'Frontroll', 6], ['ArrowUp', 'Grab', 30], ['ArrowDown', 'Board-off', 6], ['Space', 'Kiteloop', 6]]) {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind: 25, bar: 'einfach' }); T.play(); run(800); T.keys.Space = 1; run(120); T.keys.Space = 0;
+    for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(25); T.keys[key] = 1; run(len); T.keys[key] = 0; for (let i = 0; i < 1200 && T.P.air; i++) run(1); run(1); out[name] = T.msg().includes(name) && !(T.dead > 0);
+  }
+  return out;
+}"""
+
 # Zufällige Steuerung an Board und Bar. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
 FUZZ = """wind => {
   Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'profi' }); T.play();
@@ -96,12 +116,19 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
+        r = page.evaluate(TRICKS)
+        print("Tricks:", ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r.items()))
+        errors += [f"Trick {k} nicht gewertet" for k, v in r.items() if not v]
         for wind in (12, 18, 25, 33):
             for sec in (10, 13, 16):
                 r = page.evaluate(JUMP, [wind, sec])
                 print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft, Kite beim Absprung {r['at']:.2f} rad vor 12 Uhr")
                 if r["at"] > 0.35:
                     errors.append(f"Kite {wind} kn: Absprung, bevor der Kite oben ist")
+            r = page.evaluate(POWER, wind)
+            print(f"Kite {wind} kn: angetippt {r['tap']} m, volle Power {r['full']} m, höchstens {r['max']} m, härteste Landung {r['vy']} m/s, Stürze {r['falls']}")
+            if r["falls"] or r["full"] < r["tap"] * 1.3:
+                errors.append(f"Kite {wind} kn: Sturz bei der Landung oder Power ohne Wirkung")
             r = page.evaluate(TURNS, wind)
             print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
             if not r["up"] or r["jibe"] > 7:

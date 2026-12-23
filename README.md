@@ -23,7 +23,10 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 
 ### Kiten
 
-- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Ein Druck auf Sprung genügt, den Moment wählt das Spiel. In der Luft drückst du noch einmal für einen Loop, der Stick dreht dich.
+- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt.
+
+Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll, hoch Grab, runter Board-off, Knopf Kiteloop. Halten hängt weitere Rollen an, verschiedene Tricks in einem Sprung erhöhen den Punktefaktor. Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
+
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
 ## Aufbau
