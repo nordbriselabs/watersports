@@ -33,8 +33,8 @@ JUMP = """([wind, run0]) => {
   Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
   run(Math.round(run0 * 60)); const v = Math.round(T.P.u * 3.6), pull = Math.round(T.P.K.T);
   T.keys.Space = 1; run(5); T.keys.Space = 0; for (let i = 0; i < 150 && !T.P.air; i++) run(1);
-  let h = T.P.maxh, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
-  return { v, pull, h: +h.toFixed(1), t: +t.toFixed(1) };
+  const at = T.P.K.phi * T.P.K.ks; let h = T.P.maxh, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
+  return { at, v, pull, h: +h.toFixed(1), t: +t.toFixed(1) };
 }"""
 
 # Zufällige Steuerung an Board und Bar. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
@@ -99,7 +99,9 @@ def main():
         for wind in (12, 18, 25, 33):
             for sec in (10, 13, 16):
                 r = page.evaluate(JUMP, [wind, sec])
-                print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft")
+                print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft, Kite beim Absprung {r['at']:.2f} rad vor 12 Uhr")
+                if r["at"] > 0.35:
+                    errors.append(f"Kite {wind} kn: Absprung, bevor der Kite oben ist")
             r = page.evaluate(TURNS, wind)
             print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
             if not r["up"] or r["jibe"] > 7:
