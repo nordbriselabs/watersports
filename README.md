@@ -39,6 +39,8 @@ Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änd
 
 Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
 
+Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
+
 ## Testen
 
 ```sh
