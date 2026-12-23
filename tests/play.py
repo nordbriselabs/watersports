@@ -53,6 +53,18 @@ FUZZ = """wind => {
 }"""
 
 
+# Einfacher Modus: Anluven darf die Seite nicht wechseln, eine Halse muss den Kite zügig mitnehmen.
+TURNS = """wind => {
+  const start = () => { Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); for (let i = 0; i < 700; i++) T.advance(1 / 60); };
+  const hold = (dir, sec) => { T.inp.ax = dir; let slack = 0; for (let i = 0; i < sec * 60; i++) { T.advance(1 / 60); if (T.P.K.T < 25) slack++; } T.inp.ax = 0; return slack / 60; };
+  const lee = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.sign(Math.sin(a)); };
+  start(); const s = T.P.K.ks, l = lee(); hold(-l, 3); const up = T.P.K.ks === s && T.P.K.phi * s > 0.4;
+  start(); const n = -T.P.K.ks; T.inp.ax = lee(); let t = 0; const slack0 = [0];
+  while (t < 10 && !(T.P.K.phi * n > 0.5 && lee() === n * -1)) { T.advance(1 / 60); t += 1 / 60; if (T.P.K.T < 25) slack0[0] += 1 / 60; if (t > 1.2) T.inp.ax = 0; }
+  T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
+}"""
+
+
 def serve(route):
     url = route.request.url.split("#")[0]
     if "/three@" in url:
@@ -88,6 +100,10 @@ def main():
             for sec in (10, 13, 16):
                 r = page.evaluate(JUMP, [wind, sec])
                 print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft")
+            r = page.evaluate(TURNS, wind)
+            print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
+            if not r["up"] or r["jibe"] > 7:
+                errors.append(f"Kite {wind} kn: folgt dem Kurs nicht")
             r = page.evaluate(FUZZ, wind)
             print(f"Kite {wind} kn, zufällig gesteuert: weiteste Lage nach Luv {r['lee']}, höchster Zug {r['tmax']} N, {r['air']} s in der Luft")
             if r["bad"] or r["lee"] < -0.15:

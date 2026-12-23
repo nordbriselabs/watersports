@@ -63,7 +63,7 @@ function respawn(first) {
   else if (river()) { z = 1.6; x = 0; }
   else if (spotKey === 'meer') { x = first ? 0 : P.x; z = first ? (cfg.sport === 'sup' ? -110 : -170) : Math.min(P.z, -60); yaw = windy() ? b + Math.PI / 2 : Math.PI; if (windy() && Math.cos(yaw) > 0) yaw += Math.PI; }
   else { x = first ? 60 : P.x; z = first ? 40 : P.z; yaw = windy() ? b + Math.PI / 2 : -2.2; if (SPOTS.see.h(x, z) > -2) { x *= 0.8; z *= 0.8; } }
-  P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, spin: 0, flip: 0, sr: 0, fr: 0, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, pulled: true };
+  P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, spin: 0, flip: 0, sr: 0, fr: 0, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, pulled: true, jibe: 0, jt: 0, send: 0 };
   st = { sport: cfg.sport, side: 1, hike: 0.3, crouch: 0, turn: 0, t: 0, prone: cfg.sport === 'surf' && !river() ? 1 : 0, boom: 0.5, stroke: 0, pside: 1, pad: false, lineDir: V(-0.5, 0.7, 0.4).normalize(), kd: V(wdir.x * 0.25, 1, wdir.z * 0.25).normalize(), le: V(-wdir.x, 0.3, -wdir.z).normalize(), steer: 0, sheet: 0.5, slack: 0 };
   if (craft.kite) { const c = Math.sin(yaw) * -wdir.z + Math.cos(yaw) * wdir.x; P.K = newKite(Math.sign(c) || 1); kiteStart(P.K, P.K.ks * 0.1); P.K.hold = P.K.ks * 0.88; if (first) { P.vx *= 2; P.vz *= 2; } st.kd.copy(P.K.k); }
   rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
@@ -93,7 +93,9 @@ const self = () => cfg.bar === 'profi' && mode === 'play';
 function kiteSim(dt, ix, iy) {
   const K = P.K, wg = 1.1 + Math.min(0.1, P.maxh && P.air ? P.maxh * 0.012 : 0); kR.set(W.x * wg - P.vx, P.air ? -P.vy : 0, W.z * wg - P.vz); // am Kite weht es etwas stärker als am Wasser
   let hx = kR.x, hz = kR.z; const hn = Math.hypot(hx, hz); if (hn < 4) { hx = lerp(W.x, hx, hn / 4); hz = lerp(W.z, hz, hn / 4); } const hl = Math.hypot(hx, hz) || 1; K.wx = damp(K.wx, hx / hl, 5, dt); K.wz = damp(K.wz, hz / hl, 5, dt); const wl = Math.hypot(K.wx, K.wz) || 1; kS.set(-K.wz / wl, 0, K.wx / wl); // rechts, wenn man nach Lee schaut
-  K.phi = Math.atan2(K.k.dot(kS), K.k.y); const py = P.yaw + (P.air ? 0 : P.yr * 0.7), c = Math.sin(py) * kS.x + Math.cos(py) * kS.z; if (Math.abs(c) > 0.2) K.ks = Math.sign(c);
+  K.phi = Math.atan2(K.k.dot(kS), K.k.y); // Fahrtseite nach dem wahren Wind. Anluven wechselt sie nie, nur eine Halse durch den Vorwindkurs
+  const off = wrap(P.yaw - Math.atan2(wdir.x, wdir.z)), sg = Math.sign(off) || 1, away = P.air ? 0 : ix * sg; // away > 0: vom Wind weg gelenkt
+  if (!P.air) { if (P.jibe) { P.jt = away < -0.3 && -sg !== P.jibe ? P.jt + dt : 0; if (-sg === P.jibe && Math.abs(off) > 0.95 || P.jt > 0.2) P.jibe = P.jt = 0; } else if (away > 0.45 && Math.abs(off) < 1.6) { P.jt = (P.jt || 0) + dt; if (P.jt > 0.12) { P.jibe = sg; P.jt = 0; } } else P.jt = 0; K.ks = P.jibe || (Math.abs(off) > 0.1 ? -sg : K.ks); }
   if (K.down > 0) { // Kite liegt auf dem Wasser, danach Wasserstart am Fensterrand
     K.down -= dt; K.T = 0; K.va = 0; K.k.y = damp(K.k.y, 0.03, 4, dt); K.k.x = damp(K.k.x, wdir.x * 0.8 + Math.sign(K.phi || 1) * kS.x * 0.6, 3, dt); K.k.z = damp(K.k.z, wdir.z * 0.8 + Math.sign(K.phi || 1) * kS.z * 0.6, 3, dt); K.k.normalize(); if (K.down <= 0) { const sg = Math.sign(K.phi) || K.ks; kiteStart(K, sg * 1.25); K.hold = sg * 0.75; K.h.copy(UP); tip('Kite gestartet', 1.5); } st.kd.copy(K.k); st.le.lerp(K.h, 0.2).normalize(); st.slack = damp(st.slack, 0.6, 4, dt); st.steer = 0; P.kt = 0; return; }
   // Bar: Lenkung d (-1 links, 1 rechts) und Anstellung sheet (0 weggeschoben, 1 herangezogen)
@@ -104,7 +106,7 @@ function kiteSim(dt, ix, iy) {
   } else if (K.loop) { d = K.loop; sheet = 0.85; K.lt += K.turn * dt; if (Math.abs(K.lt) > 5.3 || K.k.y < 0.34) K.loop = 0; }
   else if (P.air) { sheet = 1; lim = 1; tgt = P.vy > 0.5 ? 0.02 * K.ks : P.vy > -2.5 ? 0.22 * K.ks : 0.5 * K.ks; if (!P.air) sheet = 0.6; }
   else if (P.load > 0) { sheet = 0.55; lim = 1; tgt = -0.45 * K.ks; }
-  else { const b = 0.82 + (iy > 0 ? 0.12 : 0.4) * iy; tgt = clamp(c * 2, -1, 1) * b + K.ks * slowK * (0.42 * Math.sin(st.t * 2) - 0.1); sheet = clamp(0.58 + 0.32 * iy + 0.25 * slowK - Math.max(0, K.T - 750) / 2200, 0.08, 1); lim = 0.75; }
+  else { const b = 0.82 + (iy > 0 ? 0.12 : 0.4) * iy; tgt = K.ks * (b + (P.jibe ? 0 : 0.2 * clamp(away, -1, 1))) + K.ks * slowK * (0.42 * Math.sin(st.t * 2) - 0.1); sheet = clamp(0.58 + 0.32 * iy + 0.25 * slowK - Math.max(0, K.T - 750) / 2200 - Math.max(0, P.lift - 0.7) * 0.6, 0.05, 1); lim = P.jibe || Math.abs(away) > 0.3 ? 1 : 0.75; if (P.jibe) sheet = Math.max(sheet, 0.6); }
   const vr = kR.dot(K.k); kT.copy(kR).addScaledVector(K.k, -vr);
   if (tgt !== null) { // Kurs halten: Anströmkante zum Fensterrand, dazu seitliche Korrektur zur gewünschten Uhrposition
     kC.copy(kT).negate(); if (kC.lengthSq() < 1) kC.set(-K.wx, 0.4, -K.wz); kC.normalize(); const e = clamp((tgt - K.phi) * 3 - K.v.dot(kE) / LINE * 0.5, -2.2, 2.2); kE.copy(kS).multiplyScalar(Math.cos(K.phi)); kE.y -= Math.sin(K.phi); kE.addScaledVector(K.k, -kE.dot(K.k)).normalize(); kC.addScaledVector(kE, e); if (K.k.y < 0.48) kC.y += (0.48 - K.k.y) * 7; kC.addScaledVector(K.k, -kC.dot(K.k)).normalize();
@@ -114,7 +116,7 @@ function kiteSim(dt, ix, iy) {
   for (let i = 0; i < n; i++) { const q = dt / n, v = kR.dot(K.k), pull = Math.max(0, v), slack = clamp(1 - v / 1.6, 0, 1); kT.copy(kR).addScaledVector(K.k, -v); // Querwind
     kC.set(0, -1, 0).addScaledVector(K.k, K.k.y); const tx = kH.copy(kT).multiplyScalar(1 - 0.75 * slack).addScaledVector(K.h, E * pull).addScaledVector(kC, 0.9 + 5 * slack); K.v.lerp(tx, 1 - Math.exp(-q / (0.22 + 0.3 * slack))); K.v.addScaledVector(K.k, -K.v.dot(K.k));
     kC.copy(kT).sub(K.v); K.va = Math.hypot(v, kC.length()); K.k.addScaledVector(K.v, q / LINE).normalize();
-    K.turn = (P.send ? 0.95 : 0.62) / Math.sqrt(K.A) * K.va * K.d; K.h.applyQuaternion(kQ.setFromAxisAngle(K.k, K.turn * q)); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); const T = Math.min(4200, 0.5 * RHO * K.A * C * K.va * K.va * sstep(0, 1.2, v)); K.T = damp(K.T, T, 16, q); }
+    K.turn = (P.send || P.jibe && !self() ? 0.95 : 0.62) / Math.sqrt(K.A) * K.va * K.d; K.h.applyQuaternion(kQ.setFromAxisAngle(K.k, K.turn * q)); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); const T = Math.min(4200, 0.5 * RHO * K.A * C * K.va * K.va * sstep(0, 1.2, v)); K.T = damp(K.T, T, 16, q); }
   const lee = K.k.x * wdir.x + K.k.z * wdir.z; // Überholt der Fahrer seinen Kite, fällt der ohne Wind vom Himmel
   if (K.k.y < 0.05 || lee < -0.12) { K.down = self() ? 2.6 : 0.9; K.loop = 0; if (mode === 'play') { snd.splash(0.5); say('Kite im Wasser', 'Er startet gleich wieder', 1.6); } }
   st.kd.copy(K.k); st.le.copy(K.h); P.kv = K.v.length() / LINE; P.kt = K.T / 620; st.steer = damp(st.steer, K.d, 14, dt); st.sheet = K.sheet; st.slack = damp(st.slack, clamp(0.55 - K.T / 260, 0, 0.55), 6, dt);
@@ -127,6 +129,7 @@ function kiteBoard(dt, u, lat, fx, fz, iy, slope) {
   const pl = sstep(2, 4.2, v), hump = 15 * v * v * (1 - pl), D = hump + pl * (0.075 * N + 0.74 * v * v) + 0.13 * (0.6 + 0.8 * e) * Math.abs(side) + Math.abs(P.yr) * v * 9; u += (Fu - Math.sign(u) * Math.min(D, MASS * v / dt)) / MASS * dt - G * slope * 0.55 * Math.min(1, N / 400) * dt;
   P.sink = damp(P.sink, 1 - sstep(1.2, 4, v), 3, dt); P.lean = Math.atan2(Math.abs(Fl), Math.max(120, N)); st.sideT = Math.abs(Fl) > 25 ? -Math.sign(Fl) : st.sideT || 1; P.lift = Fz / (MASS * G); P.pull = Math.abs(side);
   if (Math.abs(lat) > 7.5) { if (self()) crash('Vom Kite umgerissen'); else lat = clamp(lat, -7.5, 7.5); } if (!self() && v < 4 && K.down <= 0) u += (4 - v) * 0.45 * dt; // kleine Anfahrhilfe
+  if (!self()) { const lee = u * (fx * wdir.x + fz * wdir.z), mx = wms * (P.jibe ? 0.45 : 0.62); if (lee > mx) u -= (lee - mx) * 2.6 * dt; }
   return [u, lat];
 }
 
@@ -148,6 +151,10 @@ function step(dt) {
   let rate = 0; if (windy()) rate = s.turn * (0.55 + 0.45 * Math.min(1, v / 6)) * (v > 14 ? 14 / v : 1); else if (sport === 'sup') rate = 0.95 - 0.2 * Math.min(1, v / 3) + (iy < -0.4 ? 0.5 : 0); else rate = P.on ? 2.3 : 1.5;
   let turn = ix; if (windy() && mode === 'play' && !(craft.kite && self())) { // Kurshilfe: nicht in den Wind stellen, losgelassen auf gutem Kurs bleiben
     const off = wrap(P.yaw - Math.atan2(wdir.x, wdir.z)), o = Math.abs(off), sg = Math.sign(off) || 1; if (o > 2.05 && -turn * sg > 0) turn *= clamp((2.4 - o) / 0.35, 0, 1); if (Math.abs(ix) < 0.12) { if (o > 1.9) turn += sg * Math.min(0.6, (o - 1.9) * 2); else if (o < 0.95) turn -= sg * Math.min(0.5, (0.95 - o) * 1.5); } }
+  if (craft.kite && !self()) { const off = wrap(P.yaw - Math.atan2(wdir.x, wdir.z)), o = Math.abs(off), sg = Math.sign(off) || 1; turn = ix;
+    if (o > 1.8 && -turn * sg > 0) turn *= clamp((2.12 - o) / 0.32, 0, 1);
+    if (Math.abs(ix) < 0.12) { if (P.jibe) turn = P.jibe; else if (o > 1.82) turn = sg * Math.min(0.6, (o - 1.82) * 3); else if (o < 1.3) turn = -sg * Math.min(0.7, (1.3 - o) * 2.2); }
+    if (P.jibe && turn * P.jibe > 0) { const pr = clamp((P.K.phi * P.jibe + 0.75) / 1.1, 0, 1); turn *= lerp(0.3, 1.1, pr); } }
   if (windy() && v < 1.6) { const up = Math.cos(P.yaw - Math.atan2(-wdir.x, -wdir.z)); if (up > 0.6) turn += Math.sign(Math.sin(P.yaw - Math.atan2(-wdir.x, -wdir.z))) * -0.8; }
   P.yr = damp(P.yr, -turn * rate, 7, dt); P.yaw += P.yr * dt; if (river()) { P.yaw = clamp(P.yaw, -1.15, 1.15); }
   fx = Math.sin(P.yaw); fz = Math.cos(P.yaw); u = P.vx * fx + rvz * fz; lat = P.vx * fz - rvz * fx; if (sport !== 'kite') lat *= Math.exp(-(sport === 'surf' ? 4.5 : sport === 'sup' ? 3 : 6) * dt); u += Math.abs(P.yr) * Math.abs(lat) * 0.1 * dt;
@@ -204,7 +211,7 @@ function kiteJump(dt, a) {
   if (man) { const p = inp.by > 0.7 || a; if (p && !P.pulled && P.lift > 0.5) go = true; P.pulled = p; P.load = clamp(P.pull / 900, 0, 1) * (P.lift > 0.35 ? 1 : 0); P.load = P.lift > 0.35 ? clamp(P.lift, 0, 1) : 0; }
   else { // Einfach: Ein Druck genügt, das Spiel schickt den Kite und springt im richtigen Moment.
     if (P.pr && !P.send) { P.send = 1e-3; tip('Kite steigt, gleich hebst du ab', 1.2); } if (P.send) { P.send += dt; P.load = Math.min(1, P.send / 1.1); P.top = Math.max(P.top || 0, P.lift); const past = P.send > 0.5 && P.lift < P.top - 0.12 && P.top > 0.7; go = P.send > 0.35 && (P.lift > 1.3 || past || K.phi * K.ks < 0.12) || P.send > 1.5; } }
-  const free = P.lift > 1.02 + 0.75 * sstep(0.5, 1, P.edge) * clamp(P.u / 7, 0, 1) && P.u > 1; // hartes Ankanten hält den Fahrer unten
+  const free = man && P.lift > 1.02 + 0.75 * sstep(0.5, 1, P.edge) * clamp(P.u / 7, 0, 1) && P.u > 1; // hartes Ankanten hält den Fahrer unten
   if (!go && (!free || P.send)) return;
   const l = clamp(P.lift, 0, 1.6), side = clamp((P.pull || 0) / 800, 0, 1), pop = free && !go ? 0.6 : (1 + 3.6 * side * P.edge) * clamp(l, 0.25, 1.1) + Math.max(0, P.gvy) * 0.6; P.toff = l; P.load = P.send = P.top = 0; K.air = 0; jump(man || !go ? pop : Math.max(pop, 2.4)); P.loops = 0; P.lt = 0; if (go && !man) K.sheet = Math.max(K.sheet, 0.8);
   if (go && man) tip(l > 0.95 ? 'Guter Absprung, der Kite trägt' : K.phi * K.ks > 0.3 ? 'Zu früh: Der Kite war noch nicht oben' : 'Wenig Zug beim Absprung', 1.8);
