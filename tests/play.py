@@ -1,7 +1,7 @@
 """Spielt alle Sportarten im Headless-Chromium durch und misst Tempo und Kite-Sprünge.
 
 Einrichten:  npm install && pip install playwright && playwright install chromium
-Starten:     python3 tests/play.py [Ordner für Screenshots] [--teil fahrten|sturz|wasser|12|18|25|33]
+Starten:     python3 tests/play.py [Ordner für Screenshots] [--teil fahrten|sturz|wasser|tricks|tricks2|12|18|25|33]
 Ohne --teil läuft alles. Einen vorhandenen Browser nennt die Umgebungsvariable CHROMIUM.
 """
 import argparse
@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -105,6 +105,18 @@ TURNS = """wind => {
   T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
 
+# Trick-Menü: Jeder Trick jeder Sportart wird im Sprung angetippt, muss gezählt werden und sicher enden. Zu spät gewählt zählt er nicht.
+MENU = """sport => {
+  T.R.setPixelRatio(1); T.R.setSize(64, 36, false);
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, out = {}; T.cfg.sport = sport; const tap = id => T.tm.querySelector(`[data-id="${id}"]`).onpointerdown({ preventDefault() {} });
+  const start = () => { Object.assign(T.cfg, { sport, spot: sport === 'surf' ? 'meer' : 'see', wind: 25, bar: 'einfach' }); T.play(); if (sport === 'surf') for (let i = 0; i < 900; i++) { T.inp.btn = !T.P.on; T.inp.ax = Math.max(-1, Math.min(1, -((T.P.on ? 1.05 : 0.1) - T.P.yaw) * 2.5)); T.advance(1 / 60); if (T.P.on && T.P.ride > 1.5) break; } else run(sport === 'sup' ? 60 : 800); T.inp.btn = false; T.inp.ax = 0; };
+  const up = () => { if (sport === 'kite') { T.keys.Space = 1; run(120); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(8); } else { T.P.load = 0; T.launch(8.2); run(4); } T.trickMenu(); };
+  start(); up(); const ids = [...T.tm.children].map(b => b.dataset.id), shown = T.tm.classList.contains('show'); let bad = false;
+  for (const id of ids) { start(); up(); const s0 = T.score, name = T.tm.querySelector(`[data-id="${id}"] b`).textContent; tap(id); for (let i = 0; i < 1200 && T.P.air; i++) { run(1); if (i % 12 === 0) { T.draw(1 / 60); bad ||= T.rider.body.sk.bones.some(b => !b.matrixWorld.elements.every(Number.isFinite)); } } out[name] = T.msg().includes(name) && !(T.dead > 0); }
+  start(); up(); while (T.P.air && T.leftAir() > 0.2) run(1); T.trickMenu(); const late = [...T.tm.children].every(b => b.className === 'late'); tap(ids[0]); while (T.P.air) run(1); const none = !T.msg().includes(T.tm.children[0].firstChild.textContent);
+  start(); T.choose(ids[0]); const pre = T.P.want === ids[0]; up(); for (let i = 0; i < 1200 && T.P.air; i++) run(1); return { out, shown, late, none, bad, pre: pre && T.msg().includes(T.tm.children[0].firstChild.textContent) };
+}"""
+
 # Sturz: Der Körper muss sich vom Board lösen, im Wasser treiben und danach wieder auf dem Board stehen.
 FALL = """sport => {
   Object.assign(T.cfg, { sport, spot: sport === 'surf' ? 'meer' : 'see', wind: 18, bar: 'einfach' }); T.play(); for (let i = 0; i < 500; i++) T.advance(1 / 60); T.draw(1 / 60);
@@ -179,6 +191,14 @@ def main():
             print(f"Schaum: {r['full']} beim Brechen, {r['later']} nach 3 s, {r['gone']} nach 43 s, {r['reset']} nach Neustart")
             if not (r["later"] > r["full"] * 0.3 and r["gone"] < r["full"] * 0.02 and r["reset"] < r["full"] * 0.05 and r["full"] > 0.001):
                 errors.append("Schaum entsteht, bleibt oder zerfällt nicht wie gedacht")
+        if ARGS.teil in (None, "tricks", "tricks2"):
+            for sport in {"tricks": ("surf", "wind", "sup"), "tricks2": ("kite", "wing")}.get(ARGS.teil, ("surf", "wind", "sup", "kite", "wing")):
+                r = page.evaluate(MENU, sport)
+                print(f"Trick-Menü {sport}: " + ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r["out"].items()) + f", vorgewählt {'ja' if r['pre'] else 'nein'}")
+                errors += [f"Trick-Menü {sport}: {k} nicht gewertet" for k, v in r["out"].items() if not v]
+                if r["bad"] or not (r["shown"] and r["late"] and r["none"] and r["pre"]):
+                    errors.append(f"Trick-Menü {sport}: {r}")
+        if ARGS.teil in (None, "tricks2"):
             r = page.evaluate(TRICKS)
             print("Tricks:", ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r.items()))
             errors += [f"Trick {k} nicht gewertet" for k, v in r.items() if not v]

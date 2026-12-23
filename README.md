@@ -25,9 +25,20 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 
 - **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt.
 
-Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll, hoch Grab, runter Board-off, Knopf Kiteloop (gehalten folgt der nächste). Halten hängt weitere Rollen an, verschiedene Tricks in einem Sprung erhöhen den Punktefaktor. Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
+Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
+
+### Tricks
+
+Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
+
+- Bis zur Wahl läuft die Zeit kurz langsamer.
+- Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
+- Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
+
+Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ## Aufbau
 
@@ -41,6 +52,7 @@ Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll,
 | `js/world.js` | Himmel, Wasser, Landschaften |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
+| `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur (Netz und Texturen) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
@@ -80,7 +92,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, sturz, wasser, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, sturz, wasser, tricks, tricks2, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

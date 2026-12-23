@@ -6,6 +6,7 @@ import { Rider, buildCraft, poseRider } from './rider.js';
 import { BoardBody } from './board.js';
 import { loadBody } from './body.js';
 import { Ragdoll } from './ragdoll.js';
+import { TRICKS, Tricks, rate } from './tricks.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -13,7 +14,7 @@ const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b -
 const SPORTS = {
   surf: { n: 'Surfen', act: 'Paddeln', hint: { meer: 'Halte Paddeln, wenn die Welle kommt. Dann schräg vor dem Weißwasser an der grünen Schulter entlangfahren.', see: 'Stehende Welle im Fluss: Nase gegen die Strömung halten und zwischen den Mauern hin und her carven.' } },
   wind: { n: 'Windsurfen', act: 'Sprung', hint: { meer: 'Quer zum Wind ins Gleiten kommen und die Brandungswellen als Rampe nutzen.', see: 'Flaches Wasser, thermischer Wind: ideal für Topspeed und schnelle Halsen.' }, K: 0.0235, CL: 1.12, hump: 0.075, plane: 3.6, c0: 0.4, c2: 0.0185, turn: 1.15, jump: 4.8, grav: 8.8 },
-  kite: { n: 'Kitesurfen', act: 'Sprung', hint: { meer: 'Knopf halten baut Power auf, loslassen springt. In der Luft macht der linke Stick Tricks: Rollen, Grab, Board-off. Der Knopf fliegt den Loop.', see: 'Glattes Wasser für hohe Sprünge und saubere Landungen vor Bergkulisse.' }, K: 1, turn: 1.45 },
+  kite: { n: 'Kitesurfen', act: 'Sprung', hint: { meer: 'Knopf halten baut Power auf, loslassen springt. In der Luft wählst du Tricks im Menü oder am Stick. Der Knopf fliegt den Loop.', see: 'Glattes Wasser für hohe Sprünge und saubere Landungen vor Bergkulisse.' }, K: 1, turn: 1.45 },
   wing: { n: 'Wingfoil', act: 'Sprung', hint: { meer: 'Ab etwa 15 km/h hebt das Board ab und schwebt über den Wellen.', see: 'Lautlos über den See foilen. Läuft auch bei wenig Wind.' }, K: 0.0205, CL: 1.15, hump: 0.05, plane: 4, c0: 0.42, c2: 0.0125, turn: 1.05, jump: 5, grav: 8.2, foil: 1 },
   sup: { n: 'SUP', act: 'Paddeln', hint: { meer: 'Paddeln halten, lenken und die Dünung zum Anschieben nutzen.', see: 'Ruhig über den See gleiten und die Bojen abfahren.' } },
 };
@@ -67,10 +68,10 @@ function respawn(first) {
   else if (river()) { z = 1.6; x = 0; }
   else if (spotKey === 'meer') { x = first ? 0 : P.x; z = first ? (cfg.sport === 'sup' ? -110 : -170) : Math.min(P.z, -60); yaw = windy() ? b + Math.PI / 2 : Math.PI; if (windy() && Math.cos(yaw) > 0) yaw += Math.PI; }
   else { x = first ? 60 : P.x; z = first ? 40 : P.z; yaw = windy() ? b + Math.PI / 2 : -2.2; if (SPOTS.see.h(x, z) > -2) { x *= 0.8; z *= 0.8; } }
-  P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, spin: 0, flip: 0, sr: 0, fr: 0, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, lq: false, after: 0, pulled: true, chg: 0, pw: 1, tk: null, jibe: 0, jt: 0, send: 0 };
+  P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, want: null, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, lq: false, after: 0, pulled: true, chg: 0, pw: 1, tk: null, jibe: 0, jt: 0, send: 0 };
   st = { sport: cfg.sport, side: 1, hike: 0.3, crouch: 0, turn: 0, t: 0, prone: cfg.sport === 'surf' && !river() ? 1 : 0, boom: 0.5, stroke: 0, pside: 1, pad: false, lineDir: V(-0.5, 0.7, 0.4).normalize(), kd: V(wdir.x * 0.25, 1, wdir.z * 0.25).normalize(), le: V(-wdir.x, 0.3, -wdir.z).normalize(), steer: 0, sheet: 0.5, slack: 0 };
   if (craft.kite) { P.B = new BoardBody(); P.B.reset(P.y); const c = Math.sin(yaw) * -wdir.z + Math.cos(yaw) * wdir.x; P.K = newKite(Math.sign(c) || 1); kiteStart(P.K, P.K.ks * 0.1); P.K.hold = P.K.ks * 0.88; if (first) { P.vx *= 2; P.vz *= 2; } st.kd.copy(P.K.k); }
-  doll = null; craftG.add(rider.g); if (craft.bar) craft.bar.visible = true; rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
+  calm(); doll = null; craftG.add(rider.g); if (craft.bar) craft.bar.visible = true; rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
 }
 const gameBuoy = () => cfg.sport !== 'surf';
 function placeBuoy() {
@@ -87,7 +88,7 @@ function crash(t = 'Sturz') { if (dead > 0 || mode !== 'play') return; dead = 2.
 function fall() {
   place(); poseRider(craft, rider, st, 1 / 60); pivot.updateMatrixWorld(); const j = {}, m = craftG.matrixWorld; for (const n in rider.body.j) j[n] = rider.body.j[n].clone().applyMatrix4(m);
   const v = V(P.vx, clamp(P.vy * (P.air ? 1 : 0), -9, 9), P.vz), sp = v.length(), dir = V(P.vx, 0, P.vz); if (P.K) dir.addScaledVector(P.K.k, P.K.T / 260); else if (windy()) dir.addScaledVector(wdir, 3); dir.y = 0; dir.normalize(); if (sp < 3) v.addScaledVector(dir, 1.5); if (!P.air) v.y = 1.2 + sp * 0.12;
-  doll = new Ragdoll(j, v, dir, clamp(sp / 9, 0.35, 1.3)); scene.add(rider.g); bd = { x: P.x, y: P.y, z: P.z, vx: P.vx * 0.55, vy: P.air ? P.vy : 1, vz: P.vz * 0.55, pit: P.pit + P.flip, rol: P.rol, yaw: P.yaw + P.spin, wr: rr(1.5), lay: 0 };
+  doll = new Ragdoll(j, v, dir, clamp(sp / 9, 0.35, 1.3)); scene.add(rider.g); bd = { x: P.x, y: P.y, z: P.z, vx: P.vx * 0.55, vy: P.air ? P.vy : 1, vz: P.vz * 0.55, pit: P.pit, rol: P.rol, yaw: P.yaw, wr: rr(1.5), lay: 0 };
 }
 const wAt = (x, z) => { waves.surface(x, z, so2); return river() ? { h: so2.h, vx: 0, vz: -5 } : { h: so2.h, vx: so2.vx, vz: so2.vz }; }, dC = V();
 function falling(dt) {
@@ -217,12 +218,13 @@ function step(dt) {
   // Vertikale
   const ride = P.foil * 0.62 + (P.u > 4 ? 0.05 : 0.0), ty = yb + ride + 0.03; if (P.foil > 0.5) P.y = damp(P.y, ty, 5, dt); else P.y = Math.max(ty, damp(P.y, ty, 24, dt)); P.gvy = damp(P.gvy || 0, P.svy, 12, dt); if (P.B) float(dt, Math.abs(u), y0);
   // Absprung
-  if (sport === 'kite') kiteJump(dt, a); const can = sport !== 'kite' && windy() || (sport === 'surf' && P.on); if (can && a) P.load = Math.min(1, P.load + dt * 2.2); else if (sport !== 'kite' && P.load > 0.08) { const l = P.load, sp = clamp(P.u / 9, 0.25, 1.25), g = windy() ? clamp(wms / 9.3, 0.7, 1.25) : 1; jump((sport === 'surf' ? 2.6 : s.jump) * (0.45 + 0.55 * l) * (0.4 + 0.6 * sp) * g + Math.max(0, P.gvy) * 0.8); P.load = 0; } else if (sport !== 'kite') P.load = 0;
+  if (sport === 'kite') kiteJump(dt, a); const can = sport !== 'kite' && windy() || (sport === 'surf' && P.on); if (can && a) P.load = Math.min(1, P.load + dt * 2.2); else if (sport !== 'kite' && P.load > 0.08) { const l = P.load, sp = clamp(P.u / 9, 0.25, 1.25), g = windy() ? clamp(wms / 9.3, 0.7, 1.25) : 1; jump((sport === 'surf' ? 3.6 : s.jump) * (0.45 + 0.55 * l) * (0.4 + 0.6 * sp) * g + Math.max(0, P.gvy) * 0.8); P.load = 0; } else if (sport !== 'kite') P.load = 0;
+  if (sport === 'sup' && inp.hop && !P.air) { inp.hop = false; jump(4.1 + clamp(P.gvy, 0, 2) * 0.8); }
   if (!P.air && windy() && sport !== 'kite' && P.foil < 0.5 && P.u > 7.5 && P.gvy > 2.6 && P.svy < P.gvy - 1.6) jump(P.gvy * 0.9 + 0.6);
   // Haltung
   st.sideT = side; st.side = damp(st.side, side, 5, dt); if (sport === 'kite') { P.hv = (P.hv || 0) + ((hike - st.hike) * 42 - (P.hv || 0) * 9) * dt; st.hike = clamp(st.hike + P.hv * dt, 0, 1); } else st.hike = damp(st.hike, hike, 4, dt); st.boom = damp(st.boom, boom, 4, dt); st.turn = damp(st.turn, -P.yr / 2, 8, dt); st.crouch = damp(st.crouch, clamp(P.load + (windy() ? 0.1 : 0.25) + Math.abs(P.svy) * 0.04, 0, 1), 8, dt); if (!P.B) { const j = clamp((P.gvy - (P.gv0 ?? P.gvy)) / dt, -25, 60); P.gv0 = P.gvy; P.qv = (P.qv || 0) + (j * 5 - (P.q || 0) * 150 - (P.qv || 0) * 15) * dt; P.q = clamp((P.q || 0) + P.qv * dt, -0.35, 1.1); st.crouch = clamp(st.crouch + P.q * (1 - Math.exp(-8 * dt)) * 2, 0, 1.5); } if (P.B) st.crouch = clamp(P.B.leg * 5 + P.load * 0.45 + P.sink * 0.5, 0, 1.8); st.prone = sport === 'surf' && !P.on ? 1 : 0;
   const bank = P.yr * (sport === 'surf' ? 0.33 : sport === 'sup' ? 0.1 : P.foil > 0.5 ? 0.38 : 0.25) * Math.min(1, P.u / 5); P.bank = damp(P.bank, bank, 8, dt); const edge = sport === 'kite' ? st.side * st.hike * 0.42 : P.foil > 0.5 ? st.side * st.hike * 0.16 : 0;
-  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = P.B ? -P.B.pitch : damp(P.pit, -Math.atan(P.ps ?? P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt); P.spin = P.flip = 0;
+  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = P.B ? -P.B.pitch : damp(P.pit, -Math.atan(P.ps ?? P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt);
   if (!P.B || P.B.wet > 0.15) wakeFx(dt, fx, fz);
 }
 // Wasser unter Heck, Mitte und Nase des Kiteboards abtasten. Liefert die mittlere Strömung.
@@ -238,16 +240,13 @@ function float(dt, v, y0) {
   if (w0 > 0.06 && B.slam > 1.6) { const n = Math.min(26, B.slam * 5), fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; puff(P.x + fx * rr(0.6) + fz * s * 0.2, P.y, P.z + fz * rr(0.6) - fx * s * 0.2, P.vx * 0.5 + fz * s * (1 + Math.random() * 2), 0.8 + Math.random() * 1.8, P.vz * 0.5 - fx * s * (1 + Math.random() * 2), 0.06 + Math.random() * 0.16, 0.35 + Math.random() * 0.45); } snd.splash(clamp(B.slam / 14, 0.05, 0.4)); }
   if (B.dry > 0.35 && P.y - y0 > 1 && !P.chg && !P.send) { P.pw = 0.4; P.loops = 0; P.lt = 0; jump(B.vr); P.hop = true; }
 }
-function jump(vy) { P.hop = false; P.tk = { ang: 0, dir: 0, dur: 1, armed: false, seq: [], gt: 0, g: 0, bt: 0, b: 0 }; P.air = 1e-3; P.vy = vy; P.y0 = P.y; P.maxh = 0; P.spin = P.flip = 0; P.sr = P.fr = 0; snd.splash(0.35); for (let i = 0; i < 16; i++) puff(P.x + rr(0.3), P.y, P.z + rr(0.3), P.vx * 0.5 + rr(1), 1 + Math.random() * 2.4, P.vz * 0.5 + rr(1), 0.12 + Math.random() * 0.2, 0.5 + Math.random() * 0.5); }
+function jump(vy) { P.hop = false; P.tk = new Tricks(cfg.sport); P.slow = 0; P.air = 1e-3; P.vy = vy; P.y0 = P.y; P.maxh = 0; snd.splash(0.35); for (let i = 0; i < 16; i++) puff(P.x + rr(0.3), P.y, P.z + rr(0.3), P.vx * 0.5 + rr(1), 1 + Math.random() * 2.4, P.vz * 0.5 + rr(1), 0.12 + Math.random() * 0.2, 0.5 + Math.random() * 0.5); }
 function airStep(dt, y0, ix, iy) {
-  const s = S(), g = cfg.sport === 'kite' ? (P.vy > 0 ? s.grav * 0.95 : s.grav * (inp.a ? 0.8 : 1)) : s.grav || G; P.air += dt; P.vy -= g * dt; if (cfg.sport === 'kite' && P.vy < -5.4) P.vy = damp(P.vy, -5.4, 5, dt); P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
-  const soon = P.vy < 0 && h < 2.4, near = x => Math.round(x / 6.2832) * 6.2832; P.sr = damp(P.sr, Math.abs(ix) > 0.35 ? -ix * 6.4 : 0, 6, dt); P.fr = damp(P.fr, Math.abs(iy) > 0.5 ? iy * 6 : 0, 6, dt); P.spin += P.sr * dt; P.flip += P.fr * dt;
-  if (Math.abs(ix) < 0.35) P.spin = damp(P.spin, near(P.spin), soon ? 7 : 1.6, dt); if (Math.abs(iy) < 0.5) P.flip = damp(P.flip, near(P.flip), soon ? 7 : 1.6, dt);
-  P.pit = damp(P.pit, 0.12, 3, dt); P.rol = damp(P.rol, 0, 4, dt); st.crouch = damp(st.crouch, 0.85, 6, dt); st.hike = damp(st.hike, 0.12, 4, dt); st.air = 1; P.foil = S().foil ? 1 : 0;
+  P.air += dt; P.vy -= (S().grav || G) * dt; P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1)); tricks(dt, ix, iy); const soon = P.vy < 0 && h < 1.6;
+  P.pit = damp(P.pit, soon ? -0.02 : -0.14, 4, dt); P.rol = damp(P.rol, 0, 4, dt); st.crouch = damp(st.crouch, soon ? 0.25 : 0.95, 7, dt); st.hike = damp(st.hike, 0.12, 4, dt); st.air = 1; P.foil = S().foil ? 1 : 0; P.yr = 0;
   if (h <= (P.foil ? 0.2 : 0.03) && P.vy < 1) {
-    st.air = 0; const es = Math.abs(P.spin - near(P.spin)), ef = Math.abs(P.flip - near(P.flip)), T = P.air, H = P.maxh, n = Math.round(Math.abs(P.spin) / 6.2832), f = Math.round(Math.abs(P.flip) / 6.2832), im = -P.vy; P.air = 0; P.y = y0; P.spin = P.flip = 0; splash(P.x, y0, P.z, 14 + im * 4, 1.5 + im * 0.35); snd.splash(clamp(im / 9, 0.2, 1)); shake = clamp(im / 40, 0, 0.3); P.gvy = 0; P.gv0 = 0; P.qv = im * 1.6; P.svy = 0;
-    if (es > 1.05 || ef > 0.95) return crash('Verkantet gelandet'); P.vx *= 0.9; P.vz = river() ? P.vz : P.vz * 0.9; if (mode !== 'play') return;
-    const hm = Math.round(H * 10) / 10; if (n || f || H > 1.1) { const nm = [f > 1 ? `${f}× ` : '', f ? (P.fr < 0 ? 'Backloop' : 'Loop') : '', f && n ? ' mit ' : '', n ? `${n * 360}er` : '', !f && !n ? (H > 7 ? 'Riesensprung' : 'Sprung') : ''].join(''), r = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + n * 200 + f * 300), nm, `${hm.toFixed(1).replace('.', ',')} m${r && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save(); }
+    const T = P.air, H = P.maxh, im = -P.vy, half = P.tk.half, seq = P.tk.seq; st.air = 0; calm(); P.air = 0; P.want = null; P.y = y0; splash(P.x, y0, P.z, 14 + im * 4, 1.5 + im * 0.35); snd.splash(clamp(im / 9, 0.2, 1)); shake = clamp(im / 40, 0, 0.3); P.gvy = P.gv0 = P.svy = 0; P.qv = im * 1.6; P.tk.rot = null;
+    if (half) return crash('Mitten im Trick gelandet'); P.vx *= 0.9; if (!river()) P.vz *= 0.9; landed(H, T, seq);
   }
 }
 // Absprung: Der Kite muss tragen (lift = Zug nach oben / Gewicht), die Kante liefert den Pop
@@ -264,17 +263,24 @@ function kiteJump(dt, a) {
   if (go && man) tip(l > 0.95 ? 'Guter Absprung, der Kite trägt' : K.phi * K.ks > 0.3 ? 'Zu früh: Der Kite war noch nicht oben' : 'Wenig Zug beim Absprung', 1.8);
 }
 // Tricks in der Luft: linker Stick links Backroll, rechts Frontroll, hoch Grab, runter Board-off. Halten hängt weitere Rollen an.
-const TRICKS = { b: ['Backroll', 180], f: ['Frontroll', 200], g: ['Grab', 100], o: ['Board-off', 350], l: ['Kiteloop', 350] };
 const airLeft = h => (P.vy + Math.sqrt(P.vy * P.vy + 9 * Math.max(0, h))) / 4.5; // geschätzte Zeit bis zum Wasser
-function tricks(dt, h, ix, iy) {
-  const k = P.tk, m = Math.max(Math.abs(ix), Math.abs(iy)), left = airLeft(h); let go = ''; const dir = m < 0.55 ? '' : Math.abs(ix) >= Math.abs(iy) ? (ix < 0 ? 'b' : 'f') : iy > 0 ? 'g' : 'o';
-  if (!dir) k.armed = true; else if (k.armed) { go = dir; k.armed = false; }
-  if ((go === 'b' || go === 'f') && !k.dir) startRoll(k, go, left); if (go === 'g' && !k.gt && !k.bt) { if (left > 0.8) { k.gt = 0.75; k.seq.push('g'); } else late(); }
-  if (go === 'o' && !k.bt && !k.gt) { if (left > 1.9) k.bt = 1e-3; else late(); }
-  if (k.dir) { const w = Math.max(6.2832 / k.dur, (6.2832 - k.ang) / Math.max(0.12, left - 0.15)); k.ang += w * dt; if (k.ang >= 6.2832) { k.seq.push(k.dir); const d = k.dir; k.ang = 0; k.dir = ''; snd.splash(0.05); if (dir === d && left > 1) startRoll(k, d, left); } }
-  if (k.gt) { k.gt = Math.max(0, k.gt - dt); if (dir === 'g' && left > 0.6) k.gt = Math.max(k.gt, 0.1); if (dir === 'g') score += Math.round(dt * 60); } k.g = damp(k.g, k.gt > 0 ? 1 : 0, 9, dt);
-  if (k.bt) { k.bt += dt / 1.7; if (k.bt >= 1) { k.bt = 0; k.seq.push('o'); } } k.b = k.bt ? sstep(0, 0.22, k.bt) * (1 - sstep(0.76, 1, k.bt)) : 0; st.grab = k.g; st.off = k.b;
+const leftAir = () => { const h = Math.max(0, P.y - waves.height(P.x, P.z)); return craft.kite ? airLeft(h) : (P.vy + Math.sqrt(P.vy * P.vy + 2 * (S().grav || G) * h)) / (S().grav || G); };
+// Trick wählen: im Menü, mit den Zifferntasten oder am Stick. Vor dem Absprung gewählt startet er von selbst
+function choose(id) {
+  if (!P.air) { P.want = P.want === id ? null : id; return; } if (id === 'l') { if (P.K.loop) return; if (leftAir() < 0.55) return late(); P.lq = true; P.tk.any = true; return; }
+  if (P.tk.start(id, leftAir())) P.tk.any = true; else late();
 }
+function tricks(dt, ix, iy) {
+  const k = P.tk, m = Math.max(Math.abs(ix), Math.abs(iy)), dir = m < 0.55 ? '' : Math.abs(ix) >= Math.abs(iy) ? (ix < 0 ? 'L' : 'R') : iy > 0 ? 'U' : 'D', id = dir && TRICKS[cfg.sport].find(t => t.key === dir)?.id;
+  if (!dir) k.armed = true; else if (k.armed && id) { choose(id); k.armed = false; } if (P.want && P.air > 0.06 && (P.want !== 'l' || P.air > 0.15)) { const w = P.want; P.want = null; choose(w); }
+  k.step(dt, leftAir(), id); const w = k.w; st.grab = w.grab; st.off = w.off; st.one = w.one; st.hang = w.hang; st.shove = w.shove; st.spinB = k.spin;
+}
+// Wertung nach der Landung
+function landed(H, T, seq) {
+  if (mode !== 'play') return; const hm = Math.round(H * 10) / 10, dez = v => String(v).replace('.', ','); if (!seq.length && !(H > 1.1)) return;
+  const r = rate(cfg.sport, seq, H > 7 ? 'Riesensprung' : 'Sprung'), rc = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + r.pts), r.name, `${dez(hm.toFixed(1))} m, ${dez(T.toFixed(1))} s Luft${r.mul > 1 ? `, Kombi ×${dez(r.mul)}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save();
+}
+const calm = () => { st.grab = st.off = st.one = st.hang = st.shove = st.spinB = 0; };
 // Kiteloop: Der Kite fliegt einen Kreis mit festem Radius, der zur Kitegröße passt. Die Nase zeigt immer entlang der Bahn.
 // Der Kreis startet dort, wo der Kite gerade ist, und wandert mit dem Wind in die Powerzone.
 const loopR = K => 2.3 * Math.sqrt(K.A), lC = V(), lE = V(), lP = V();
@@ -288,23 +294,20 @@ function loopFly(K, dt, C) {
 }
 const LOOPP = 1.35; // Zug, am stärksten unten in der Powerzone
 const late = () => tip('Dafür bist du schon zu tief', 1);
-function startRoll(k, d, left) { if (left < 0.75) return late(); k.dir = d; k.ang = 1e-3; k.dur = clamp(left * 0.62, 0.8, 1.25); }
 function kiteAir(dt, y0, ix, iy) {
   const K = P.K, k = K.k, h0 = P.y - y0; P.air += dt; if (!self()) { if (P.pr) P[P.hop ? 'hq' : 'lq'] = true; if (P.lq && !K.loop && P.air > 0.12) { P.lq = false; if (P.vy < 0 && airLeft(h0) < 0.55) tip('Für den Loop bist du zu tief', 1.2); else startLoop(K); } } P.after = Math.max(0, (P.after || 0) - dt); P.lt += K.turn * dt; if (self() && Math.abs(P.lt) > 5.6 && Math.abs(K.d) > 0.35) { P.loops++; P.lt -= Math.sign(P.lt) * 6.2832; } if (Math.abs(K.d) < 0.2) P.lt *= Math.exp(-dt * 1.5);
   const L = K.T / MASS, rx = P.vx - W.x, rz = P.vz - W.z, rv = Math.hypot(rx, P.vy, rz) * 0.42 / MASS; const yank = K.loop && !self() ? 0.9 : 1; P.vx += (L * k.x * yank - rx * rv) * dt; P.vz += (L * k.z * yank - rz * rv) * dt; P.vy += (L * k.y * (yank < 1 ? 0.42 : 1) - G - P.vy * rv) * dt; P.x += P.vx * dt; P.z += P.vz * dt; P.y += P.vy * dt; P.u = Math.hypot(P.vx, P.vz); const dw = P.vx * wdir.x + P.vz * wdir.z - wms * (K.loop ? 1 : P.after ? 0.85 : 0.62); if (dw > 0) { const br = K.loop ? 5 : 2.4; P.vx -= wdir.x * dw * br * dt; P.vz -= wdir.z * dw * br * dt; } if (!self()) { const cr = P.vx * wdir.z - P.vz * wdir.x, over = Math.abs(cr) - 8.5; if (over > 0) { const q = Math.sign(cr) * over * 5 * dt; P.vx -= wdir.z * q; P.vz += wdir.x * q; } } // schneller als der Wind treibt niemand ab
   const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
   if (!self()) { const v0 = K.loop ? Math.max(-5, -h / ((6.28 - Math.abs(K.lt)) * loopR(K) / K.lv + 0.5)) : -5; // im Loop reicht die Höhe bis zum Ende der Runde
     if (P.vy < v0) P.vy += Math.min(K.loop ? 30 : 18, (v0 - P.vy) * 6) * dt; if (K.loop) shake = Math.max(shake, clamp(K.T / 4200, 0, 1) * 0.32); } // Landehilfe im einfachen Modus: Der Kite fängt dich ab
-  const soon = P.vy < 0 && h < 3.2; tricks(dt, h, ix, iy);
+  const soon = P.vy < 0 && h < 3.2; tricks(dt, ix, iy);
   if (P.vy < 0) P.yaw += clamp(wrap(Math.atan2(P.vx, P.vz) - P.yaw), -1, 1) * dt * 1.6; // zur Landung vor den Wind
   const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), kx = k.x * fz - k.z * fx, kz = k.x * fx + k.z * fz, g = Math.min(1.3, L / 8); // Der Körper pendelt unter dem Trapezhaken
   P.rr += ((-Math.asin(clamp(kx, -1, 1)) * 0.8 * g - P.rol) * 17 - P.rr * 2.8) * dt; P.rol += P.rr * dt; P.pp = (P.pp || 0) + ((Math.asin(clamp(kz, -1, 1)) * 0.6 * g + (soon ? -0.12 : 0.05) - P.pit) * 17 - (P.pp || 0) * 2.8) * dt; P.pit += P.pp * dt;
   st.crouch = damp(st.crouch, soon ? 0.3 : clamp(0.9 - Math.max(0, L / G - 1) * 0.35, 0.35, 0.9), 5, dt); st.hike = damp(st.hike, 0.1, 4, dt); st.air = 1; P.yr = 0; P.sink = 0;
   if (h <= 0.03 && P.vy < 1) {
-    st.air = 0; const T = P.air, H = P.maxh, im = -P.vy, k2 = P.tk, half = self() && k2.dir && k2.ang > 0.9 && k2.ang < 5.2, off = self() && k2.bt > 0, more = K.loop && Math.abs(K.lt) > 4 ? P.loops++ : 0, seq = [...k2.seq, ...Array(P.loops).fill('l')], low = self() && K.loop; st.grab = st.off = 0; k2.dir = ''; k2.ang = 0; P.air = 0; P.y = y0; P.spin = P.flip = 0; P.loops = 0; P.rr = P.pp = 0; P.B.reset(P.y, -im, -P.pit); P.pulled = true; K.loop = 0; if (self() && K.hold !== null) K.hold = clamp(K.phi, -0.9, 0.9); splash(P.x, y0, P.z, 10 + im * 5, 1.5 + im * 0.35); snd.splash(clamp(im / 8, 0.15, 1)); shake = clamp(im / 36, 0, 0.3); P.gvy = P.svy = 0; st.crouch = clamp(0.35 + im * 0.09, 0, 1);
-    if (half) return crash('Mitten in der Rolle gelandet'); if (off) return crash('Board nicht mehr an den Füßen'); if (im > (low ? 8 : 11)) return crash(low ? 'Kiteloop zu tief' : 'Zu hart gelandet'); const loss = clamp(1 - im * 0.022, 0.75, 1); P.vx *= loss; P.vz *= loss; if (mode !== 'play') return;
-    const hm = Math.round(H * 10) / 10; if (seq.length || H > 1.1) { const cnt = {}; seq.forEach(q => { cnt[q] = (cnt[q] || 0) + 1; }); const ks = Object.keys(cnt), nm = ks.map(q => `${cnt[q] > 1 ? cnt[q] + '× ' : ''}${TRICKS[q][0]}`), pt = nm.length > 1 ? `${nm.slice(0, -1).join(', ')} und ${nm[nm.length - 1]}` : nm[0] || (H > 7 ? 'Riesensprung' : 'Sprung');
-      const mul = 1 + 0.5 * Math.max(0, ks.length - 1), base = seq.reduce((v, q) => v + TRICKS[q][1], 0) * mul, rc = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + base), pt, `${hm.toFixed(1).replace('.', ',')} m, ${T.toFixed(1).replace('.', ',')} s Luft${mul > 1 ? `, Kombi ×${String(mul).replace('.', ',')}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save(); }
+    st.air = 0; const T = P.air, H = P.maxh, im = -P.vy, half = self() && P.tk.half; if (K.loop && Math.abs(K.lt) > 4) P.loops++; const seq = [...P.tk.seq, ...Array(P.loops).fill('l')], low = self() && K.loop; calm(); P.tk.rot = null; P.air = 0; P.want = null; P.y = y0; P.loops = 0; P.rr = P.pp = 0; P.B.reset(P.y, -im, -P.pit); P.pulled = true; K.loop = 0; if (self() && K.hold !== null) K.hold = clamp(K.phi, -0.9, 0.9); splash(P.x, y0, P.z, 10 + im * 5, 1.5 + im * 0.35); snd.splash(clamp(im / 8, 0.15, 1)); shake = clamp(im / 36, 0, 0.3); P.gvy = P.svy = 0; st.crouch = clamp(0.35 + im * 0.09, 0, 1);
+    if (half) return crash('Mitten im Trick gelandet'); if (im > (low ? 8 : 11)) return crash(low ? 'Kiteloop zu tief' : 'Zu hart gelandet'); const loss = clamp(1 - im * 0.022, 0.75, 1); P.vx *= loss; P.vz *= loss; landed(H, T, seq);
   }
 }
 let wk = 0;
@@ -322,10 +325,10 @@ function spindrift(dt) {
   if (waves.s.mode === 1) { waves.swell(P.x, P.z, sd); if (sd.H > 0.9 && Math.abs(sd.xp - P.x) < 45 && Math.abs(sd.zc - P.z) < 40) for (let i = 0; i < 2; i++) { const x = sd.xp - Math.random() * 9 + 3, hh = waves.height(x, sd.zc); puff(x, hh + 0.1, sd.zc + 0.4, rr(0.8) + W.x * 0.12, 1 + Math.random() * 2.2, waves.s.c * (0.5 + Math.random() * 0.7), 0.15 + Math.random() * 0.35, 0.6 + Math.random() * 0.7); } }
 }
 const sd = {};
-const cF = V(), rollAx = V(0, 0.74, 0.67).normalize(), E = new THREE.Euler(), Q = new THREE.Quaternion(), iq = new THREE.Quaternion(), kb = V(), kx = V(), kz = V(), M = new THREE.Matrix4();
+const cF = V(), E = new THREE.Euler(), Q = new THREE.Quaternion(), iq = new THREE.Quaternion(), kb = V(), kx = V(), kz = V(), M = new THREE.Matrix4();
 function place() {
   if (doll) { pivot.position.set(bd.x, bd.y + 0.75, bd.z); pivot.quaternion.setFromEuler(E.set(bd.pit, bd.yaw, bd.rol, 'YXZ')); craftG.position.y = -0.75; pivot.updateMatrixWorld(); return; }
-  pivot.position.set(P.x, P.y + 0.75, P.z); E.set(P.pit + P.flip, P.yaw + P.spin, P.rol, 'YXZ'); pivot.quaternion.setFromEuler(E); if (P.tk?.dir) { const a = P.tk.ang, e = a - Math.sin(a) * 0.35; pivot.quaternion.multiply(kQ.setFromAxisAngle(rollAx, (P.tk.dir === 'b' ? -1 : 1) * st.sideT * e)); } craftG.position.y = -0.75; pivot.updateMatrixWorld();
+  pivot.position.set(P.x, P.y + 0.75, P.z); E.set(P.pit, P.yaw, P.rol, 'YXZ'); pivot.quaternion.setFromEuler(E); const a = P.tk?.ang; if (a) { const x = P.tk.rot.d.rot, q = st.sideT || 1; pivot.quaternion.multiply(kQ.setFromAxisAngle(kb.set(x[0], x[1] * q, x[2] * q).normalize(), a)); } craftG.position.y = -0.75; pivot.updateMatrixWorld();
 }
 function draw(dt) {
   place();
@@ -353,12 +356,22 @@ function draw(dt) {
   landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false;
   R.render(scene, cam);
 }
+// Trick-Menü: erscheint beim Aufladen und in der Luft. Was nicht mehr passt, wird blass
+const tm = $('tm'); let tmS = '';
+function buildMenu() { tmS = cfg.sport; const by = {}; tm.replaceChildren(...TRICKS[tmS].map((t, i) => { if (t.key) by[t.key] = t.n; const b = document.createElement('button'), n = document.createElement('b'), p = document.createElement('small'); n.textContent = t.n; p.textContent = `${phone ? '' : `Taste ${i + 1}, `}+${t.pts}`; b.append(n, p); b.dataset.id = t.id; b.onpointerdown = e => { e.preventDefault(); choose(t.id); trickMenu(); }; return b; })); [...stick.querySelectorAll('i')].forEach((e, i) => { e.textContent = by['ULRD'[i]] || ''; }); }
+function trickMenu() {
+  if (tmS !== cfg.sport) buildMenu(); const charge = !P.air && (P.chg > 0 || P.send > 0 || (!craft.kite && P.load > 0.12)), show = dead <= 0 && (charge || P.air > 0 && (!P.hop || P.tk.seq.length + (P.tk.rot ? 1 : 0) > 0)); tm.classList.toggle('show', show); $('hud').classList.toggle('tricks', show); $('hop').hidden = cfg.sport !== 'sup' || !!P.air; if (!show) return; const left = P.air ? leftAir() : 9;
+  for (const b of tm.children) { const id = b.dataset.id, on = P.air ? P.tk.busy(id) || (id === 'l' && !!P.K?.loop) : P.want === id; b.className = on ? 'on' : P.air && P.tk.seq.includes(id) ? 'done' : P.air ? ['late', 'risk', ''][P.tk.can(id, left)] : ''; b.setAttribute('aria-pressed', on); }
+}
+// Zeitlupe nach dem Absprung, bis ein Trick gewählt ist
+function tempo(raw) { const wait = mode === 'play' && P.air && !P.hop && !P.tk.any && !P.tk.seq.length && P.slow < 1.5 && leftAir() > 0.45; if (wait) P.slow += raw; pace = damp(pace, wait ? (leftAir() < 2 ? 0.38 : 0.6) : 1, wait ? 14 : 6, raw); return pace; }
+let pace = 1;
 const kc = $('kw').getContext('2d');
 const rc = $('rose').getContext('2d'); let ht = 0;
 function hud(dt) {
   if ((msgT -= dt) < 0) $('msg').style.opacity = 0; if ((tipT -= dt) < 0) $('tip').style.opacity = 0; $('ld').firstElementChild.style.strokeDashoffset = 371 * (1 - P.load); if ((ht += dt) < 0.08) return; ht = 0;
   $('vn').textContent = Math.round(P.u * 3.6); const b = best[cfg.sport] || {}; $('sub').textContent = P.air && P.maxh > 1 ? `${(P.y - waves.height(P.x, P.z)).toFixed(1).replace('.', ',')} m hoch` : `${score} Punkte${b.punkte ? `, Rekord ${b.punkte}` : ''}`;
-  $('act').textContent = cfg.sport === 'sup' || (cfg.sport === 'surf' && !P.on) ? 'Paddeln' : craft.kite && P.air && !P.hop ? 'Loop' : craft.kite && P.send ? 'Kite steigt' : craft.kite && P.chg > 0 ? (P.chg < 1 ? 'Power' : 'Loslassen') : 'Sprung'; if (craft.kite) { stick.classList.toggle('flat', !self() && !P.air); stick.classList.toggle('air', !!P.air); }
+  trickMenu(); $('act').textContent = cfg.sport === 'sup' || (cfg.sport === 'surf' && !P.on) ? 'Paddeln' : craft.kite && P.air && !P.hop ? 'Loop' : craft.kite && P.send ? 'Kite steigt' : craft.kite && P.chg > 0 ? (P.chg < 1 ? 'Power' : 'Loslassen') : 'Sprung'; if (craft.kite) stick.classList.toggle('flat', !self() && !P.air); stick.classList.toggle('air', !!P.air);
   $('kw').hidden = !craft.kite; if (craft.kite) { const c = kc, K = P.K, sx = -K.wz / Math.hypot(K.wx, K.wz), sz = K.wx / Math.hypot(K.wx, K.wz), x = 66 + (K.k.x * sx + K.k.z * sz) * 58, y = 74 - K.k.y * 58, p = clamp(K.T / 1400, 0, 1); c.clearRect(0, 0, 132, 84); c.fillStyle = 'rgba(8,36,48,.4)'; c.strokeStyle = 'rgba(246,243,234,.6)'; c.lineWidth = 4; c.beginPath(); c.arc(66, 74, 60, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#f0b429'; c.lineWidth = 7; c.beginPath(); c.arc(66, 74, 60, -Math.PI / 2 - 0.2, -Math.PI / 2 + 0.2); c.stroke();
     c.strokeStyle = `rgb(${246 - p * 20},${243 - p * 156},${234 - p * 191})`; c.lineWidth = 2 + p * 6; c.beginPath(); c.moveTo(66, 74); c.lineTo(x, y); c.stroke(); const a = Math.atan2(K.h.x * sx + K.h.z * sz, K.h.y + (K.k.y > 0.8 ? -(K.h.x * K.wx + K.h.z * K.wz) : 0)); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#e2572b'; c.beginPath(); c.moveTo(0, -11); c.lineTo(9, 7); c.lineTo(-9, 7); c.fill(); c.restore(); }
   const c = rc; c.clearRect(0, 0, 132, 132); c.save(); c.translate(66, 66); c.fillStyle = 'rgba(8,36,48,.5)'; c.beginPath(); c.arc(0, 0, 64, 0, 7); c.fill(); const dr = (yaw, f) => { c.save(); c.rotate(camYaw - yaw); f(); c.restore(); }; dr(Math.atan2(wdir.x, wdir.z), () => { c.fillStyle = '#f6f3ea'; c.beginPath(); c.moveTo(0, -40); c.lineTo(15, -12); c.lineTo(5, -15); c.lineTo(5, 38); c.lineTo(-5, 38); c.lineTo(-5, -15); c.lineTo(-15, -12); c.fill(); }); if (buoy.visible) dr(Math.atan2(buoy.position.x - P.x, buoy.position.z - P.z), () => { c.fillStyle = '#ff6a1f'; c.beginPath(); c.arc(0, -54, 8.5, 0, 7); c.fill(); }); c.restore();
@@ -369,7 +382,7 @@ const snd = { on: false, start() { if (this.on) { this.x.resume?.(); return; } t
 
 // ---------- Eingabe ----------
 const keys = {}; const readKeys = () => { const k = (...a) => (a.some(c => keys[c]) ? 1 : 0), two = craft.kite && self(), x = k('ArrowRight', two ? '' : 'KeyD') - k('ArrowLeft', two ? '' : 'KeyA'), y = k('ArrowUp', two ? '' : 'KeyW') - k('ArrowDown', two ? '' : 'KeyS'); inp.x = clamp(inp.ax + x, -1, 1); inp.y = clamp(inp.ay + y, -1, 1); if (craft.kite && mode === 'play' && !self() && !P.air) inp.y = 0; inp.a = !!(keys.Space || inp.btn); inp.bx = two ? clamp(inp.tx + k('KeyD') - k('KeyA'), -1, 1) : 0; inp.by = two ? clamp(inp.ty + k('KeyS') - k('KeyW'), -1, 1) : 0; };
-addEventListener('keydown', e => { if (mode !== 'play') return; if (e.code === 'Escape') return menu(); if (e.code === 'KeyC') camN = (camN + 1) % 3; if (/Arrow|Space/.test(e.code)) e.preventDefault(); keys[e.code] = 1; }); addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; inp.btn = false; });
+addEventListener('keydown', e => { if (mode !== 'play') return; if (e.code === 'Escape') return menu(); if (e.code === 'KeyC') camN = (camN + 1) % 3; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (!e.repeat) { const d = /^(Digit|Numpad)([1-6])$/.exec(e.code), t = d && TRICKS[cfg.sport][d[2] - 1]; if (t && (P.air || tm.classList.contains('show'))) choose(t.id); if (e.code === 'KeyX') inp.hop = true; } keys[e.code] = 1; }); addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; inp.btn = false; });
 let sid = null, lid = null, bid = null, sx0 = 0, sy0 = 0, bx0 = 0, by0 = 0, lx = 0; const stick = $('stick'), knob = $('knob'), bar = $('bar'), bknob = $('bknob');
 const grab = (e, el) => { const r = el.getBoundingClientRect(), cx = r.left + 66, cy = r.top + 66; return Math.hypot(e.clientX - cx, e.clientY - cy) > 90 ? [e.clientX, e.clientY] : [cx, cy]; };
 const vecS = (e, x0, y0) => { let x = (e.clientX - x0) / 54, y = (e.clientY - y0) / 54; const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; };
@@ -384,13 +397,13 @@ act.addEventListener('pointerdown', e => { e.preventDefault(); aid = e.pointerId
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === aid) press(false); }); act.addEventListener('lostpointercapture', e => { if (e.pointerId === aid) press(false); });
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (aid !== null && ![...e.touches].some(t => t.target === act)) press(false); }); // auch wenn der andere Finger liegen bleibt
 addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (mode === 'play') e.preventDefault(); }, { passive: false });
-$('bm').onclick = () => menu(); $('bc').onclick = () => { camN = (camN + 1) % 3; }; $('bs').onclick = () => { muted = !muted; $('sw').style.opacity = muted ? 0 : 1; if (snd.on) snd.m.gain.value = muted ? 0 : 0.6; };
+$('hop').onpointerdown = e => { e.preventDefault(); inp.hop = true; }; $('bm').onclick = () => menu(); $('bc').onclick = () => { camN = (camN + 1) % 3; }; $('bs').onclick = () => { muted = !muted; $('sw').style.opacity = muted ? 0 : 1; if (snd.on) snd.m.gain.value = muted ? 0 : 0.6; };
 
 // ---------- Menü ----------
 for (const k in OPT) for (const v in OPT[k]) { const b = document.createElement('button'); b.textContent = OPT[k][v]; b.dataset.k = k; b.dataset.v = v; b.onclick = () => { cfg[k] = k === 'wind' ? +v : v; save(); marks(); setup(); }; $(k === 'bar' ? 'bar-opt' : k).append(b); }
 function marks() { $('rbar').hidden = cfg.sport !== 'kite'; document.querySelectorAll('#menu .row button').forEach(b => b.setAttribute('aria-pressed', String(cfg[b.dataset.k]) === b.dataset.v)); const b = best[cfg.sport] || {}, r = [b.kmh && `${b.kmh} km/h`, b.hoehe && `${String(b.hoehe).replace('.', ',')} m hoch`, b.welle && `${b.welle} s auf der Welle`, b.punkte && `${b.punkte} Punkte`].filter(Boolean); $('hint').textContent = S().hint[cfg.spot] + (r.length ? ` Deine Rekorde: ${r.join(', ')}.` : ''); }
 function menu() { rec('punkte', score); save(); mode = 'menu'; $('hud').hidden = true; $('menu').hidden = false; marks(); setup(); }
-function play() { mode = 'play'; snd.start(); lookOff = 0; $('menu').hidden = true; $('hud').hidden = false; setup(); say(S().n, river() ? 'Flusswelle' : `${SPOTS[spotKey].name}, ${cfg.wind} Knoten Wind${craft.kite ? `, Kite\u00a0${KSIZE[cfg.wind]}\u00a0m²` : ''}`, 2); { const two = !!craft.kite && self(); $('bar').hidden = !two; $('act').hidden = two; stick.classList.toggle('flat', !!craft.kite && !two); $('ld').style.display = two ? 'none' : ''; }; const m = !phone; tip(oceanSurf() ? (m ? 'Leertaste halten zum Paddeln, Pfeiltasten lenken' : 'Paddeln halten, wenn die Welle von hinten kommt') : river() ? 'Links und rechts lenken, vor der Kante bleiben' : cfg.sport === 'sup' ? (m ? 'Leertaste paddelt, Pfeiltasten lenken' : 'Paddeln halten, mit dem Stick lenken') : m ? 'Pfeiltasten lenken und geben Zug, Leertaste halten und loslassen springt' : 'Stick lenkt, nach oben gibt Zug. Sprung halten und loslassen', 7); if (craft.kite) tip(self() ? (m ? 'Pfeile: Board. A und D lenken den Kite, S zieht die Bar heran, W schiebt sie weg' : 'Links das Board, rechts die Bar: seitlich lenkt den Kite, nach unten zieht sie heran') : m ? 'Leertaste halten baut Power auf, loslassen springt. In der Luft: Pfeile für Tricks' : 'Sprung halten baut Power auf, loslassen springt. In der Luft: links Tricks', 9); }
+function play() { mode = 'play'; snd.start(); lookOff = 0; $('menu').hidden = true; $('hud').hidden = false; setup(); say(S().n, river() ? 'Flusswelle' : `${SPOTS[spotKey].name}, ${cfg.wind} Knoten Wind${craft.kite ? `, Kite\u00a0${KSIZE[cfg.wind]}\u00a0m²` : ''}`, 2); { const two = !!craft.kite && self(); $('bar').hidden = !two; $('act').hidden = two; stick.classList.toggle('flat', !!craft.kite && !two); $('ld').style.display = two ? 'none' : ''; }; const m = !phone; tip(oceanSurf() ? (m ? 'Leertaste halten zum Paddeln, Pfeiltasten lenken' : 'Paddeln halten, wenn die Welle von hinten kommt') : river() ? 'Links und rechts lenken, vor der Kante bleiben' : cfg.sport === 'sup' ? (m ? 'Leertaste paddelt, Pfeiltasten lenken, X springt' : 'Paddeln halten, mit dem Stick lenken, Sprung für Tricks') : m ? 'Pfeiltasten lenken und geben Zug, Leertaste halten und loslassen springt. Tricks: 1 bis 6' : 'Stick lenkt, nach oben gibt Zug. Sprung halten, Trick antippen, loslassen', 7); if (craft.kite) tip(self() ? (m ? 'Pfeile: Board. A und D lenken den Kite, S zieht die Bar heran, W schiebt sie weg' : 'Links das Board, rechts die Bar: seitlich lenkt den Kite, nach unten zieht sie heran') : m ? 'Leertaste halten baut Power auf, loslassen springt. Tricks: Tasten 1 bis 6 oder Pfeile' : 'Sprung halten baut Power auf, loslassen springt. Tricks im Menü antippen', 9); }
 $('go').onclick = play;
 
 // ---------- Schleife ----------
@@ -399,7 +412,7 @@ function advance(dt) {
   readKeys(); let r = dt; while (r > 1e-5) { const h = Math.min(r, 1 / 60); time += h; waves.tick(h); step(h); r -= h; } if (lid === null) lookOff = damp(lookOff, 0, 1.2, dt);
   if (mode === 'play' && buoy.visible) { bt += dt; const d = Math.hypot(P.x - buoy.position.x, P.z - buoy.position.z); if (d < 9) { nB++; add(100 + Math.max(0, Math.round(150 - bt * 3)), `Boje ${nB}`, `${Math.round(bt)} s`); placeBuoy(); } }
 }
-function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; advance(dt); draw(dt); if (mode === 'play') hud(dt); snd.tick();
+function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; const dp = dt * tempo(dt); advance(dp); draw(dp); if (mode === 'play') hud(dt); snd.tick();
   if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
 setTimeout(() => { setup(); marks(); $('menu').hidden = false; const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
-  if (location.hash === '#test') window.T = { scene, water, rider, crash, get doll() { return doll; }, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);
+  if (location.hash === '#test') window.T = { scene, water, rider, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);

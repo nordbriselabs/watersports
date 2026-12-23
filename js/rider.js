@@ -60,7 +60,7 @@ export function buildCraft(sport) {
     const car = std(0x101316, 0.25, { metalness: 0.3 }), foil = new THREE.Group(), mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 14), car); mast.scale.x = 0.14; mast.position.set(0, -0.46, -0.28); const fus = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.66, 4, 10), car); fus.rotation.x = Math.PI / 2; fus.position.set(0, -0.89, -0.36);
     const wg = (s, c, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10), car); m.scale.set(s / 2, 0.012, c / 2); m.position.set(0, -0.89, z); return m; }; foil.add(mast, fus, wg(0.98, 0.19, -0.06), wg(0.42, 0.09, -0.7)); g.add(foil); o.wing = buildWing(); g.add(o.wing);
   }
-  if (sport === 'kite') { o.bd = new THREE.Group(); o.bd.add(...g.children.filter(c => c !== o.bar)); g.add(o.bd); }
+  o.bd = new THREE.Group(); o.bd.add(...g.children.filter(c => ![o.bar, o.paddle, o.wing, o.sail?.g].includes(c))); g.add(o.bd);
   shadow(g); if (o.kite) shadow(o.kite.g); return o;
 }
 
@@ -109,7 +109,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
 export function poseRider(o, R, st, dt) {
-  const { sport, side: s, hike: h, crouch: c, turn, t, prone, air } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
+  const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
   if (sport === 'surf') {
     if (prone > 0.5) {
       const a = t * 4.2, p = i => vec(i * 0.3, 0.1 + 0.26 * Math.max(0, Math.sin(a + (i > 0 ? 0 : Math.PI))) - 0.1, 0.35 + 0.42 * Math.cos(a + (i > 0 ? 0 : Math.PI)));
@@ -132,7 +132,7 @@ export function poseRider(o, R, st, dt) {
     const k = c * 0.2, a = air ? 0.3 : 0, pel = vec(s * (0.12 + 0.5 * h), d + 0.86 - 0.24 * h - k - a * 0.6, -0.03), che = vec(s * (0.2 + 0.78 * h), d + 1.33 - 0.33 * h - k * 1.1 - a * 0.4, 0.0), L = st.lineDir, bc = che.clone().addScaledVector(L, 0.53 - 0.14 * st.sheet).add(vec(0, -0.12, 0)); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar, F = s > 0, bx = V().crossVectors(L, vec(s, 0.2, 0)).normalize(); if (bx.z < 0) bx.negate(); bx.applyAxisAngle(L, st.steer * 0.5 * s); o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(UP, bx); st.barAxis = bx;
     const h1 = B.clone().addScaledVector(bx, 0.17), h2 = B.clone().addScaledVector(bx, -0.17);
     Object.assign(T, { pel, che, fL: vec(0, d, F ? -0.27 : 0.27), fR: vec(0, d, F ? 0.27 : -0.27), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0, 0, F ? -1 : 1), look: vec(-s * 0.5, 0.05, 0.9), kn: vec(-s, 0.0, 0), el: vec(0, -1, 0) }); fast = 30;
-    const gr = st.grab || 0, off = st.off || 0, hb = F ? 'hL' : 'hR', hf = F ? 'hR' : 'hL'; grip.L = grip.R = bx; if (gr > 0.3 || off > 0.3) grip[hb[1]] = null; // hintere Hand greift, vordere bleibt an der Bar
+    const gr = st.grab || 0, off = st.off || 0, hb = F ? 'hL' : 'hR', hf = F ? 'hR' : 'hL'; grip.L = grip.R = bx; if (gr > 0.3 || off > 0.3) grip[hb[1]] = null; if (st.hang > 0.01) { const w = st.hang; T.pel.lerp(vec(s * 0.1, d + 0.92, -0.03), w); T.che.lerp(vec(s * 0.12, d + 1.4, 0), w); for (const q of [1, -1]) T[q > 0 ? 'hL' : 'hR'].lerp(vec(s * 0.12, d + 1.86, q * 0.3 * (F ? -1 : 1)), w); if (w > 0.25) grip.L = grip.R = null; } // hintere Hand greift, vordere bleibt an der Bar
     if (gr > 0.01) { T.pel.lerp(vec(s * 0.24, d + 0.5, -0.08), gr); T.che.lerp(vec(s * 0.1, d + 0.88, -0.14), gr); T[hb].lerp(vec(-s * 0.2, d + 0.02, -0.18), gr); T.look.lerp(vec(-s * 0.6, -0.4, 0.5), gr); }
     if (off > 0.01) { const H = vec(-s * 0.12, d + 0.78, -0.72); T[hb].lerp(H, off); T.fL.lerp(vec(-s * 0.05, d + 0.02, F ? -0.12 : 0.1), off); T.fR.lerp(vec(-s * 0.05, d + 0.02, F ? 0.1 : -0.12), off); T.pel.y += 0.1 * off; T.che.y += 0.1 * off; T[hf].copy(B); }
     o.bd.position.set(-s * 0.34 * off, 0.6 * off, -0.8 * off); o.bd.rotation.set(0.5 * off, 0, s * 1.35 * off);
@@ -140,6 +140,13 @@ export function poseRider(o, R, st, dt) {
     const k = c * 0.18, b = st.boom, C = vec(-s * Math.sin(b), 0, -Math.cos(b)), lat = vec(s * Math.cos(b), 0, -Math.sin(b)), sp = vec(0, 0.72, 0).addScaledVector(lat, 0.69).normalize(), F = s > 0, W = o.wing, pel = vec(s * (0.06 + 0.24 * h), d + 0.86 - k, -0.1), che = vec(s * (0.1 + 0.3 * h), d + 1.33 - k * 1.1, 0.02), cen = vec(che.x - s * 0.44, d + 1.62 - k, 0.2);
     const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
     Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(W.quaternion);
+  }
+  const w1 = st.grab || 0, w2 = st.one || 0, w3 = st.shove || 0; // Tricks ohne Kite
+  if (sport !== 'kite' && prone < 0.5) {
+    const hb = sport === 'surf' ? 'hR' : sport === 'sup' ? (st.pside > 0 ? 'hL' : 'hR') : s > 0 ? 'hL' : 'hR', r = sport === 'surf' ? 1 : sport === 'sup' ? Math.sign(st.pside) || 1 : -s;
+    if (w1 > 0.01) { T.pel.lerp(vec(-r * 0.16, d + 0.5, -0.1), w1); T.che.lerp(vec(r * 0.06, d + 0.86, -0.02), w1); T[hb].lerp(vec(r * (sport === 'sup' ? 0.38 : 0.25), d + 0.02, -0.08), w1); }
+    if (w2 > 0.01) T[hb].lerp(T.che.clone().add(vec(s * 0.5, 0.42, -0.42)), w2); if (w1 > 0.3 || w2 > 0.2) grip[hb[1]] = null;
+    if (w3 > 0.01) { for (const k of ['fL', 'fR']) T[k].y += 0.3 * w3; T.pel.y += 0.12 * w3; T.che.y += 0.1 * w3; } o.bd.position.y = -0.14 * w3; o.bd.rotation.y = st.spinB || 0;
   }
   R.body.harness.visible = sport === 'kite' || sport === 'wind'; R.pose(T, dt, fast, sport === 'kite' ? 24 : 10, grip, { prone: sport === 'surf' && prone > 0.5 });
 }
