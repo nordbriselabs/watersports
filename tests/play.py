@@ -28,12 +28,60 @@ RIDE = """([sport, spot, wind, sec]) => {
   return { vmax: Math.round(vmax), bad, log, img: document.getElementById('c').toDataURL('image/jpeg', 0.9) };
 }"""
 
-# Hält die Sprungtaste eine Zeit lang und misst den Sprung.
-JUMP = """([wind, hold]) => {
-  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
-  run(700); T.keys.Space = 1; run(Math.round(hold * 60)); T.keys.Space = 0; run(1);
-  let h = 0, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
-  return { h: +h.toFixed(1), t: +t.toFixed(1), msg: T.msg() };
+# Kite im einfachen Modus: drückt nach verschieden langer Anfahrt auf Sprung und misst die Höhe.
+JUMP = """([wind, run0]) => {
+  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); };
+  run(Math.round(run0 * 60)); const v = Math.round(T.P.u * 3.6), pull = Math.round(T.P.K.T);
+  T.keys.Space = 1; run(5); T.keys.Space = 0; for (let i = 0; i < 150 && !T.P.air; i++) run(1);
+  const at = T.P.K.phi * T.P.K.ks; let h = T.P.maxh, t = 0; while (T.P.air && t < 20) { run(1); h = Math.max(h, T.P.maxh); t += 1 / 60; }
+  return { at, v, pull, h: +h.toFixed(1), t: +t.toFixed(1) };
+}"""
+
+# Power: antippen gegen zwei Sekunden halten. Keine Landung darf im einfachen Modus zum Sturz führen.
+POWER = """wind => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, jump = (wait, hold) => {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); run(wait); T.keys.Space = 1; run(hold); T.keys.Space = 0;
+    for (let i = 0; i < 200 && !T.P.air; i++) run(1); let vy = 0; for (let i = 0; i < 1200 && T.P.air; i++) { vy = -T.P.vy; run(1); } return { h: T.P.maxh, vy, fall: T.dead > 0 };
+  };
+  const mean = a => +(a.reduce((x, y) => x + y.h, 0) / a.length).toFixed(1), w = [600, 670, 740, 810, 880, 950], tap = w.map(x => jump(x, 5)), full = w.map(x => jump(x, 120)), all = [...tap, ...full];
+  return { tap: mean(tap), full: mean(full), max: +Math.max(...all.map(x => x.h)).toFixed(1), vy: +Math.max(...all.map(x => x.vy)).toFixed(1), falls: all.filter(x => x.fall).length };
+}"""
+
+# Tricks: Taste kurz drücken, bei der Landung muss der Trick gezählt sein.
+TRICKS = """() => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, out = {};
+  for (const [key, name, len] of [['ArrowLeft', 'Backroll', 6], ['ArrowRight', 'Frontroll', 6], ['ArrowUp', 'Grab', 30], ['ArrowDown', 'Board-off', 6], ['Space', 'Kiteloop', 6]]) {
+    Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind: 25, bar: 'einfach' }); T.play(); run(800); T.keys.Space = 1; run(120); T.keys.Space = 0;
+    for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(25); T.keys[key] = 1; run(len); T.keys[key] = 0; for (let i = 0; i < 1200 && T.P.air; i++) run(1); run(1); out[name] = T.msg().includes(name) && !(T.dead > 0);
+  }
+  return out;
+}"""
+
+# Zufällige Steuerung an Board und Bar. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
+FUZZ = """wind => {
+  Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'profi' }); T.play();
+  let seed = 7, lee = 9, bad = 0, air = 0, tmax = 0; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, I = T.inp;
+  for (let i = 0; i < 300; i++) {
+    I.tx = R() < 0.25 ? 0 : R() < 0.4 ? Math.sign(R() - 0.5) : R() * 2 - 1; I.ty = R() * 2 - 1; I.ax = R() < 0.5 ? 0 : R() * 2 - 1; I.ay = R() * 2 - 1;
+    for (let j = 20 + R() * 70; j > 0; j--) {
+      T.advance(1 / 60); const K = T.P.K, w = Math.hypot(T.W.x, T.W.z);
+      if (!Number.isFinite(T.P.x + T.P.y + T.P.z + K.T + K.k.x)) bad++; if (T.P.air) air++;
+      if (K.down <= 0) lee = Math.min(lee, (K.k.x * T.W.x + K.k.z * T.W.z) / w); tmax = Math.max(tmax, K.T);
+    }
+  }
+  I.tx = I.ty = I.ax = I.ay = 0; return { lee: +lee.toFixed(2), bad, air: Math.round(air / 60), tmax: Math.round(tmax) };
+}"""
+
+
+# Einfacher Modus: Anluven darf die Seite nicht wechseln, eine Halse muss den Kite zügig mitnehmen.
+TURNS = """wind => {
+  const start = () => { Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); for (let i = 0; i < 700; i++) T.advance(1 / 60); };
+  const hold = (dir, sec) => { T.inp.ax = dir; let slack = 0; for (let i = 0; i < sec * 60; i++) { T.advance(1 / 60); if (T.P.K.T < 25) slack++; } T.inp.ax = 0; return slack / 60; };
+  const lee = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.sign(Math.sin(a)); };
+  start(); const s = T.P.K.ks, l = lee(); hold(-l, 3); const up = T.P.K.ks === s && T.P.K.phi * s > 0.4;
+  start(); const n = -T.P.K.ks; T.inp.ax = lee(); let t = 0; const slack0 = [0];
+  while (t < 10 && !(T.P.K.phi * n > 0.5 && lee() === n * -1)) { T.advance(1 / 60); t += 1 / 60; if (T.P.K.T < 25) slack0[0] += 1 / 60; if (t > 1.2) T.inp.ax = 0; }
+  T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
 
 
@@ -68,10 +116,27 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
+        r = page.evaluate(TRICKS)
+        print("Tricks:", ", ".join(f"{k} {'ja' if v else 'nein'}" for k, v in r.items()))
+        errors += [f"Trick {k} nicht gewertet" for k, v in r.items() if not v]
         for wind in (12, 18, 25, 33):
-            for hold in (0.3, 0.8, 1.1):
-                r = page.evaluate(JUMP, [wind, hold])
-                print(f"Kite {wind} kn, {hold} s gehalten: {r['h']} m, {r['t']} s  {r['msg']}")
+            for sec in (10, 13, 16):
+                r = page.evaluate(JUMP, [wind, sec])
+                print(f"Kite {wind} kn: {r['v']} km/h, {r['pull']} N, Sprung nach {sec} s: {r['h']} m hoch, {r['t']} s Luft, Kite beim Absprung {r['at']:.2f} rad vor 12 Uhr")
+                if r["at"] > 0.35:
+                    errors.append(f"Kite {wind} kn: Absprung, bevor der Kite oben ist")
+            r = page.evaluate(POWER, wind)
+            print(f"Kite {wind} kn: angetippt {r['tap']} m, volle Power {r['full']} m, höchstens {r['max']} m, härteste Landung {r['vy']} m/s, Stürze {r['falls']}")
+            if r["falls"] or r["full"] < r["tap"] * 1.3:
+                errors.append(f"Kite {wind} kn: Sturz bei der Landung oder Power ohne Wirkung")
+            r = page.evaluate(TURNS, wind)
+            print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")
+            if not r["up"] or r["jibe"] > 7:
+                errors.append(f"Kite {wind} kn: folgt dem Kurs nicht")
+            r = page.evaluate(FUZZ, wind)
+            print(f"Kite {wind} kn, zufällig gesteuert: weiteste Lage nach Luv {r['lee']}, höchster Zug {r['tmax']} N, {r['air']} s in der Luft")
+            if r["bad"] or r["lee"] < -0.15:
+                errors.append(f"Kite {wind} kn: verlässt das Windfenster oder ungültige Werte")
         b.close()
     print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung")
     return bool(errors)

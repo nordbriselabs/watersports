@@ -19,10 +19,15 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 | Lenken | Stick links/rechts | Pfeile oder A/D |
 | Mehr oder weniger Zug | Stick hoch/runter | Pfeile oder W/S |
 | Springen, Paddeln | Knopf rechts | Leertaste |
-| Kiteloop | in der Luft noch einmal drücken | Leertaste |
 | Kamera, Menü | Symbole oben rechts | C, Esc |
 
-Kite-Sprung: Taste halten, der Kite steigt. Loslassen, wenn er bei 12 Uhr im gelben Bereich steht.
+### Kiten
+
+- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt.
+
+Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll, hoch Grab, runter Board-off, Knopf Kiteloop. Halten hängt weitere Rollen an, verschiedene Tricks in einem Sprung erhöhen den Punktefaktor. Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
+
+- **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
 ## Aufbau
 
@@ -40,6 +45,10 @@ Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änd
 Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
 
 Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
+
+### Kitephysik
+
+`kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
 ## Testen
 
