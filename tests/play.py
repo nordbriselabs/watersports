@@ -1,7 +1,7 @@
 """Spielt alle Sportarten im Headless-Chromium durch und misst Tempo und Kite-Sprünge.
 
 Einrichten:  npm install && pip install playwright && playwright install chromium
-Starten:     python3 tests/play.py [Ordner für Screenshots] [--teil fahrten|12|18|25|33]
+Starten:     python3 tests/play.py [Ordner für Screenshots] [--teil fahrten|sturz|wasser|12|18|25|33]
 Ohne --teil läuft alles. Einen vorhandenen Browser nennt die Umgebungsvariable CHROMIUM.
 """
 import argparse
@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -105,6 +105,13 @@ TURNS = """wind => {
   T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
 
+# Sturz: Der Körper muss sich vom Board lösen, im Wasser treiben und danach wieder auf dem Board stehen.
+FALL = """sport => {
+  Object.assign(T.cfg, { sport, spot: sport === 'surf' ? 'meer' : 'see', wind: 18, bar: 'einfach' }); T.play(); for (let i = 0; i < 500; i++) T.advance(1 / 60); T.draw(1 / 60);
+  T.crash('Test'); let bad = false, head = 9; for (let i = 0; i < 160; i++) { T.advance(1 / 60); if (i % 8 === 0) T.draw(1 / 60); const d = T.doll; if (d) { const h = d.p.head.x; head = h.y - T.waves.height(h.x, h.z); } T.scene.updateMatrixWorld(); bad ||= T.rider.body.sk.bones.some(b => !b.matrixWorld.elements.every(Number.isFinite)); }
+  for (let i = 0; i < 60; i++) T.advance(1 / 60); T.draw(1 / 60); const P = T.P; return { bad, head: +head.toFixed(2), back: sport === 'surf' || !T.doll && !(T.dead > 0), ok: Number.isFinite(P.x + P.y + P.z) };
+}"""
+
 # Rechnet die Windsee im Shader nach und vergleicht mit JavaScript. Weichen beide ab, schwebt der Fahrer oder versinkt.
 SHADER = """async wind => {
   const THREE = await import('three'), { WAVE_GLSL } = await import('./js/waves.js'); Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, light: 'tag', bar: 'einfach' }); T.play(); for (let i = 0; i < 300; i++) T.advance(1 / 60);
@@ -133,7 +140,7 @@ def serve(route):
         f = ROOT / (url.removeprefix("http://game.test/") or "index.html")
     else:
         return route.abort()
-    route.fulfill(body=f.read_bytes(), content_type="text/javascript" if f.suffix == ".js" else "text/html")
+    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
 
 
 def main():
@@ -156,7 +163,13 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
-        if ARGS.teil in (None, "fahrten"):
+        if ARGS.teil in (None, "sturz"):
+            for sport in ("surf", "wind", "kite", "wing", "sup"):
+                r = page.evaluate(FALL, sport)
+                print(f"Sturz {sport}: Kopf am Ende {r['head']} m über Wasser, danach {'wieder auf dem Board' if r['back'] else 'nicht zurück'}")
+                if r["bad"] or not r["ok"] or not r["back"] or not -0.2 < r["head"] < 0.7:
+                    errors.append(f"Sturz {sport}: ungültige Haltung, kein Auftauchen oder kein Neustart")
+        if ARGS.teil in (None, "wasser"):
             for wind in (18, 33):
                 r = page.evaluate(SHADER, wind)
                 print(f"Wellen {wind} kn: Shader und JavaScript weichen höchstens {r} mm ab")

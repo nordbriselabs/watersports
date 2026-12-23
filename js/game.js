@@ -4,6 +4,8 @@ import { Waves, SEA } from './waves.js';
 import { Sky, Water, SPOTS, buildLand, landU } from './world.js';
 import { Rider, buildCraft, poseRider } from './rider.js';
 import { BoardBody } from './board.js';
+import { loadBody } from './body.js';
+import { Ragdoll } from './ragdoll.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -22,6 +24,7 @@ if (!OPT.bar[cfg.bar]) cfg.bar = 'einfach';
 const save = () => { try { localStorage.setItem('luv-cfg', JSON.stringify(cfg)); localStorage.setItem('luv-best', JSON.stringify(best)); } catch { } };
 
 // ---------- Szene ----------
+await loadBody();
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
@@ -40,7 +43,7 @@ const buoy = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ col
 
 // ---------- Zustand ----------
 const lands = {}; // einmal gebaute Reviere behalten
-let needRef = true, rig = 1, mode = 'menu', craft, land, landKey, P, st, W = V(), wdir = V(1), wms = 9, spotKey, camYaw = 0, camPos = V(), camLook = V(), camN = 0, lookOff = 0, shake = 0, score = 0, hold = 0, dead = 0, msgT = 0, tipT = 0, bt = 0, nB = 0, busy = false, time = 0, missT = 0;
+let needRef = true, rig = 1, mode = 'menu', craft, land, landKey, P, st, W = V(), wdir = V(1), wms = 9, spotKey, camYaw = 0, camPos = V(), camLook = V(), camN = 0, lookOff = 0, shake = 0, score = 0, hold = 0, dead = 0, msgT = 0, tipT = 0, bt = 0, nB = 0, doll = null, bd = null, busy = false, time = 0, missT = 0;
 const inp = { x: 0, y: 0, a: false, ax: 0, ay: 0, bx: 0, by: 0, tx: 0, ty: 0 }, S = () => SPORTS[cfg.sport], windy = () => !!S().K, river = () => spotKey === 'fluss', oceanSurf = () => cfg.sport === 'surf' && spotKey === 'meer';
 
 function setup() {
@@ -67,7 +70,7 @@ function respawn(first) {
   P = { x, y: waves.height(x, z), z, vx: Math.sin(yaw) * 2, vy: 0, vz: river() ? 0 : Math.cos(yaw) * 2, yaw, yr: 0, bank: 0, pit: 0, rol: 0, air: 0, h: 0, spin: 0, flip: 0, sr: 0, fr: 0, foil: 0, py: 0, svy: 0, on: 0, take: 0, u: 2, maxh: 0, sx: 0, sz: 0, load: 0, ride: 0, inpk: 0, assist: 0, kv: 0, kt: 0.6, loops: 0, prs: 0, pr: 0, rr: 0, edge: 0.6, sink: 0, lean: 0, lift: 0, pull: 0, lt: 0, lq: false, after: 0, pulled: true, chg: 0, pw: 1, tk: null, jibe: 0, jt: 0, send: 0 };
   st = { sport: cfg.sport, side: 1, hike: 0.3, crouch: 0, turn: 0, t: 0, prone: cfg.sport === 'surf' && !river() ? 1 : 0, boom: 0.5, stroke: 0, pside: 1, pad: false, lineDir: V(-0.5, 0.7, 0.4).normalize(), kd: V(wdir.x * 0.25, 1, wdir.z * 0.25).normalize(), le: V(-wdir.x, 0.3, -wdir.z).normalize(), steer: 0, sheet: 0.5, slack: 0 };
   if (craft.kite) { P.B = new BoardBody(); P.B.reset(P.y); const c = Math.sin(yaw) * -wdir.z + Math.cos(yaw) * wdir.x; P.K = newKite(Math.sign(c) || 1); kiteStart(P.K, P.K.ks * 0.1); P.K.hold = P.K.ks * 0.88; if (first) { P.vx *= 2; P.vz *= 2; } st.kd.copy(P.K.k); }
-  rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
+  doll = null; craftG.add(rider.g); if (craft.bar) craft.bar.visible = true; rider.first = true; dead = 0; hold = 0; missT = 0; camYaw = yaw; if (river()) P.on = 1; if (first) { camPos.set(0, 0, 0); placeBuoy(); } camPos.set(P.x - Math.sin(yaw) * 7, P.y + 3, P.z - Math.cos(yaw) * 7); camLook.set(P.x, P.y + 1, P.z);
 }
 const gameBuoy = () => cfg.sport !== 'surf';
 function placeBuoy() {
@@ -79,7 +82,27 @@ function say(t, s = '', d = 1.7) { if (mode !== 'play') return; const m = $('msg
 function tip(t, d = 5) { if (mode !== 'play') return; $('tip').textContent = t; $('tip').style.opacity = 1; tipT = d; }
 const add = (n, t, s) => { score += n; say(t, `${s ? s + ', ' : ''}+${n} Punkte`); };
 const rec = (k, v) => { const b = best[cfg.sport] ||= {}; if (v > (b[k] || 0)) { b[k] = v; return true; } };
-function crash(t = 'Sturz') { if (dead || mode !== 'play') return; dead = 1.5; shake = 0.5; splash(P.x, P.y, P.z, 60, 5); snd.splash(1); say(t); P.air = 0; missT = 0; rec('punkte', score); save(); }
+function crash(t = 'Sturz') { if (dead > 0 || mode !== 'play') return; dead = 2.8; shake = 0.4; fall(); splash(P.x, P.y, P.z, 60, 5); snd.splash(1); say(t); P.air = 0; missT = 0; rec('punkte', score); save(); }
+// Sturz: Der Körper löst sich vom Board und fällt frei ins Wasser, das Board treibt für sich weiter
+function fall() {
+  place(); poseRider(craft, rider, st, 1 / 60); pivot.updateMatrixWorld(); const j = {}, m = craftG.matrixWorld; for (const n in rider.body.j) j[n] = rider.body.j[n].clone().applyMatrix4(m);
+  const v = V(P.vx, clamp(P.vy * (P.air ? 1 : 0), -9, 9), P.vz), sp = v.length(), dir = V(P.vx, 0, P.vz); if (P.K) dir.addScaledVector(P.K.k, P.K.T / 260); else if (windy()) dir.addScaledVector(wdir, 3); dir.y = 0; dir.normalize(); if (sp < 3) v.addScaledVector(dir, 1.5); if (!P.air) v.y = 1.2 + sp * 0.12;
+  doll = new Ragdoll(j, v, dir, clamp(sp / 9, 0.35, 1.3)); scene.add(rider.g); bd = { x: P.x, y: P.y, z: P.z, vx: P.vx * 0.55, vy: P.air ? P.vy : 1, vz: P.vz * 0.55, pit: P.pit + P.flip, rol: P.rol, yaw: P.yaw + P.spin, wr: rr(1.5), lay: 0 };
+}
+const wAt = (x, z) => { waves.surface(x, z, so2); return river() ? { h: so2.h, vx: 0, vz: -5 } : { h: so2.h, vx: so2.vx, vz: so2.vz }; }, dC = V();
+function falling(dt) {
+  if (!doll) return; doll.step(dt, wAt, (x, z) => SPOTS[spotKey].h(x, z), (p, v, n) => { if (/hip|sho|head/.test(n)) { splash(p.x, wAt(p.x, p.z).h, p.z, Math.min(24, v * 3), 1 + v * 0.35); snd.splash(clamp(v / 14, 0.1, 0.8)); } });
+  if (P.K && P.K.T > 60 && dead > 1.8) for (const n of ['hipL', 'hipR']) doll.p[n].v.addScaledVector(P.K.k, Math.min(P.K.T, 900) / MASS * dt); // der Kite zieht noch kurz am Trapez
+  doll.center(dC); P.vx = (dC.x - P.x) / dt; P.vz = (dC.z - P.z) / dt; if (Math.hypot(P.vx, P.vz) > 25) P.vx = P.vz = 0; P.x = dC.x; P.z = dC.z; P.y = Math.max(dC.y - 0.2, wAt(dC.x, dC.z).h - 0.3); P.u = Math.hypot(P.vx, P.vz);
+  const b = bd, w = wAt(b.x, b.z), wet = b.y < w.h + 0.05, k = Math.exp(-(wet ? 1.8 : 0.1) * dt); b.vx = w.vx * (wet ? 1 : 0) + (b.vx - (wet ? w.vx : 0)) * k; b.vz = (wet ? w.vz : 0) + (b.vz - (wet ? w.vz : 0)) * k; b.vy += (wet ? (w.h + 0.04 - b.y) * 90 - b.vy * 9 : -G) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.yaw += b.wr * dt; b.wr *= Math.exp(-0.8 * dt);
+  const e = 0.6, sx = (waves.height(b.x + e, b.z) - waves.height(b.x - e, b.z)) / (2 * e), sz = (waves.height(b.x, b.z + e) - waves.height(b.x, b.z - e)) / (2 * e), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); b.pit = damp(b.pit, -Math.atan(sx * fx + sz * fz), 4, dt); b.rol = damp(b.rol, Math.atan(sx * fz - sz * fx) + (S().foil ? 1.35 : 0), 4, dt); b.lay = damp(b.lay, 1, 3, dt);
+}
+// Segel, Wing, Paddel und Bar beim Sturz ablegen
+function drop(dt) {
+  const s = st.side > 0 ? 1 : -1; if (craft.sail) craft.sail.g.quaternion.slerp(Q.setFromEuler(E.set(0, s * 0.7, -s * 1.5 * -1, 'ZXY')), 1 - Math.exp(-dt * 3.5)); if (craft.paddle) { craft.paddle.position.lerp(kb.set(0.9, 0.05, 0.6), 1 - Math.exp(-dt * 3)); craft.paddle.quaternion.slerp(Q.setFromEuler(E.set(Math.PI / 2, 0, 0.3)), 1 - Math.exp(-dt * 3)); }
+  if (craft.wing) { const a = wdir.x * 1.3 + bd.x, b = wdir.z * 1.3 + bd.z, W0 = craft.wing; craft.g.updateMatrixWorld(); W0.position.lerp(craft.g.worldToLocal(kb.set(a, waves.height(a, b) + 0.22, b)), 1 - Math.exp(-dt * 4)); Q.setFromEuler(E.set(0, bd.yaw + s, 1.5, 'YXZ')).premultiply(iq); W0.quaternion.slerp(Q, 1 - Math.exp(-dt * 4)); }
+  if (craft.bar) { const h = rider.body.hookAt; kb.copy(h).addScaledVector(st.kd, 0.5); craft.g.updateMatrixWorld(); craft.bar.position.copy(craft.g.worldToLocal(kb)); st.barAxis = kx.set(1, 0, 0).applyQuaternion(iq); craft.bar.quaternion.setFromUnitVectors(UP, st.barAxis); }
+}
 function splash(x, y, z, n, v) { for (let i = 0; i < n; i++) puff(x + rr(0.6), y + 0.1, z + rr(0.6), rr(v * 0.6), v * (0.3 + Math.random() * 0.8), rr(v * 0.6), 0.1 + Math.random() * 0.28, 0.6 + Math.random() * 0.7); for (let i = 0; i < 12; i++) water.spawn(x, z, rr(1.6), rr(1.6), 0.5, 0.9, 2.5); }
 
 // ---------- Kite ----------
@@ -149,10 +172,10 @@ function step(dt) {
   if (mode === 'menu') { // Demo-Fahrt
     a = sport === 'sup' || (sport === 'surf' && !P.on); iy = 0.6; const want = river() ? Math.sin(time * 0.9) * 0.6 : oceanSurf() ? (P.on ? 0.98 + 0.12 * Math.sin(time) : 0.15) : windy() ? Math.atan2(wdir.x, wdir.z) + (spotKey === 'meer' ? 1 : -1) * (Math.PI / 2 + 0.12 * Math.sin(time * 0.2)) : P.yaw + 0.05; ix = clamp(-wrap(want - P.yaw) * 2.2, -1, 1); if (dead <= 0 && (SPOTS[spotKey].h(P.x, P.z) > -1.8 && !river() || P.z < -700 || Math.hypot(P.x, P.z) > 700)) respawn(true); }
   const depth = -SPOTS[spotKey].h(P.x, P.z), flow = river() ? 5 : 0;
-  const hy = (x, z) => waves.height(x, z), y0 = hy(P.x, P.z), sw = waves.swell(P.x, P.z, so), e = 0.7, gx = (hy(P.x + e, P.z) - hy(P.x - e, P.z)) / (2 * e), gz = (hy(P.x, P.z + e) - hy(P.x, P.z - e)) / (2 * e); P.sx = damp(P.sx, gx, 14, dt); P.sz = damp(P.sz, gz, 14, dt); let cwx = 0, cwz = -flow; if (sport === 'kite' && !P.air) [cwx, cwz] = probe(); // Strömung unter dem Board
+  const hy = (x, z) => waves.height(x, z), y0 = hy(P.x, P.z), sw = waves.swell(P.x, P.z, so), e = 0.7, gx = (hy(P.x + e, P.z) - hy(P.x - e, P.z)) / (2 * e), gz = (hy(P.x, P.z + e) - hy(P.x, P.z - e)) / (2 * e); P.sx = damp(P.sx, gx, 14, dt); P.sz = damp(P.sz, gz, 14, dt); let cwx = 0, cwz = -flow, yb = y0; if (sport === 'surf' || sport === 'sup') { const X = Math.sin(P.yaw), Z = Math.cos(P.yaw), L = sport === 'surf' ? 0.75 : 1.3, a = hy(P.x + X * L, P.z + Z * L), b = hy(P.x - X * L, P.z - Z * L); yb = Math.max(y0, (a + b) / 2 - 0.02); P.ps = damp(P.ps || 0, (a - b) / (2 * L), 14, dt); } /* langes Board liegt auf Nase und Heck auf */ if (sport === 'kite' && !P.air) [cwx, cwz] = probe(); // Strömung unter dem Board
   const svy = clamp((y0 - P.py) / dt, -12, 12); P.svy = P.py ? damp(P.svy, svy, 20, dt) : 0; P.py = y0; st.t += dt; st.pad = false;
   if (dead > 0 && craft.kite) { P.send = P.chg = 0; if (P.K.hold !== null) P.K.hold = 0.1; P.K.loop = 0; P.load = 0; kiteSim(dt, 0, -1); }
-  if (dead > 0) { dead -= dt; const k = Math.exp(-2.5 * dt); P.vx *= k; P.vz = (P.vz + flow) * k - flow; P.x += P.vx * dt; P.z += P.vz * dt; P.y = y0; P.rol = damp(P.rol, 1.75, 5, dt); if (dead <= 0) { if (oceanSurf() || river()) { dead = 0.01; reset(); } else { const y = P.yaw, x = P.x, z = P.z; respawn(false); P.x = x; P.z = Math.min(z, spotKey === 'meer' ? -45 : z); P.yaw = y; camYaw = y; P.vx = P.vz = 0; } } return; }
+  if (dead > 0) { dead -= dt; falling(dt); if (dead < 0.3) $('fade').style.opacity = 1; if (dead <= 0) { if (oceanSurf() || river()) { dead = 0.01; reset(); } else { const y = bd ? P.yaw : 0, x = P.x, z = P.z; respawn(false); P.x = x; P.z = Math.min(z, spotKey === 'meer' ? -45 : z); P.yaw = y; camYaw = y; P.vx = P.vz = 0; $('fade').style.opacity = 0; } } return; }
   P.pr = a && !P.prs; P.prs = a; if (craft.kite) kiteSim(dt, ix, iy);
   if (P.air) return craft.kite ? kiteAir(dt, y0, ix, iy) : airStep(dt, y0, ix, iy);
   // Kurs
@@ -192,14 +215,14 @@ function step(dt) {
   if (!river() && (Math.abs(P.x) > 850 || P.z < -820)) { P.x *= 0.2; P.z = -170; reset('Zurück ins Revier'); }
   P.x += P.vx * dt; P.z += P.vz * dt; if (sport === 'surf' && P.on) P.z += P.assist * dt * 0.95; P.u = Math.hypot(P.vx, P.vz + flow); if (mode === 'play') { rec('kmh', Math.round(P.u * 3.6)); }
   // Vertikale
-  const ride = P.foil * 0.62 + (P.u > 4 ? 0.05 : 0.0), ty = y0 + ride + 0.03; if (P.foil > 0.5) P.y = damp(P.y, ty, 5, dt); else P.y = Math.max(ty, damp(P.y, ty, 24, dt)); P.gvy = damp(P.gvy || 0, P.svy, 12, dt); if (P.B) float(dt, Math.abs(u), y0);
+  const ride = P.foil * 0.62 + (P.u > 4 ? 0.05 : 0.0), ty = yb + ride + 0.03; if (P.foil > 0.5) P.y = damp(P.y, ty, 5, dt); else P.y = Math.max(ty, damp(P.y, ty, 24, dt)); P.gvy = damp(P.gvy || 0, P.svy, 12, dt); if (P.B) float(dt, Math.abs(u), y0);
   // Absprung
   if (sport === 'kite') kiteJump(dt, a); const can = sport !== 'kite' && windy() || (sport === 'surf' && P.on); if (can && a) P.load = Math.min(1, P.load + dt * 2.2); else if (sport !== 'kite' && P.load > 0.08) { const l = P.load, sp = clamp(P.u / 9, 0.25, 1.25), g = windy() ? clamp(wms / 9.3, 0.7, 1.25) : 1; jump((sport === 'surf' ? 2.6 : s.jump) * (0.45 + 0.55 * l) * (0.4 + 0.6 * sp) * g + Math.max(0, P.gvy) * 0.8); P.load = 0; } else if (sport !== 'kite') P.load = 0;
   if (!P.air && windy() && sport !== 'kite' && P.foil < 0.5 && P.u > 7.5 && P.gvy > 2.6 && P.svy < P.gvy - 1.6) jump(P.gvy * 0.9 + 0.6);
   // Haltung
-  st.sideT = side; st.side = damp(st.side, side, 5, dt); if (sport === 'kite') { P.hv = (P.hv || 0) + ((hike - st.hike) * 42 - (P.hv || 0) * 9) * dt; st.hike = clamp(st.hike + P.hv * dt, 0, 1); } else st.hike = damp(st.hike, hike, 4, dt); st.boom = damp(st.boom, boom, 4, dt); st.turn = damp(st.turn, -P.yr / 2, 8, dt); st.crouch = damp(st.crouch, clamp(P.load + (windy() ? 0.1 : 0.25) + Math.abs(P.svy) * 0.04, 0, 1), 8, dt); if (P.B) st.crouch = clamp(P.B.leg * 5 + P.load * 0.45 + P.sink * 0.5, 0, 1.8); st.prone = sport === 'surf' && !P.on ? 1 : 0;
+  st.sideT = side; st.side = damp(st.side, side, 5, dt); if (sport === 'kite') { P.hv = (P.hv || 0) + ((hike - st.hike) * 42 - (P.hv || 0) * 9) * dt; st.hike = clamp(st.hike + P.hv * dt, 0, 1); } else st.hike = damp(st.hike, hike, 4, dt); st.boom = damp(st.boom, boom, 4, dt); st.turn = damp(st.turn, -P.yr / 2, 8, dt); st.crouch = damp(st.crouch, clamp(P.load + (windy() ? 0.1 : 0.25) + Math.abs(P.svy) * 0.04, 0, 1), 8, dt); if (!P.B) { const j = clamp((P.gvy - (P.gv0 ?? P.gvy)) / dt, -25, 60); P.gv0 = P.gvy; P.qv = (P.qv || 0) + (j * 5 - (P.q || 0) * 150 - (P.qv || 0) * 15) * dt; P.q = clamp((P.q || 0) + P.qv * dt, -0.35, 1.1); st.crouch = clamp(st.crouch + P.q * (1 - Math.exp(-8 * dt)) * 2, 0, 1.5); } if (P.B) st.crouch = clamp(P.B.leg * 5 + P.load * 0.45 + P.sink * 0.5, 0, 1.8); st.prone = sport === 'surf' && !P.on ? 1 : 0;
   const bank = P.yr * (sport === 'surf' ? 0.33 : sport === 'sup' ? 0.1 : P.foil > 0.5 ? 0.38 : 0.25) * Math.min(1, P.u / 5); P.bank = damp(P.bank, bank, 8, dt); const edge = sport === 'kite' ? st.side * st.hike * 0.42 : P.foil > 0.5 ? st.side * st.hike * 0.16 : 0;
-  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = P.B ? -P.B.pitch : damp(P.pit, -Math.atan(P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt); P.spin = P.flip = 0;
+  const sl = P.foil > 0.5 ? 0.25 : 1; P.pit = P.B ? -P.B.pitch : damp(P.pit, -Math.atan(P.ps ?? P.sx * fx + P.sz * fz) * sl - (windy() && P.foil < 0.5 ? 0.05 * Math.min(1, P.u / 6) : 0), 12, dt); P.rol = damp(P.rol, Math.atan((P.sx * fz - P.sz * fx)) * sl * (sport === 'surf' && P.on ? 0.55 : 0.8) - P.bank - edge, 12, dt); P.spin = P.flip = 0;
   if (!P.B || P.B.wet > 0.15) wakeFx(dt, fx, fz);
 }
 // Wasser unter Heck, Mitte und Nase des Kiteboards abtasten. Liefert die mittlere Strömung.
@@ -222,7 +245,7 @@ function airStep(dt, y0, ix, iy) {
   if (Math.abs(ix) < 0.35) P.spin = damp(P.spin, near(P.spin), soon ? 7 : 1.6, dt); if (Math.abs(iy) < 0.5) P.flip = damp(P.flip, near(P.flip), soon ? 7 : 1.6, dt);
   P.pit = damp(P.pit, 0.12, 3, dt); P.rol = damp(P.rol, 0, 4, dt); st.crouch = damp(st.crouch, 0.85, 6, dt); st.hike = damp(st.hike, 0.12, 4, dt); st.air = 1; P.foil = S().foil ? 1 : 0;
   if (h <= (P.foil ? 0.2 : 0.03) && P.vy < 1) {
-    st.air = 0; const es = Math.abs(P.spin - near(P.spin)), ef = Math.abs(P.flip - near(P.flip)), T = P.air, H = P.maxh, n = Math.round(Math.abs(P.spin) / 6.2832), f = Math.round(Math.abs(P.flip) / 6.2832), im = -P.vy; P.air = 0; P.y = y0; P.spin = P.flip = 0; splash(P.x, y0, P.z, 14 + im * 4, 1.5 + im * 0.35); snd.splash(clamp(im / 9, 0.2, 1)); shake = clamp(im / 40, 0, 0.3); P.gvy = 0; P.svy = 0;
+    st.air = 0; const es = Math.abs(P.spin - near(P.spin)), ef = Math.abs(P.flip - near(P.flip)), T = P.air, H = P.maxh, n = Math.round(Math.abs(P.spin) / 6.2832), f = Math.round(Math.abs(P.flip) / 6.2832), im = -P.vy; P.air = 0; P.y = y0; P.spin = P.flip = 0; splash(P.x, y0, P.z, 14 + im * 4, 1.5 + im * 0.35); snd.splash(clamp(im / 9, 0.2, 1)); shake = clamp(im / 40, 0, 0.3); P.gvy = 0; P.gv0 = 0; P.qv = im * 1.6; P.svy = 0;
     if (es > 1.05 || ef > 0.95) return crash('Verkantet gelandet'); P.vx *= 0.9; P.vz = river() ? P.vz : P.vz * 0.9; if (mode !== 'play') return;
     const hm = Math.round(H * 10) / 10; if (n || f || H > 1.1) { const nm = [f > 1 ? `${f}× ` : '', f ? (P.fr < 0 ? 'Backloop' : 'Loop') : '', f && n ? ' mit ' : '', n ? `${n * 360}er` : '', !f && !n ? (H > 7 ? 'Riesensprung' : 'Sprung') : ''].join(''), r = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + n * 200 + f * 300), nm, `${hm.toFixed(1).replace('.', ',')} m${r && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save(); }
   }
@@ -300,11 +323,15 @@ function spindrift(dt) {
 }
 const sd = {};
 const cF = V(), rollAx = V(0, 0.74, 0.67).normalize(), E = new THREE.Euler(), Q = new THREE.Quaternion(), iq = new THREE.Quaternion(), kb = V(), kx = V(), kz = V(), M = new THREE.Matrix4();
-function draw(dt) {
+function place() {
+  if (doll) { pivot.position.set(bd.x, bd.y + 0.75, bd.z); pivot.quaternion.setFromEuler(E.set(bd.pit, bd.yaw, bd.rol, 'YXZ')); craftG.position.y = -0.75; pivot.updateMatrixWorld(); return; }
   pivot.position.set(P.x, P.y + 0.75, P.z); E.set(P.pit + P.flip, P.yaw + P.spin, P.rol, 'YXZ'); pivot.quaternion.setFromEuler(E); if (P.tk?.dir) { const a = P.tk.ang, e = a - Math.sin(a) * 0.35; pivot.quaternion.multiply(kQ.setFromAxisAngle(rollAx, (P.tk.dir === 'b' ? -1 : 1) * st.sideT * e)); } craftG.position.y = -0.75; pivot.updateMatrixWorld();
+}
+function draw(dt) {
+  place();
   iq.copy(pivot.quaternion).invert(); const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
   if (craft.kite) st.lineDir.copy(st.kd).applyQuaternion(iq);
-  if (dead > 0) st.crouch = 0.8; poseRider(craft, rider, st, dt); pivot.updateMatrixWorld();
+  if (doll) { rider.fall(doll, dt); drop(dt); } else poseRider(craft, rider, st, dt); pivot.updateMatrixWorld();
   if (craft.kite) { const b = craft.bar.getWorldPosition(kb), k = craft.kite; k.g.position.copy(b).addScaledVector(st.kd, LINE); kz.copy(st.le).addScaledVector(st.kd, -st.le.dot(st.kd)).normalize(); kx.crossVectors(st.kd, kz).normalize(); M.makeBasis(kx, st.kd, kz); k.g.quaternion.setFromRotationMatrix(M); const pw = clamp(P.kt, 0, 1.4); k.g.rotateX(0.16 - 0.2 * st.sheet); const sz = 0.8 * Math.sqrt(P.K.A / 12); k.g.scale.set((1.05 - 0.07 * pw) * sz, (0.94 + 0.09 * pw) * sz, sz); k.u.t.value = time; k.u.f.value = clamp(0.9 - P.kt * 0.7, 0.12, 0.9) + Math.min(0.5, Math.abs(st.steer) * 0.35); k.g.updateMatrixWorld();
     const ax = st.barAxis.clone().transformDirection(craft.bar.parent.matrixWorld), sg = ax.dot(kx) > 0 ? 1 : -1, p = lg.attributes.position; let i = 0; const cable = (A, B, sag) => { for (let j = 0; j < LS; j++) for (const e of [j / LS, (j + 1) / LS]) { const q = 4 * e * (1 - e) * sag; p.setXYZ(i++, lerp(A.x, B.x, e) + wdir.x * q * 0.7, lerp(A.y, B.y, e) - q, lerp(A.z, B.z, e) + wdir.z * q * 0.7); } };
     for (const q of [-1, 1]) { const w = V(k.tip[0] * q, k.tip[1], k.tip[2]).applyMatrix4(k.g.matrixWorld), c = V(k.mid[0] * q, k.mid[1], k.mid[2]).applyMatrix4(k.g.matrixWorld), e = b.clone().addScaledVector(ax, 0.25 * q * sg); cable(e, w, 0.12 + st.slack * 2.6 + Math.max(0, -st.steer * q) * 0.35); cable(b, c, 0.05 + st.slack * 1.2); } p.needsUpdate = true; }
@@ -323,7 +350,7 @@ function draw(dt) {
   sky.follow(pivot.position, cam.position); water.follow(P.x, P.z); water.u.uPl.value.set(P.x, P.y, P.z); water.u.uT.value = time; water.tick(dt, river() ? 5 : 0); if (buoy.visible) { const b = buoy.position; b.y = waves.height(b.x, b.z); buoy.rotation.set(0.12 * Math.sin(time * 1.3), 0, 0.1 * Math.sin(time * 1.7)); }
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   for (let i = 0; i < NP; i++) { if (sp.l[i] <= 0) { sp.a[i * 2 + 1] = 0; continue; } sp.l[i] -= dt; const j = i * 3; sp.v[j + 1] -= 8 * dt; sp.v[j] += (W.x * 0.5 - sp.v[j]) * dt * 0.8; sp.v[j + 2] += (W.z * 0.5 - sp.v[j + 2]) * dt * 0.8; for (let q = 0; q < 3; q++) sp.p[j + q] += sp.v[j + q] * dt; sp.a[i * 2] *= 1 + dt * 1.1; sp.a[i * 2 + 1] = clamp(sp.l[i] / sp.m[i], 0, 1) * 0.5; } sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true; spray.material.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
-  landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, spray, lines, buoy, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false;
+  landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false;
   R.render(scene, cam);
 }
 const kc = $('kw').getContext('2d');
@@ -375,4 +402,4 @@ function advance(dt) {
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; advance(dt); draw(dt); if (mode === 'play') hud(dt); snd.tick();
   if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
 setTimeout(() => { setup(); marks(); $('menu').hidden = false; const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
-  if (location.hash === '#test') window.T = { scene, water, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);
+  if (location.hash === '#test') window.T = { scene, water, rider, crash, get doll() { return doll; }, advance, draw, hud, play, menu, setup, marks, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);

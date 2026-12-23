@@ -39,8 +39,12 @@ Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll,
 | `js/board.js` | Kiteboard als schwimmender Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Himmel, Wasser, Landschaften |
-| `js/rider.js` | Fahrer (inverse Kinematik) und Material |
-| `tests/physics.mjs` | Prüft Wellen und Board ohne Browser |
+| `js/rider.js` | Haltung des Fahrers je Sportart, Material |
+| `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
+| `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
+| `assets/` | Fertige Fahrerfigur (Netz und Texturen) |
+| `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
+| `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
 Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
@@ -52,6 +56,12 @@ Wie viel der Fläche je Windstärke bricht, steht in `BREAK` in `js/waves.js`.
 Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
 
 Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
+
+### Fahrer
+
+`poseRider` in `js/rider.js` gibt nur Ziele vor: Becken, Brust, Hände, Füße, Blick und je Hand eine Griffachse. `Body` macht daraus eine Haltung, in der Knochenlängen und Griffe stimmen. Die Beine federn Schläge ab. Bei einem Sturz übernimmt `Ragdoll`, und das Board treibt für sich weiter.
+
+Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Haare und Texturen entstehen in `tools/build_rider.py`.
 
 ### Kiteboard
 
@@ -70,7 +80,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, sturz, wasser, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

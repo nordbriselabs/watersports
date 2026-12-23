@@ -1,47 +1,28 @@
-// Fahrer (Gelenkfigur mit inverser Kinematik) und Material: Boards, Segel, Kite, Wing, Paddel
+// Haltung des Fahrers je Sportart und Material: Boards, Segel, Kite, Wing, Paddel
 import * as THREE from 'three';
 import { canvas } from './world.js';
+import { Body } from './body.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t;
 const std = (c, r = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
-const q0 = new THREE.Quaternion(), t1 = V(), t2 = V(), t3 = V(), m4 = new THREE.Matrix4();
-function rod(m, a, b) { t1.subVectors(b, a); const l = t1.length() || 1e-4; m.position.copy(a); m.quaternion.setFromUnitVectors(UP, t1.divideScalar(l)); m.scale.set(1, l, 1); }
-const lathe = (pts, n = 14) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
+const m4 = new THREE.Matrix4();
 const shadow = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); return o; };
 
 export class Rider {
   constructor() {
-    this.g = new THREE.Group(); const suit = std(0x15191f, 0.55), acc = std(0x0f6f86, 0.5), skin = std(0xc58c68, 0.6), hair = std(0x4a3222, 0.85), boot = std(0x0c0e11, 0.7);
-    const limb = (r0, rm, r1, m) => new THREE.Mesh(lathe([[0, -r0 * 0.8], [r0 * 0.75, -r0 * 0.5], [r0, 0], [rm, 0.32], [lerp(rm, r1, 0.6), 0.7], [r1, 1], [r1 * 0.7, 1.03], [0, 1.05]]), m);
-    this.l = {};
-    for (const s of 'LR') { this.l['th' + s] = limb(0.088, 0.09, 0.062, suit); this.l['sh' + s] = limb(0.062, 0.064, 0.04, suit); this.l['ua' + s] = limb(0.058, 0.055, 0.042, acc); this.l['fa' + s] = limb(0.043, 0.045, 0.029, suit); }
-    this.torso = new THREE.Mesh(lathe([[0, -0.13], [0.1, -0.12], [0.158, -0.04], [0.16, 0.05], [0.132, 0.2], [0.15, 0.34], [0.182, 0.46], [0.175, 0.54], [0.1, 0.6], [0.055, 0.63], [0, 0.64]], 22), suit);
-    this.vest = new THREE.Mesh(lathe([[0.135, 0.17], [0.143, 0.2], [0.162, 0.34], [0.192, 0.46], [0.186, 0.53], [0.12, 0.592]], 22), acc);
-    this.harn = new THREE.Mesh(lathe([[0.168, -0.01], [0.173, 0.05], [0.153, 0.16], [0.146, 0.18]], 22), std(0x23282f, 0.8));
-    this.body = new THREE.Group(); this.body.add(this.torso, this.vest, this.harn); this.body.children.forEach(m => { m.scale.z = 0.7; });
-    this.head = new THREE.Group(); const sk = new THREE.Mesh(new THREE.SphereGeometry(0.105, 22, 18), skin); sk.scale.set(0.88, 1.16, 1); sk.position.y = 0.1; const nose = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.045, 8), skin); nose.position.set(0, 0.085, 0.108); nose.rotation.x = 0.5;
-    const hr = new THREE.Mesh(new THREE.SphereGeometry(0.114, 22, 16, 0, 6.3, 0, 1.75), hair); hr.scale.set(0.93, 1.13, 1.02); hr.position.set(0, 0.112, -0.012); hr.rotation.x = -0.42; const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 14), skin); neck.position.y = -0.04;
-    const gl = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.017, 8, 20, 2.5), std(0x111418, 0.15, { metalness: 0.5 })); gl.rotation.set(Math.PI / 2, 0, 0.32); gl.position.set(0, 0.12, 0.008); this.head.add(sk, nose, hr, neck, gl);
-    this.hL = new THREE.Mesh(new THREE.SphereGeometry(0.043, 12, 10), skin); this.hR = this.hL.clone(); this.fL = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), boot); this.fL.scale.set(0.85, 0.62, 2.35); this.fR = this.fL.clone();
-    this.g.add(this.body, this.head, this.hL, this.hR, this.fL, this.fR, ...Object.values(this.l)); shadow(this.g);
-    this.p = {}; for (const k of ['pel', 'che', 'fL', 'fR', 'hL', 'hR', 'ax', 'look', 'kn', 'el']) this.p[k] = V(0, 1, 0);
+    this.body = new Body(); this.g = this.body.g; this.p = {}; for (const k of ['pel', 'che', 'fL', 'fR', 'hL', 'hR', 'ax', 'look', 'kn', 'el']) this.p[k] = V(0, 1, 0);
     this.first = true;
   }
-  // T: Zielpose. ax = Schulterachse (rechts nach links), look = Blickrichtung, kn = Knierichtung, el = Ellbogenrichtung
-  pose(T, dt, fast = 14, slow = 10) {
+  // T: Zielpose. ax = Schulterachse (rechts nach links), look = Blickrichtung, kn = Knierichtung, el = Ellbogenrichtung. grip: Griffachse je Hand
+  pose(T, dt, fast = 14, slow = 10, grip = {}, o = {}) {
     const k = this.first ? 1 : 1 - Math.exp(-dt * slow), kh = this.first ? 1 : 1 - Math.exp(-dt * fast); this.first = false; const p = this.p;
-    for (const n in T) p[n].lerp(T[n], n[0] === 'h' ? kh : k);
-    const up = t1.subVectors(p.che, p.pel).normalize().clone(), ax = p.ax.clone().addScaledVector(up, -p.ax.dot(up)).normalize(), f = V().crossVectors(ax, up);
-    m4.makeBasis(ax, up, f); this.body.quaternion.setFromRotationMatrix(m4); this.body.position.copy(p.pel); const L = p.che.distanceTo(p.pel) / 0.5; this.body.scale.set(1, L, 1);
-    this.head.position.copy(p.che).addScaledVector(up, 0.17).addScaledVector(f, 0.015); t1.copy(p.look).normalize(); const hx = V().crossVectors(t2.copy(up).lerp(UP, 0.5), t1).normalize(), hy = V().crossVectors(t1, hx); m4.makeBasis(hx, hy, t1); this.head.quaternion.setFromRotationMatrix(m4);
-    for (const s of 'LR') {
-      const q = s === 'L' ? 1 : -1, hip = p.pel.clone().addScaledVector(ax, 0.095 * q).addScaledVector(up, -0.03), sho = p.che.clone().addScaledVector(ax, 0.19 * q).addScaledVector(up, -0.01);
-      const ank = p['f' + s].clone(); ank.y += 0.05; this.ik(hip, ank, 0.45, 0.45, p.kn, this.l['th' + s], this.l['sh' + s]); const F = this['f' + s]; F.position.copy(ank).addScaledVector(p.kn, 0.045); F.position.y -= 0.02; F.rotation.y = Math.atan2(p.kn.x, p.kn.z);
-      const el = p.el.clone().addScaledVector(ax, 0.35 * q); const h = p['h' + s].clone(); this.ik(sho, h, 0.3, 0.29, el, this.l['ua' + s], this.l['fa' + s]); this['h' + s].position.copy(h);
-    }
+    for (const n in T) p[n].lerp(T[n], n[0] === 'h' ? kh : k); this.body.solve(p, grip, o, dt);
   }
-  ik(a, b, l1, l2, pole, A, B) {
-    const d = t2.subVectors(b, a); let D = d.length(); const mx = (l1 + l2) * 0.995; if (D > mx) { b.copy(a).addScaledVector(d, mx / D); D = mx; } d.normalize();
-    const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = t3.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), j = a.clone().addScaledVector(d, x).addScaledVector(n, h); rod(A, a, j); rod(B, j, b);
+  // Haltung aus den Massepunkten des Sturzes, in Weltkoordinaten
+  fall(doll, dt) {
+    const p = this.p, d = n => doll.p[n].x, mid = (a, b) => V().addVectors(d(a), d(b)).multiplyScalar(0.5), o = { free: true, fist: 0.35 }; p.pel.copy(mid('hipL', 'hipR')); p.che.copy(mid('shoL', 'shoR')); p.ax.subVectors(d('shoL'), d('shoR'));
+    const up = V().subVectors(p.che, p.pel), f = V().crossVectors(p.ax, up).normalize(); p.look.copy(f).addScaledVector(up.normalize(), 0.15); p.kn.copy(f); p.el.copy(f).negate();
+    for (const s of 'LR') { p['f' + s].copy(d('f' + s)); p['h' + s].copy(d('h' + s)); o['kn' + s] = V().subVectors(d('kn' + s), mid('hip' + s, 'f' + s)).addScaledVector(f, 0.06); o['el' + s] = V().subVectors(d('el' + s), mid('sho' + s, 'h' + s)).addScaledVector(f, -0.06); }
+    this.body.solve(p, {}, o, dt); this.first = true;
   }
 }
 
@@ -128,7 +109,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
 export function poseRider(o, R, st, dt) {
-  const { sport, side: s, hike: h, crouch: c, turn, t, prone, air } = st, d = o.deck, T = {}; let fast = 14;
+  const { sport, side: s, hike: h, crouch: c, turn, t, prone, air } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
   if (sport === 'surf') {
     if (prone > 0.5) {
       const a = t * 4.2, p = i => vec(i * 0.3, 0.1 + 0.26 * Math.max(0, Math.sin(a + (i > 0 ? 0 : Math.PI))) - 0.1, 0.35 + 0.42 * Math.cos(a + (i > 0 ? 0 : Math.PI)));
@@ -140,25 +121,25 @@ export function poseRider(o, R, st, dt) {
   } else if (sport === 'sup') {
     const q = st.stroke, ps = st.pside, k = 0.09 + c * 0.2, z = 0.72 * Math.cos(q), lift = Math.max(0, -Math.sin(q)), blade = vec(ps * (0.5 + lift * 0.18), -0.32 + lift * 0.42, z * 0.85 + 0.18), top = vec(ps * (0.16 - lift * 0.05), d + 1.42 + lift * 0.1, 0.34 + z * 0.1);
     if (!st.pad) { blade.set(ps * 0.58, -0.02, -0.25); top.set(ps * 0.12, d + 1.36, 0.36); }
-    st._b = (st._b || blade.clone()).lerp(blade, 1 - Math.exp(-dt * 12)); st._p = (st._p || top.clone()).lerp(top, 1 - Math.exp(-dt * 12)); const dir = V().subVectors(st._b, st._p).normalize(); o.paddle.position.copy(st._p); o.paddle.quaternion.setFromUnitVectors(V(0, -1, 0), dir); const low = st._p.clone().addScaledVector(dir, 0.78), f = st.pad ? 0.08 + 0.1 * Math.cos(q) : 0; fast = 40;
+    st._b = (st._b || blade.clone()).lerp(blade, 1 - Math.exp(-dt * 12)); st._p = (st._p || top.clone()).lerp(top, 1 - Math.exp(-dt * 12)); const dir = V().subVectors(st._b, st._p).normalize(); grip[ps > 0 ? 'L' : 'R'] = dir.clone().negate(); o.paddle.position.copy(st._p); o.paddle.quaternion.setFromUnitVectors(V(0, -1, 0), dir); const low = st._p.clone().addScaledVector(dir, 0.78), f = st.pad ? 0.08 + 0.1 * Math.cos(q) : 0; fast = 40; grip[ps > 0 ? 'R' : 'L'] = V(1, 0, 0).applyQuaternion(o.paddle.quaternion);
     Object.assign(T, { pel: vec(-ps * 0.02, d + 0.9 - k, -0.12), che: vec(ps * 0.05, d + 1.36 - k * 1.3 - f * 0.35, 0.06 + f), fL: vec(0.17, d, 0.02), fR: vec(-0.17, d, 0.02), hL: ps > 0 ? low : st._p.clone(), hR: ps > 0 ? st._p.clone() : low, ax: vec(1, 0, -ps * 0.35 * Math.cos(q) * (st.pad ? 1 : 0)), look: vec(turn * -0.3, -0.12, 1), kn: vec(0, 0, 1), el: vec(0, -0.8, -0.3) });
   } else if (sport === 'wind') {
     const S = o.sail.g, b = st.boom; S.rotation.set(0, 0, 0); S.quaternion.setFromEuler(new THREE.Euler(-0.1 - 0.05 * h, s * b, -s * (0.1 + 0.17 * h), 'ZXY')); if (Math.abs(st._c - s) > 0.02 || st._c === undefined) { st._c = s; o.sail.set(s); } S.updateMatrix();
     const g = z => vec(s * 0.2, o.sail.by, z).applyMatrix4(S.matrix), h1 = g(-0.42), h2 = g(-0.95), k = c * 0.16, m = h1.clone().add(h2).multiplyScalar(0.5);
     const che = vec(m.x + s * (0.44 + 0.06 * h), d + 1.36 - 0.12 * h - k, m.z - 0.02), pel = vec(s * (0.28 + 0.36 * h), d + 0.92 - 0.12 * h - k, m.z - 0.02); che.x = lerp(che.x, pel.x + s * 0.12, 0.35); const F = s > 0;
-    Object.assign(T, { pel, che, fL: vec(s * 0.16, d, F ? -0.78 : -0.36), fR: vec(s * 0.16, d, F ? -0.36 : -0.78), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.12 * s, 0, F ? -1 : 1), look: vec(-s * 0.55, 0, 0.9), kn: vec(-s, 0, 0.25), el: vec(s * 0.2, -0.9, 0) }); fast = 30;
+    Object.assign(T, { pel, che, fL: vec(s * 0.16, d, F ? -0.78 : -0.36), fR: vec(s * 0.16, d, F ? -0.36 : -0.78), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.12 * s, 0, F ? -1 : 1), look: vec(-s * 0.55, 0, 0.9), kn: vec(-s, 0, 0.25), el: vec(s * 0.2, -0.9, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(S.quaternion);
   } else if (sport === 'kite') {
     const k = c * 0.2, a = air ? 0.3 : 0, pel = vec(s * (0.12 + 0.5 * h), d + 0.86 - 0.24 * h - k - a * 0.6, -0.03), che = vec(s * (0.2 + 0.78 * h), d + 1.33 - 0.33 * h - k * 1.1 - a * 0.4, 0.0), L = st.lineDir, bc = che.clone().addScaledVector(L, 0.53 - 0.14 * st.sheet).add(vec(0, -0.12, 0)); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar, F = s > 0, bx = V().crossVectors(L, vec(s, 0.2, 0)).normalize(); if (bx.z < 0) bx.negate(); bx.applyAxisAngle(L, st.steer * 0.5 * s); o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(UP, bx); st.barAxis = bx;
     const h1 = B.clone().addScaledVector(bx, 0.17), h2 = B.clone().addScaledVector(bx, -0.17);
     Object.assign(T, { pel, che, fL: vec(0, d, F ? -0.27 : 0.27), fR: vec(0, d, F ? 0.27 : -0.27), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0, 0, F ? -1 : 1), look: vec(-s * 0.5, 0.05, 0.9), kn: vec(-s, 0.0, 0), el: vec(0, -1, 0) }); fast = 30;
-    const gr = st.grab || 0, off = st.off || 0, hb = F ? 'hL' : 'hR', hf = F ? 'hR' : 'hL'; // hintere Hand greift, vordere bleibt an der Bar
+    const gr = st.grab || 0, off = st.off || 0, hb = F ? 'hL' : 'hR', hf = F ? 'hR' : 'hL'; grip.L = grip.R = bx; if (gr > 0.3 || off > 0.3) grip[hb[1]] = null; // hintere Hand greift, vordere bleibt an der Bar
     if (gr > 0.01) { T.pel.lerp(vec(s * 0.24, d + 0.5, -0.08), gr); T.che.lerp(vec(s * 0.1, d + 0.88, -0.14), gr); T[hb].lerp(vec(-s * 0.2, d + 0.02, -0.18), gr); T.look.lerp(vec(-s * 0.6, -0.4, 0.5), gr); }
     if (off > 0.01) { const H = vec(-s * 0.12, d + 0.78, -0.72); T[hb].lerp(H, off); T.fL.lerp(vec(-s * 0.05, d + 0.02, F ? -0.12 : 0.1), off); T.fR.lerp(vec(-s * 0.05, d + 0.02, F ? 0.1 : -0.12), off); T.pel.y += 0.1 * off; T.che.y += 0.1 * off; T[hf].copy(B); }
     o.bd.position.set(-s * 0.34 * off, 0.6 * off, -0.8 * off); o.bd.rotation.set(0.5 * off, 0, s * 1.35 * off);
   } else {
     const k = c * 0.18, b = st.boom, C = vec(-s * Math.sin(b), 0, -Math.cos(b)), lat = vec(s * Math.cos(b), 0, -Math.sin(b)), sp = vec(0, 0.72, 0).addScaledVector(lat, 0.69).normalize(), F = s > 0, W = o.wing, pel = vec(s * (0.06 + 0.24 * h), d + 0.86 - k, -0.1), che = vec(s * (0.1 + 0.3 * h), d + 1.33 - k * 1.1, 0.02), cen = vec(che.x - s * 0.44, d + 1.62 - k, 0.2);
     const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
-    Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30;
+    Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(W.quaternion);
   }
-  R.pose(T, dt, fast, sport === 'kite' ? 24 : 10);
+  R.body.harness.visible = sport === 'kite' || sport === 'wind'; R.pose(T, dt, fast, sport === 'kite' ? 24 : 10, grip, { prone: sport === 'surf' && prone > 0.5 });
 }
