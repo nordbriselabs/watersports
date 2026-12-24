@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "stall", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "stall", "intro", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -552,12 +552,47 @@ STRAND2 = """() => { const draw = T.R.render; T.R.render = () => {}; const an = 
   o.ohne = [{ start: 'wasser' }, { sport: 'wing' }, { spot: 'gold' }].map(c => { set(c); T.play(); return !T.P.ss && !T.helfer.R.g.visible; }); T.cfg.start = 'wasser'; T.R.render = draw; return o; }"""
 
 
+# Intro: läuft vor dem Spiel und liegt darüber. Geprüft wird, was danach bedienbar ist, und dass kein Tipp durchrutscht.
+def intro(b, errors):
+    import time
+    LAGE = """() => { const i = document.getElementById('intro'), m = document.getElementById('menu'), t = document.querySelector('#wb [aria-pressed=true]'); return { intro: !!i, lade: !!document.getElementById('load'), menue: !m.hidden && !m.inert && getComputedStyle(m).visibility === 'visible', schritt: document.getElementById('wt').textContent, wahl: t && t.dataset.v, kopf: getComputedStyle(document.querySelector('#wtop b')).opacity, fokus: document.activeElement.id, gesehen: (() => { try { return localStorage.getItem('luv-intro'); } catch { return 'gesperrt'; } })() }; }"""
+
+    def seite(hash="", w=390, h=664, vorher=None, ohne=None, **k):
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=0.5, has_touch=True, is_mobile=True, **k); page = ctx.new_page(); page.set_default_timeout(60_000)
+        page.on("pageerror", lambda e: None if ohne else errors.append(f"Intro: {e}")); page.on("console", lambda m: errors.append(f"Intro, Konsole: {m.text}") if m.type == "error" and "ERR_FAILED" not in m.text and not ohne else None)
+        page.route("**/*", lambda r: r.fulfill(status=404, body="") if ohne and ohne in r.request.url else serve(r))
+        if vorher: page.add_init_script(vorher)
+        page.goto("http://game.test/" + hash, wait_until="commit"); page.wait_for_function("window.Intro" if hash != "#test" else "window.T"); return page
+
+    def fertig(name, page, t0, **soll):
+        page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(500); r = page.evaluate(LAGE); gut = {"intro": False, "menue": True, "schritt": "Was fährst du?", "wahl": "kite", "kopf": "1", "fokus": "wt", "gesehen": "1", **soll}
+        print(f"Intro, {name}: nach {time.time() - t0:.1f} s im Menü"); falsch = {k: r[k] for k, v in gut.items() if r[k] != v}
+        if falsch: errors.append(f"Intro, {name}: {falsch}")
+
+    def knopf(page): # Mitte des Knopfs „Weiter“, auch wenn das Intro noch darüber liegt
+        return page.evaluate("() => { const r = document.getElementById('go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+
+    def pruef(name, gut, was):
+        if not gut: errors.append(f"Intro, {name}: {was}")
+
+    page = seite("#test"); pruef("Testmodus", page.evaluate("!document.getElementById('intro') && !window.Intro && !document.getElementById('menu').inert"), "läuft trotz #test"); page.context.close()
+    t0 = time.time(); page = seite(); page.wait_for_timeout(400); r = page.evaluate("() => { const e = document.getElementById('intro'), m = document.getElementById('menu'); return { ...Intro.stand, deckt: document.elementFromPoint(200, 600)?.id, inert: m.inert, logos: e.querySelectorAll('svg').length, laut: e.getAttribute('aria-label') }; }")
+    pruef("erster Start", r["deckt"] == "intro" and r["inert"] and not r["kurz"] and r["logos"] > 30 and "Kitefun e.V." in r["laut"], r); fertig("ganz", page, t0)
+    t0 = time.time(); page.reload(wait_until="commit"); page.wait_for_function("window.Intro"); pruef("zweiter Start", page.evaluate("Intro.stand.kurz"), "nicht die kurze Fassung")
+    page.wait_for_function("window.Intro?.stand.frei"); page.touchscreen.tap(*knopf(page)); fertig("kurz und mit Tipp auf „Weiter“ übersprungen", page, t0); page.touchscreen.tap(*knopf(page)); page.wait_for_timeout(300); pruef("danach", page.evaluate(LAGE)["schritt"] != "Was fährst du?", "der Knopf im Menü geht nicht"); page.context.close()
+    t0 = time.time(); page = seite("#intro"); page.wait_for_timeout(150); page.keyboard.press("Enter"); r = page.evaluate("Intro.stand"); pruef("früh übersprungen", r["phase"] == "ruhe" and not r["frei"], r); page.wait_for_function("window.Intro?.stand.frei || !window.Intro"); x, y = knopf(page); page.mouse.move(x, y); page.mouse.down(); page.wait_for_timeout(900); da = page.evaluate("!!document.getElementById('intro')"); page.mouse.up(); fertig("mit Enter vor dem Laden übersprungen, dann Taste lange gehalten", page, t0); pruef("lang gehalten", da, "räumt ab, während der Finger noch liegt"); page.context.close()
+    t0 = time.time(); page = seite("", 667, 331, "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })", reduced_motion="reduce"); page.wait_for_timeout(300); r = page.evaluate("() => document.getAnimations().filter(a => a.effect.target.closest?.('#intro') && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none' && k.transform !== 'translateY(0px)')).length"); pruef("ruhig", r == 0, f"{r} Bewegungen trotz weniger Bewegung"); fertig("quer, ruhig und ohne Speicher", page, t0, gesehen="gesperrt"); page.context.close()
+    page = seite("", ohne="three.module"); page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(1700); r = page.evaluate("() => { const l = document.getElementById('lt'); return [l.textContent, getComputedStyle(l).opacity, document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#load')?.id]; }"); print("Intro, Spiel lädt nicht:", r[0]); pruef("Fehlermeldung", "konnte nicht starten" in r[0] and r[1:] == ["1", "load"], r); page.context.close()
+
+
 def main():
     import base64
 
     errors = []
     with sync_playwright() as p:
         b = browser(p)
+        if ARGS.teil in (None, "intro"): intro(b, errors)
+        if ARGS.teil == "intro": b.close(); print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
         page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", serve)

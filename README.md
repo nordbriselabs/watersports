@@ -12,6 +12,16 @@ npm start        # http://localhost:8080
 
 Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Internetverbindung.
 
+## Intro
+
+Beim Start läuft ein Intro: Aus einem blinkenden Cursor entsteht das Logo von nordbriselabs, seine Welle wird zum Meer, der Kite aus dem Vereinslogo von Kitefun fliegt einen Loop und zieht den Schriftzug hinter sich her. Danach wischt eine Welle durchs Bild, der Titel schlägt ein und schrumpft auf seinen Platz im Menü. Das dauert gut acht Sekunden, ab dem zweiten Start läuft eine kurze Fassung von drei Sekunden (`luv-intro` im localStorage). Tippen, Klicken oder eine Taste überspringt. Wer im System weniger Bewegung eingestellt hat, sieht nur Überblendungen. Ton gibt es keinen, Browser erlauben ihn erst nach einer Berührung.
+
+Das Spiel lädt dahinter. Alles im Intro bewegt sich nur über `transform` und `opacity` und ist vorab geplant, deshalb läuft es auch weiter, während `setup()` rechnet. Das erste gezeichnete Bild übersetzt die Shader und hält auf manchen Geräten auch die Animation an. Es wartet darum, bis die Logos stehen. Dauert das Laden länger, bleibt erst das Logo stehen und bei langsamem Netz der Titel.
+
+`js/game.js` kennt vom Intro nur zwei Stellen: `Intro.laden` startet das Spiel, `Intro.ruht` hält die Schleife an, solange das Bild verdeckt ist. Fehlt `js/intro.js`, startet das Spiel wie ohne Intro. Mit `#test` läuft es nicht, `#intro` an der Adresse zeigt immer die lange Fassung. Den Test startet `--teil intro`.
+
+Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeichnet sie aus der Logodatei des Vereins nach, auf dunklem Grund wird Schwarz zu Hell und das Rot bleibt. E-Mail, Webadresse, Buggy und Landboard fehlen, die Leine läuft dort durch, wo im Original die Adresse steht. Die Schriftzüge sind Umrisse aus [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) und [Saira Condensed](https://github.com/Omnibus-Type/Saira), alle unter der [SIL Open Font License 1.1](https://openfontlicense.org/).
+
 ## Steuerung
 
 | | Handy | Tastatur |
@@ -165,6 +175,8 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
+| `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
+| `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
@@ -187,6 +199,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
+| `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
 | `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
@@ -301,7 +314,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
