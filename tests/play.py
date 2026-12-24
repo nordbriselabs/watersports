@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -292,7 +292,7 @@ FREI = """tricks => { T.hud(1); const tm = document.getElementById('tm'); tm.sty
   for (const [a, p] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q] of R) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } tm.classList.remove('show'); tm.style.transition = wm.style.transition = ''; T.turnMenu(9); return o; }"""
 
 
-# Level beim Kiten: jeden Trick im Spiel landen, dabei prüfen, dass der Körper heil bleibt
+# Level: jeden Kite-Trick im Spiel landen, dabei prüfen, dass der Körper heil bleibt
 ALLETRICKS = """([a, b]) => {
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, bad = []; T.R.render = () => {}; let n = 0;
   for (const t of T.TRICKS.kite.slice(a, b)) {
@@ -303,6 +303,36 @@ ALLETRICKS = """([a, b]) => {
     n++; if (!ok) bad.push(`${t.n}: ${txt}`);
   }
   return { n, bad };
+}"""
+# Dasselbe für die anderen Sportarten. Tricks auf dem Wasser (wa) laufen ohne Sprung, nach einer halben Drehung (um) geht es in die Gegenrichtung weiter
+ANDERE = """([sport, a, b]) => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, bad = [], cl = v => Math.max(-1, Math.min(1, v)); T.R.render = () => {}; let n = 0; const surf = sport === 'surf';
+  const lenk = () => { if (surf) { T.inp.btn = !T.P.on; T.inp.ax = cl(-((T.P.on ? 1.05 : 0.1) - T.P.yaw) * 2.5); } };
+  for (const t of T.TRICKS[sport].slice(a, b)) {
+    let ok = false, txt = ''; for (let k = 0; k < 2 && !ok; k++) {
+      Object.assign(T.cfg, { sport, spot: surf ? 'brouwersdam' : 'reschensee', wind: sport === 'sup' ? 12 : 25, light: 'tag', dir: null, bar: 'einfach' }); T.play(); for (let i = 0; i < 900; i++) { lenk(); run(1); if (surf ? T.P.on && T.P.ride > 1.5 : i > (sport === 'sup' ? 90 : 420)) break; } T.inp.btn = false; T.inp.ax = 0;
+      const y0 = T.P.yaw, q = { L: 1 }; if (t.wa) { T.choose(t.id); q.an = !!T.P.wt; } else { T.P.load = 0; T.launch({ surf: 4.6, sup: 4.4, wing: 8.4, wind: 9 }[sport]); run(4); q.an = true; T.choose(t.id); }
+      for (let i = 0; i < 700 && (t.wa ? T.P.wt : T.P.air); i++) { if (t.wa) { lenk(); T.inp.btn = false; } run(1); if (i % 5 === 0) { T.draw(1 / 60); T.scene.traverse(o => { if (o.isBone && !o.matrixWorld.elements.every(isFinite)) q.L = 0; }); } }
+      txt = T.msg(); const w = Math.abs(Math.atan2(Math.sin(T.P.yaw - y0), Math.cos(T.P.yaw - y0))); ok = q.L === 1 && q.an && txt.startsWith(t.n) && !(T.dead > 0) && (!t.um || w > 2.2) && (!!t.um || t.wa || w < 1.4) && !T.P.wt;
+      if (t.um) { run(150); ok = ok && T.P.u > 3 && !(T.dead > 0) && Math.sin(T.P.yaw) * T.P.vx + Math.cos(T.P.yaw) * T.P.vz > 2; } }
+    n++; if (!ok) bad.push(`${sport} ${t.n}: ${txt}`);
+  }
+  return { n, bad };
+}"""
+# Level je Sportart: Sperre, Aufstieg, Plätze, getrennte Erfahrung, Punkte auf der Welle und der Trickknopf beim SUP
+ANDERELEVEL = """sport => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, o = {}, tip = () => document.getElementById('tip').textContent, L = T.TRICKS[sport], surf = sport === 'surf', xp = () => T.best[sport].xp; T.R.render = () => {};
+  Object.assign(T.cfg, { sport, spot: surf ? 'brouwersdam' : 'reschensee', wind: sport === 'sup' ? 12 : 25, light: 'tag', dir: null, bar: 'einfach' }); T.best.kite = { xp: 77 }; T.best[sport] = { punkte: 900 }; T.alle = false; T.play();
+  const los = () => { T.play(); for (let i = 0; i < 900; i++) { if (surf) { T.inp.btn = !T.P.on; T.inp.ax = Math.max(-1, Math.min(1, -((T.P.on ? 1.05 : 0.1) - T.P.yaw) * 2.5)); } run(1); if (surf ? T.P.on && T.P.ride > 1.5 : i > (sport === 'sup' ? 60 : 420)) break; } T.inp.btn = false; T.inp.ax = 0; }, hoch = () => { T.P.load = 0; T.launch(surf || sport === 'sup' ? 4.6 : 8.4); run(4); }, runter = () => { for (let i = 0; i < 700 && T.P.air; i++) run(1); return T.msg(); };
+  los(); o.alt = T.buch.stand().l; const zu = L.find(t => t.lv === 2 && !t.wa) || L.find(t => t.lv > 2 && !t.wa), auf = L.find(t => t.lv === 1 && !t.wa); hoch(); T.choose(zu.id); o.sperre = tip().includes('Level ' + zu.lv); o.ohne = !runter().startsWith(zu.n); los(); hoch(); const x0 = xp(); T.choose(auf.id); o.mit = runter().startsWith(auf.n) && xp() > x0; o.kite = T.best.kite.xp === 77;
+  T.best[sport].xp = 1499.5; los(); T.lernen(3); for (let i = 0; i < 120; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } }
+  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best[sport].xp = x; const F = L.filter(T.buch.frei), S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t)) && S.some(t => !t.wa)]; }); o.alle = L.length;
+  o.neu = o.stufen.map((s, i) => L.filter(t => t.lv === i + 1).length); T.best[sport].xp = 0; T.best[sport].wahl = [L.at(-1).id]; o.leer = T.slots().length; delete T.best[sport].wahl;
+  T.best[sport] = { xp: 0 }; los(); T.hud(0.1); const x1 = xp(); for (let i = 0; i < 600; i++) { if (surf) T.inp.ax = Math.sin(i / 22); if (sport === 'sup') T.inp.btn = true; run(1); if (i % 6 === 5) T.hud(0.1); } T.inp.btn = false; T.inp.ax = 0; o.fahren = Math.round(xp() - x1);
+  if (surf || sport === 'sup') { los(); const w = L.find(t => t.wa); hoch(); T.choose(w.id); o.wasser = tip().includes('nur auf dem Wasser'); runter(); }
+  if (sport === 'sup') { T.best.sup.xp = 0; T.play(); run(60); T.hud(0.1); const k = document.getElementById('wk'), e = { preventDefault() {} }; o.knopf = [k.hidden, k.textContent]; k.onpointerdown(e); o.menue = T.tm.classList.contains('show'); T.tm.querySelector('[data-id=pv]').onpointerdown(e); o.start = !!T.P.wt; run(20); T.hud(0.1); o.weg = [k.hidden, T.tm.classList.contains('show')]; run(200); T.hud(0.1); k.onpointerdown(e); T.tm.querySelector('[data-id=g]').onpointerdown(e); run(6); o.hop = T.P.air > 0; o.sprung = runter();
+    /* Wer sich beim Trick nach außen legt, kippt vom Brett */ T.best.sup.alles = true; T.play(); run(60); T.choose('ks'); T.inp.ax = 1; let f = 0; for (let i = 0; i < 260; i++) { if (T.P.wt) T.P.tv += 0.2; run(1); if (T.dead > 0) { f = 1; break; } } T.inp.ax = 0; o.kippen = f; run(260); o.danach = !T.P.wt && !(T.dead > 0) && !T.st.wt; }
+  T.alle = true; delete T.best[sport]; delete T.best.kite; return o;
 }"""
 STUFEN = """() => {
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, o = {}, ids = () => T.slots().map(t => t.id).join(), tip = () => document.getElementById('tip').textContent, seh = () => { for (let i = 0; i < 40; i++) T.hud(0.1); };
@@ -335,7 +365,10 @@ def trickbuch(page, errors):
     page.click(f"[data-t={vor.split(',')[0]}]"); page.click("[data-t=sf]"); wahl = plaetze(); soll(sorted(wahl.split(",")), sorted([*vor.split(",")[1:], "sf"]), "getauscht"); soll(page.evaluate("JSON.parse(localStorage.getItem('luv-best')).kite.wahl.join()"), wahl, "gespeichert")
     page.click("#go"); soll(page.evaluate("T.wizard.step"), "ende", "zurück"); page.evaluate("T.play(), T.hud(0.3)"); soll(page.evaluate("[...document.querySelectorAll('#tm button')].map(b => b.firstChild.textContent).join()"), page.evaluate("T.slots().map(t => t.n).join()"), "Knöpfe im Sprung")
     page.evaluate("T.menu(), T.wizard.show('tricks')"); page.click(".typ"); soll(plaetze(), vor, "automatisch"); page.click("[data-t=alle]"); soll(page.locator("#wb .tile:disabled").count(), 0, "alles frei"); soll(page.evaluate("T.buch.stand().l"), 5, "Level bleibt"); page.click("[data-t=alle]")
-    page.evaluate("T.cfg.sport = 'wing', T.setup(), T.menu(), T.wizard.show('tricks')"); soll(page.evaluate("T.wizard.step"), "ende", "nur beim Kiten"); soll(page.locator("[data-go=tricks]").count(), 0, "kein Knopf beim Wingfoilen")
+    for sport in ("wind", "wing", "surf", "sup"): # jede Sportart hat ihr eigenes Buch, ihr Level und ihre Auswahl
+        page.evaluate("s => { T.cfg.sport = s; T.best[s] = { xp: 5000 }; T.setup(); T.menu(); T.wizard.show('ende'); }", sport); soll("Level 3" in page.inner_text(".stand"), True, f"Level {sport}"); page.click("[data-go=tricks]"); soll(page.evaluate("T.wizard.step"), "tricks", f"Seite {sport}")
+        soll(page.locator("#wb .tile[data-t]").count() - 1, page.evaluate("s => T.TRICKS[s].length", sport), f"Tricks {sport}"); soll(page.locator("#wb .tile:disabled").count(), page.evaluate("s => T.TRICKS[s].filter(t => t.lv > 3).length", sport), f"gesperrt {sport}")
+        eins = plaetze().split(",")[0]; page.click(f"[data-t={eins}]"); soll(eins in plaetze().split(","), False, f"abgewählt {sport}"); soll(page.evaluate("T.best.kite.wahl"), None, f"Kite bleibt {sport}"); page.click(".typ"); page.click("[data-t=alle]"); soll(page.locator("#wb .tile:disabled").count(), 0, f"alles frei {sport}"); page.evaluate("s => delete T.best[s]", sport)
     page.evaluate("T.cfg.sport = 'kite', T.alle = true, delete T.best.kite, T.setup()"); print("Trickbuch durchgeklickt")
 
 
@@ -357,8 +390,8 @@ def wizard(page, errors):
     page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "ende")
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("sport", "spot", "wind", "dir", "light", "kite", "tricks", "ende"):
-            r = page.evaluate("s => { Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
+        for s in ("sport", "spot", "wind", "dir", "light", "kite", "tricks", "ende", "wind tricks", "wing tricks", "surf tricks", "sup tricks", "sup ende"):
+            r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
     page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', bar: 'einfach', size: 'passt', dir: null })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
 
@@ -523,6 +556,20 @@ def main():
             gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "loopSperre": "Level 4" in r["loopSperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" not in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
                    "stufen": [s[0] for s in S] == list(range(1, 13)) and all(b[1] > a[1] for a, b in zip(S, S[1:])) and S[-1][1] == 36 and all(s[2] == min(6, s[1]) and s[3] for s in S), "rat": "Bar" in r["rat"], "profi": "Backroll Kiteloop" in r["profi"], "profiOhne": "Kiteloop" not in r["profiOhne"], "rest": r["rest"] == [2, 0, False, None], "leer": r["leer"] == "tg,g", "nach": 2 <= r["nach"][0] <= 4 and 3 <= r["nach"][2] <= 6, "fahren": 20 < r["fahren"] < 120}
             errors += [f"Level, {k}: {r[k]}" for k, v in gut.items() if not v]; trickbuch(page, errors)
+        for teil, sports in (("stufen3", (("wind", 0, 13), ("wing", 0, 13))), ("stufen4", (("wind", 13, 99), ("wing", 13, 99))), ("stufen5", (("surf", 0, 99), ("sup", 0, 99)))):
+            if ARGS.teil not in (None, teil): continue
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for sport, von, bis in sports:
+                n, bad = 0, []
+                for a in range(von, min(bis, page.evaluate("s => T.TRICKS[s].length", sport)), 5): r = page.evaluate(ANDERE, [sport, a, min(a + 5, bis)]); n += r["n"]; bad += r["bad"]
+                print(f"{sport}: Tricks {von + 1} bis {von + n} im Spiel gelandet" if not bad else f"Tricks: {bad}"); errors += [f"Trick {b}" for b in bad]
+        if ARGS.teil in (None, "stufen6"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for sport in ("wind", "wing", "surf", "sup"):
+                r = page.evaluate(ANDERELEVEL, sport); print(f"Level {sport}:", r); S = r["stufen"]
+                gut = {"alt": r["alt"] == 1, "sperre": r["sperre"], "ohne": r["ohne"], "mit": r["mit"], "kite": r["kite"], "auf": "Level 2" in r.get("auf", ""), "stufen": [s[0] for s in S] == list(range(1, 13)) and S[-1][1] == r["alle"] and all(s[2] == min(6, s[1]) and s[3] for s in S), "neu": min(r["neu"]) >= 1, "leer": r["leer"] >= 1, "fahren": r["fahren"] > 8, "wasser": r.get("wasser", True)}
+                if sport == "sup": gut |= {"knopf": r["knopf"] == [False, "Tricks"], "menue": r["menue"], "start": r["start"], "weg": r["weg"] == [True, False], "hop": r["hop"], "sprung": r["sprung"].startswith("Grab"), "kippen": r["kippen"] == 1, "danach": r["danach"]}
+                errors += [f"Level {sport}, {k}: {r[k]}" for k, v in gut.items() if not v]
         if ARGS.teil in (None, "strand"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for r in (page.evaluate(STRAND, [d])[0] for d in (None, *(i * 22.5 for i in range(16)))):
@@ -666,8 +713,8 @@ def main():
                     errors.append(f"Quer {wind} kn {bar}: Fahrer oder Kite nicht im Bild {r}")
             for w, h in ((568, 320), (667, 331), (750, 342), (844, 390), (390, 664), (375, 553)):
                 page.set_viewport_size({"width": w, "height": h}); page.wait_for_function("a => Math.abs(T.cam.aspect - a) < 0.01", arg=w / h)
-                for sport, bar in (("kite", "einfach"), ("kite", "profi"), ("wind", "einfach"), ("sup", "einfach")):
-                    page.evaluate("([sport, bar]) => { Object.assign(T.cfg, { sport, bar, spot: 'lauterbourg' }); T.play(); }", [sport, bar])
+                for sport, bar in (("kite", "einfach"), ("kite", "profi"), ("wind", "einfach"), ("sup", "einfach"), ("wing", "einfach")):
+                    page.evaluate("([sport, bar]) => { Object.assign(T.cfg, { sport, bar, spot: 'lauterbourg' }); if (sport !== 'kite') (T.best[sport] ||= {}).wahl = [...T.TRICKS[sport]].sort((a, b) => b.n.length - a.n.length).slice(0, 6).map(t => t.id); /* die längsten Namen */ T.play(); }", [sport, bar])
                     for tricks in ((False, True) if w > h else (False,)) + (('wenden',) if sport == 'kite' else ()):
                         o = page.evaluate(FREI, tricks)
                         if o: errors.append(f"Anzeige {w}x{h} {sport} {bar}{' mit ' + ('Tricks' if tricks is True else 'Wenden') if tricks else ''}: {', '.join(o)}")

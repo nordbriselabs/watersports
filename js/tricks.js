@@ -1,5 +1,5 @@
 // Tricks in der Luft für alle Sportarten. Es gibt zwei Spuren, die sich überlagern dürfen: eine Drehung und eine Körperhaltung.
-// rot: Drehachse im Boardsystem (rechts, hoch, vorn), y und z wechseln mit der Fahrtseite. swing: hin und zurück statt einer vollen Runde.
+// rot: Drehachse im Boardsystem (rechts, hoch, vorn), y und z wechseln mit der Fahrtseite. y negativ dreht die Nase nach Luv (rückwärts), positiv nach Lee. swing: hin und zurück statt einer vollen Runde.
 // min: so viele Sekunden bis zum Wasser braucht der Trick, pts: Punkte, key: Richtung am Stick
 export const TRICKS = {
   /* Reihenfolge angelehnt an den Trickbaum von https://kitesurfingofficial.com/tricks, die Verteilung auf zwölf Level ist eigen. lv: ab diesem Level frei, gr: Griff [0 hintere, 1 vordere Hand, Zehenkante 1 bis Fersenkante -1, Heck -.66 bis Nase .66],
@@ -18,24 +18,66 @@ export const TRICKS = {
     { id: 'lc', n: 'Contraloop', lv: 11, cat: 'Kiteloops', pts: 1000, min: 1.4, loop: 1, art: 'contra', t: 'Kiteloop andersherum, mit der vorderen Hand gezogen' }, { id: 'll', n: 'Double Loop', lv: 11, cat: 'Kiteloops', pts: 1100, min: 2.2, loop: 2, t: 'Zwei volle Kiteloops in einem Sprung' }, { id: 'lo', n: 'Kiteloop Board-off', lv: 11, cat: 'Kiteloops', pts: 1150, min: 2, pose: 'off', dur: 1.7, loop: 1, t: 'Board aus- und anziehen, während der Kite loopt' }, { id: 'bj', n: 'Blind Judge 3', lv: 11, cat: 'Ausgehakt', pts: 1100, min: 1.25, rot: [0, 0, 1], swing: 1.4, dur: 1.5, pose: 'ral', u: 1, tw: 1, pass: 1, t: 'Raley mit 360 backside und Handlepass' },
     { id: 'do', n: 'Doobie Loop', lv: 12, cat: 'Kiteloops', pts: 1500, min: 1.9, rot: [0, 0.3, 0.95], x: 2, dur: 2.3, loop: 1, t: 'Kiteloop mit zwei Frontrolls kopfüber' }, { id: 'bx', n: 'Double Backroll Loop', lv: 12, cat: 'Kiteloops', pts: 1350, min: 1.9, rot: [0, -0.74, -0.67], x: 2, dur: 2.3, loop: 1, t: 'Kiteloop mit zwei Backrolls' }, { id: 'mb', n: 'Back Mobe', lv: 12, cat: 'Ausgehakt', pts: 1400, min: 1.35, rot: [0, -0.3, -0.95], dur: 1.6, u: 1, tw: -1, pass: 1, t: 'Backroll und 360 frontside mit Handlepass' }, { id: 'ha', n: 'Heart Attack', lv: 12, cat: 'Ausgehakt', pts: 1600, min: 1.5, rot: [0, 0, 1], swing: 1.5, dur: 1.8, pose: 'ral', u: 1, tw: 2, pass: 1, t: 'S-Bend mit 360 und Handlepass' },
   ],
+  /* Grade 1 bis 6 von https://www.dailydose.de/windsurf-fahrtechnik/index.htm: Sprung und einhändiger Sprung 4, Air Jibe und Cheese Roll 5, alles andere 6. Innerhalb der 6 zählt, was die Seiten zu Schwierigkeit und Vorstufen sagen.
+     key: Platz am Stick, um: landet in der Gegenrichtung, rot2: Achse ab der zweiten Runde */
   wind: [
-    { id: 'b', n: 'Backloop', pts: 320, min: 1.0, rot: [-0.62, -0.78, 0], key: 'L' }, { id: 'f', n: 'Frontloop', pts: 340, min: 0.95, rot: [0.9, 0.42, 0], key: 'R' },
-    { id: 't', n: 'Tabletop', pts: 180, min: 0.75, rot: [0, 0, 1], swing: 1.5, key: 'U' }, { id: 's', n: 'Shaka', pts: 240, min: 0.8, rot: [0, 1, 0], key: 'D' },
-    { id: 'h', n: 'Einhändig', pts: 120, min: 0.6, pose: 'one', dur: 0.8 },
+    { id: 'h', n: 'Einhändig', lv: 1, cat: 'Sprünge', pts: 120, min: 0.6, pose: 'one', dur: 0.8, t: 'Hintere Hand von der Gabel, recht einfach zu lernen' }, { id: 'of', n: 'One-Footer', lv: 1, cat: 'Sprünge', pts: 140, min: 0.7, pose: 'foot', dur: 0.9, t: 'Vorderen Fuß aus der Schlaufe strecken' },
+    { id: 'aj', n: 'Air Jibe', lv: 2, cat: 'Freestyle', pts: 220, min: 0.6, rot: [0, 1, 0], x: 0.5, um: 1, t: 'Gesprungene Halse: Board um 180 Grad gedreht' }, { id: 'hf', n: 'Hand und Fuß', lv: 2, cat: 'Sprünge', pts: 210, min: 0.8, pose: 'hf', dur: 0.95, t: 'Eine Hand und ein Fuß gleichzeitig los' },
+    { id: 'cr', n: 'Cheese Roll', lv: 3, cat: 'Loops', pts: 280, min: 0.85, rot: [0.25, 0.3, 0.92], t: 'Seitliche Rolle übers flache Segel, Urform des Frontloops' }, { id: 't', n: 'Tabletop', lv: 3, cat: 'Sprünge', pts: 240, min: 0.75, rot: [0, 0, 1], swing: 1.5, key: 'U', t: 'Unterseite des Boards nach oben drehen' },
+    { id: 'sp', n: 'Spock', lv: 4, cat: 'Freestyle', pts: 320, min: 0.7, rot: [0, 1, 0], t: 'Der erste große Schritt zum Freestyle: 360 nach Lee' }, { id: 'th', n: 'Tabletop 1 Hand', lv: 4, cat: 'Sprünge', pts: 330, min: 0.85, rot: [0, 0, 1], swing: 1.6, pose: 'one', t: 'Tabletop, eine Hand von der Gabel' },
+    { id: 'f', n: 'Frontloop', lv: 5, cat: 'Loops', pts: 400, min: 0.95, rot: [0.9, 0.42, 0], key: 'R', t: 'Vorwärts über den Bug, kostet anfangs Überwindung' }, { id: 'fk', n: 'Flaka', lv: 5, cat: 'Freestyle', pts: 380, min: 0.75, rot: [0, -1, 0], t: '360 nach Luv um den stehenden Mast' },
+    { id: 'b', n: 'Backloop', lv: 6, cat: 'Loops', pts: 440, min: 1.0, rot: [-0.62, -0.78, 0], key: 'L', t: 'Rückwärtsloop, flach in den Wind hinein' }, { id: 's', n: 'Shaka', lv: 6, cat: 'Freestyle', pts: 420, min: 0.8, rot: [0, -0.94, 0.34], key: 'D', t: 'Board querstellen, dann 360 gegen den Wind' },
+    { id: 's5', n: 'Spock 540', lv: 7, cat: 'Freestyle', pts: 500, min: 0.9, rot: [0, 1, 0], x: 1.5, um: 1, t: 'Spock und 180 Grad weiter, Fahrt in Gegenrichtung' }, { id: 'pl', n: 'Pushloop', lv: 7, cat: 'Loops', pts: 560, min: 1.1, rot: [-0.92, 0.3, -0.25], t: 'Rückwärtsloop, am Scheitel über den Mast gedrückt' },
+    { id: 'tf', n: 'Table Forward', lv: 8, cat: 'Loops', pts: 620, min: 1.15, rot: [0.72, 0.3, 0.63], t: 'Tabletop, der in den Frontloop kippt' }, { id: 'fo', n: 'Frontloop 1 Hand', lv: 8, cat: 'Loops', pts: 600, min: 1.05, rot: [0.9, 0.42, 0], pose: 'one', t: 'Frontloop, eine Hand los' },
+    { id: 'ko', n: 'Kono', lv: 9, cat: 'Freestyle', pts: 680, min: 0.95, rot: [0.45, -0.88, 0.15], t: 'Mit backgehaltenem Segel nach Luv gedreht' }, { id: 'bo', n: 'Backloop 1 Hand', lv: 9, cat: 'Loops', pts: 660, min: 1.1, rot: [-0.62, -0.78, 0], pose: 'one', t: 'Backloop, eingehängt und mit einer Hand' },
+    { id: 'bu', n: 'Burner', lv: 10, cat: 'Freestyle', pts: 780, min: 1.0, rot: [0.4, 0.85, 0.34], t: 'Gollitos Signature Move: über das flache Segel' }, { id: 'bn', n: 'No-Hand Backloop', lv: 10, cat: 'Loops', pts: 800, min: 1.2, rot: [-0.62, -0.78, 0], pose: 'hang', t: 'Im Steigen beide Hände von der Gabel' },
+    { id: 'cu', n: 'Culo', lv: 11, cat: 'Freestyle', pts: 880, min: 1.0, rot: [0.52, 0.82, 0.2], t: 'Wie der Burner, aus normaler Fußstellung' }, { id: 'bf', n: 'Backloop Hand+Fuß', lv: 11, cat: 'Loops', pts: 900, min: 1.2, rot: [-0.62, -0.78, 0], pose: 'hf', t: 'Eine Hand, ein Fuß: schwerster Backloop' }, { id: 'dl', n: 'Double Forward', lv: 11, cat: 'Loops', pts: 1000, min: 1.35, rot: [0.95, 0.3, 0], x: 2, t: 'Zwei Frontloops in einem Sprung, Sache für Profis' },
+    { id: 'pf', n: 'Push Forward', lv: 12, cat: 'Loops', pts: 1300, min: 1.6, rot: [-0.92, 0.3, -0.25], rot2: [0.9, 0.42, 0], x: 2, dur: 1.7, t: 'Pushloop und direkt dahinter ein Frontloop' }, { id: 'da', n: 'Double Air Culo', lv: 12, cat: 'Freestyle', pts: 1200, min: 1.3, rot: [0.52, 0.82, 0.2], x: 2, t: 'Zwei Culos, beide ganz in der Luft' }, { id: 'tl', n: 'Triple Forward', lv: 12, cat: 'Loops', pts: 1600, min: 1.7, rot: [0.95, 0.3, 0], x: 3, dur: 1.9, t: 'Drei Frontloops, selbst im Weltcup selten' },
   ],
+  /* Reihenfolge nach den Grundwerten der Weltcup-Liste (GWA, Stand 2023): Backloop 5,0, Backflip 6,3, Frontflip 7,1, Frontloop 7,5, Frontside 720 7,6, Flips mit 360 8,9, Frontside 1080 und Double Backflip 10. Dazu die Anleitungen von GONG und Duotone */
   wing: [
-    { id: 'b', n: 'Backflip', pts: 320, min: 0.95, rot: [-1, 0, 0], key: 'L' }, { id: 'f', n: 'Frontflip', pts: 340, min: 0.95, rot: [1, 0, 0], key: 'R' },
-    { id: 'g', n: 'Grab', pts: 110, min: 0.65, pose: 'grab', key: 'U' }, { id: 's', n: '360', pts: 200, min: 0.7, rot: [0, 1, 0], key: 'D' },
-    { id: 'r', n: 'Backroll', pts: 260, min: 0.9, rot: [0, -0.74, -0.67] }, { id: 'h', n: 'Einhändig', pts: 120, min: 0.6, pose: 'one', dur: 0.8 },
+    { id: 'h', n: 'Einhändig', lv: 1, cat: 'Grabs', pts: 120, min: 0.6, pose: 'one', dur: 0.8, t: 'Hintere Hand vom Griff' }, { id: 'g', n: 'Indy Grab', lv: 1, cat: 'Grabs', pts: 110, min: 0.65, pose: 'grab', key: 'U', t: 'Hintere Hand an die Zehenkante' },
+    { id: 'ml', n: 'Melon Grab', lv: 2, cat: 'Grabs', pts: 130, min: 0.65, pose: 'grab', gr: [1, -1, -0.02], t: 'Vordere Hand an die Fersenkante' }, { id: 'tg', n: 'Tail Grab', lv: 2, cat: 'Grabs', pts: 130, min: 0.65, pose: 'grab', gr: [0, 0, -0.78], t: 'Hintere Hand ans Heck' },
+    { id: 's', n: '360', lv: 3, cat: 'Spins', pts: 200, min: 0.7, rot: [0, -1, 0], key: 'D', t: 'Frontside 360 nach Luv, der erste Trick nach dem Sprung' }, { id: 'of', n: 'One-Footer', lv: 3, cat: 'Grabs', pts: 160, min: 0.75, pose: 'foot', dur: 0.9, t: 'Vorderen Fuß aus der Schlaufe' },
+    { id: 'tt', n: 'Tabletop', lv: 4, cat: 'Spins', pts: 220, min: 0.8, rot: [0, 0, 1], swing: 1.45, t: 'Board und Foil auf Kopfhöhe kippen' }, { id: 'sg', n: '360 Grab', lv: 4, cat: 'Spins', pts: 300, min: 0.8, rot: [0, -1, 0], pose: 'grab', gr: [0, 0, -0.78], t: 'Frontside 360 mit Tail Grab' },
+    { id: 'bs', n: 'Backside 360', lv: 5, cat: 'Spins', pts: 320, min: 0.8, rot: [0, 1, 0], pose: 'one', t: 'Nach Lee unter dem Wing durch, Handwechsel' }, { id: 's1', n: '360 einhändig', lv: 5, cat: 'Spins', pts: 330, min: 0.8, rot: [0, -1, 0], pose: 'one', t: 'Frontside 360, der Wing nur in einer Hand' },
+    { id: 'r', n: 'Backloop', lv: 6, cat: 'Loops', pts: 400, min: 0.95, rot: [-0.62, -0.78, 0], t: 'Board steil in den Wind, Wing am Scheitel gedreht' }, { id: 'rl', n: 'Railey', lv: 6, cat: 'Loops', pts: 340, min: 0.95, rot: [0, 0, 1], swing: 1.2, pose: 'ral', t: 'Körper und Board fliegen gestreckt nach hinten' },
+    { id: 'b', n: 'Backflip', lv: 7, cat: 'Flips', pts: 460, min: 0.95, rot: [-1, 0, 0], key: 'L', t: 'Salto rückwärts, spektakulär und gefährlich' }, { id: 't3', n: 'Table 360', lv: 7, cat: 'Spins', pts: 440, min: 0.95, rot: [0, -0.62, 0.78], t: 'Tabletop, der in den Frontside 360 übergeht' },
+    { id: 'f', n: 'Frontflip', lv: 8, cat: 'Flips', pts: 540, min: 0.95, rot: [1, 0, 0], key: 'R', t: 'Salto vorwärts um die Mittelstrebe, ganz oder gar nicht' }, { id: 'sp', n: 'Backloop Spin', lv: 8, cat: 'Loops', pts: 520, min: 1.05, rot: [-0.62, -0.78, 0], pose: 'one', tw: -1, t: 'Auch Palau: Der Körper dreht, der Wing bleibt an einer Hand' },
+    { id: 'fl', n: 'Frontloop', lv: 9, cat: 'Loops', pts: 600, min: 1, rot: [0.72, 0.62, 0.3], t: 'Über die Schultern nach vorn, Wing dicht' }, { id: 'pl', n: 'Pushloop', lv: 9, cat: 'Loops', pts: 580, min: 1.05, rot: [-0.92, 0.3, -0.25], t: 'Rückwärtsloop, der Wing geht über den Kopf' },
+    { id: 's7', n: '720', lv: 10, cat: 'Spins', pts: 720, min: 1.1, rot: [0, -1, 0], x: 2, t: 'Zwei Frontside-Drehungen' }, { id: 'b7', n: 'Backside 720', lv: 10, cat: 'Spins', pts: 760, min: 1.15, rot: [0, 1, 0], x: 2, pose: 'one', t: 'Zwei Drehungen unter dem Wing durch' },
+    { id: 'bg', n: 'Backflip 360', lv: 11, cat: 'Flips', pts: 950, min: 1.2, rot: [-1, 0, 0], tw: -1, t: 'Backflip mit einer Schraube' }, { id: 'fg', n: 'Frontflip 360', lv: 11, cat: 'Flips', pts: 1000, min: 1.2, rot: [1, 0, 0], tw: -1, t: 'Frontflip mit einer Schraube' },
+    { id: 's0', n: '1080', lv: 12, cat: 'Spins', pts: 1300, min: 1.45, rot: [0, -1, 0], x: 3, dur: 1.6, t: 'Drei Frontside-Drehungen in einem Sprung' }, { id: 'bb', n: 'Double Backflip', lv: 12, cat: 'Flips', pts: 1350, min: 1.3, rot: [-1, 0, 0], x: 2, t: 'Zwei Saltos rückwärts, 10 Punkte im Weltcup' }, { id: 'ff', n: 'Double Frontflip', lv: 12, cat: 'Flips', pts: 1450, min: 1.35, rot: [1, 0, 0], x: 2, t: 'Zwei Saltos vorwärts' },
   ],
+  /* Ein Surfer ist nur 0,6 bis 0,9 s in der Luft, darum gehören Tricks auf der Welle dazu. wa: so viele Sekunden dauert der Trick auf dem Wasser. Reihenfolge nach https://www.ombe.co/guides/the-ultimate-list-of-surfing-tricks und GONG: erst Haltung und Grabs, dann der Air Reverse, der die übrigen Drehungen öffnet */
   surf: [
-    { id: 's', n: 'Air Reverse', pts: 240, min: 0.6, rot: [0, 1, 0], key: 'L' }, { id: 'a', n: 'Alley-oop', pts: 280, min: 0.65, rot: [0, -0.94, 0.34], key: 'R' },
-    { id: 'g', n: 'Grab', pts: 110, min: 0.5, pose: 'grab', key: 'U' }, { id: 'b', n: 'Backflip', pts: 420, min: 0.85, rot: [-1, 0, 0], key: 'D' },
-    { id: 'v', n: 'Shove-it', pts: 260, min: 0.65, pose: 'shove', dur: 0.6 },
+    { id: 'sa', n: 'Soul Arch', lv: 1, cat: 'Auf der Welle', pts: 60, wa: 1.8, po: 'arch', t: 'Hüfte vor, Rücken durch, Hände locker nach hinten' }, { id: 'g', n: 'Indy Grab', lv: 1, cat: 'Airs', pts: 110, min: 0.5, pose: 'grab', key: 'U', t: 'Hintere Hand an die Zehenkante' },
+    { id: 'ly', n: 'Layback', lv: 2, cat: 'Auf der Welle', pts: 120, wa: 1.4, po: 'layback', t: 'Rückwärts in die Welle legen, eine Hand im Wasser' }, { id: 'sl', n: 'Slob Grab', lv: 2, cat: 'Airs', pts: 120, min: 0.5, pose: 'grab', gr: [1, 1, 0.2], t: 'Vordere Hand an die Zehenkante' },
+    { id: 'ts', n: 'Tail Slide', lv: 3, cat: 'Auf der Welle', pts: 170, wa: 1.1, po: 'slide', t: 'Finnen lösen, das Heck rutscht quer über die Lippe' }, { id: 'tg', n: 'Tail Grab', lv: 3, cat: 'Airs', pts: 130, min: 0.5, pose: 'grab', gr: [0, 0, -0.84], t: 'Hintere Hand ans Heck' },
+    { id: 's', n: 'Air Reverse', lv: 4, cat: 'Airs mit Drehung', pts: 240, min: 0.6, rot: [0, 1, 0], key: 'L', t: 'Drehung zum Strand, Schlüssel für alle weiteren Airs' }, { id: 'sf', n: 'Stalefish', lv: 4, cat: 'Airs', pts: 150, min: 0.55, pose: 'grab', gr: [0, -1, -0.16], t: 'Hintere Hand hinter dem Bein an die Fersenkante' },
+    { id: 'r3', n: '360', lv: 5, cat: 'Auf der Welle', pts: 260, wa: 1.3, po: 'rund', t: 'Ganze Drehung auf der Wellenwand, ohne abzuheben' }, { id: 'li', n: 'Lien Grab', lv: 5, cat: 'Airs', pts: 170, min: 0.55, pose: 'grab', gr: [1, -1, 0.22], t: 'Vordere Hand an die Fersenkante' },
+    { id: 'a', n: 'Alley-oop', lv: 6, cat: 'Airs mit Drehung', pts: 340, min: 0.65, rot: [0, -0.94, 0.34], key: 'R', t: 'Rückwärts zur Welle gedreht, 360 Grad' }, { id: 'sr', n: 'Slob Reverse', lv: 6, cat: 'Airs mit Drehung', pts: 330, min: 0.62, rot: [0, 1, 0], pose: 'grab', gr: [1, 1, 0.2], t: 'Air Reverse mit Slob Grab' },
+    { id: 'dg', n: 'Double Grab', lv: 7, cat: 'Airs', pts: 260, min: 0.6, pose: 'grab', gr: [2, 1, 0.1], t: 'Beide Hände am Brett' }, { id: 'as', n: 'Stalefish Oop', lv: 7, cat: 'Airs mit Drehung', pts: 430, min: 0.68, rot: [0, -0.94, 0.34], pose: 'grab', gr: [0, -1, -0.16], t: 'Alley-oop mit Stalefish' },
+    { id: 'v', n: 'Shove-it', lv: 8, cat: 'Airs', pts: 460, min: 0.65, pose: 'shove', dur: 0.6, t: 'Das Brett dreht sich unter den Füßen' }, { id: 'su', n: 'Superman', lv: 8, cat: 'Airs', pts: 500, min: 0.7, pose: 'sup', dur: 0.75, t: 'Brett in beide Hände, Körper lang nach hinten' },
+    { id: 'kr', n: 'Kerrupt Flip', lv: 9, cat: 'Flips', pts: 640, min: 0.75, rot: [0, -0.78, 0.62], pose: 'grab', gr: [2, 1, 0.1], t: 'Schräger Alley-oop mit beiden Händen am Brett' }, { id: 'kf', n: 'Kickflip', lv: 9, cat: 'Flips', pts: 620, min: 0.68, pose: 'shove', flip: 1, dur: 0.62, t: 'Das Brett dreht sich um die Längsachse' },
+    { id: 'b', n: 'Backflip', lv: 10, cat: 'Flips', pts: 720, min: 0.8, rot: [-1, 0, 0], key: 'D', t: 'Salto rückwärts, einer der schwersten Airs' }, { id: 'ro', n: 'Rodeo Flip', lv: 10, cat: 'Flips', pts: 740, min: 0.8, rot: [-0.72, 0.6, 0.35], pose: 'grab', t: 'Schraubensalto mit Griff ans Brett' },
+    { id: 'ff', n: 'Flynnstone Flip', lv: 11, cat: 'Flips', pts: 860, min: 0.82, rot: [-1, 0, 0], pose: 'grab', gr: [2, 1, 0.1], t: 'Backflip, beide Hände am Brett' }, { id: 'sh', n: 'Sushi Roll', lv: 11, cat: 'Flips', pts: 900, min: 0.85, rot: [-0.72, 0.6, 0.35], pose: 'sup', t: 'Rodeo Flip mit Superman, zuerst von Julian Wilson' },
+    { id: 'fr', n: 'Frontflip', lv: 12, cat: 'Flips', pts: 1100, min: 0.85, rot: [1, 0, 0], t: 'Salto vorwärts, auf der Welle eine Rarität' }, { id: 'sd', n: 'Spindle Flip', lv: 12, cat: 'Flips', pts: 1150, min: 0.88, rot: [0.5, -0.62, 0.6], pose: 'grab', gr: [2, 1, 0.1], t: 'Matt Meolas schräge Schraube' },
   ],
+  /* Für SUP gibt es keine feste Trickliste. Grundlage sind https://standuppaddlemag.co.uk/2023/12/18/sup-freestyle/ und Berichte über SUP-Airs, die Verteilung ist eigen */
   sup: [
-    { id: 's', n: '360', pts: 220, min: 0.6, rot: [0, 1, 0], key: 'L' }, { id: 'v', n: 'Shove-it', pts: 260, min: 0.6, pose: 'shove', dur: 0.6, key: 'R' },
-    { id: 'g', n: 'Grab', pts: 110, min: 0.45, pose: 'grab', key: 'U' }, { id: 'b', n: 'Backflip', pts: 450, min: 0.8, rot: [-1, 0, 0], key: 'D' },
+    { id: 'pv', n: 'Pivot Turn', lv: 1, cat: 'Auf dem Wasser', pts: 90, wa: 2.2, po: 'pivot', wk: 2, t: 'Heck versenken, das Brett dreht auf der Stelle' }, { id: 'g', n: 'Grab', lv: 1, cat: 'Gesprungen', pts: 110, min: 0.45, pose: 'grab', key: 'U', t: 'Hochspringen und die Kante greifen' },
+    { id: 'eb', n: 'Einbeinig', lv: 2, cat: 'Auf dem Wasser', pts: 120, wa: 2.4, po: 'bein', wk: 2.4, t: 'Ein Bein hoch, das Paddel stützt' }, { id: 'pw', n: 'Paddelwirbel', lv: 2, cat: 'Auf dem Wasser', pts: 110, wa: 1.7, po: 'wirbel', wk: 1.6, t: 'Paddel über dem Kopf kreisen lassen' },
+    { id: 'ht', n: 'Hang Ten', lv: 3, cat: 'Auf dem Wasser', pts: 190, wa: 3, po: 'zehn', wk: 2.6, t: 'Zur Nase laufen, zehn Zehen über die Kante' },
+    { id: 'k3', n: 'Körper-360', lv: 4, cat: 'Auf dem Wasser', pts: 230, wa: 0.95, po: 'dreh', wk: 2.6, t: 'Hochspringen, mit dem Paddel drehen, Brett bleibt liegen' },
+    { id: 'np', n: 'Nose Pivot', lv: 5, cat: 'Auf dem Wasser', pts: 270, wa: 2.8, po: 'nase', wk: 3, t: 'Nase versenken und drehen, ohne Finne im Wasser' }, { id: 's', n: '360', lv: 5, cat: 'Gesprungen', pts: 260, min: 0.6, rot: [0, -1, 0], key: 'L', t: 'Brett und Körper drehen in der Luft' },
+    { id: 'fv', n: 'Finne voraus', lv: 6, cat: 'Auf dem Wasser', pts: 300, wa: 3.4, po: 'finne', wk: 3, t: 'Auf der Nase stehen und rückwärts paddeln, Finne in der Luft' },
+    { id: 'ks', n: 'Kopfstand', lv: 7, cat: 'Auf dem Wasser', pts: 400, wa: 3.6, po: 'kopf', wk: 2.6, t: 'Paddel ablegen, Beine hoch' }, { id: 'sg', n: '360 Grab', lv: 7, cat: 'Gesprungen', pts: 360, min: 0.65, rot: [0, -1, 0], pose: 'grab', t: '360 mit der Hand an der Kante' },
+    { id: 'v', n: 'Shove-it', lv: 8, cat: 'Gesprungen', pts: 440, min: 0.6, pose: 'shove', dur: 0.6, key: 'R', t: 'Das Brett dreht sich unter den Füßen' },
+    { id: 'ar', n: 'Air Reverse', lv: 9, cat: 'Gesprungen', pts: 560, min: 0.68, rot: [0, 0.96, 0.28], t: 'Von der Welle abspringen und 360 drehen' },
+    { id: 'b', n: 'Backflip', lv: 10, cat: 'Gesprungen', pts: 700, min: 0.8, rot: [-1, 0, 0], key: 'D', t: 'Salto rückwärts, am besten von einer Welle' },
+    { id: 'kf', n: 'Kickflip', lv: 11, cat: 'Gesprungen', pts: 820, min: 0.78, pose: 'shove', flip: 1, dur: 0.7, t: 'Brett um die Längsachse, galt lange als unmöglich' },
+    { id: 'bv', n: 'Body Varial', lv: 12, cat: 'Gesprungen', pts: 1000, min: 0.82, rot: [0, -1, 0], pose: 'shove', t: 'Körper und Brett drehen gegeneinander' }, { id: 'bg', n: 'Backflip Grab', lv: 12, cat: 'Gesprungen', pts: 1050, min: 0.85, rot: [-1, 0, 0], pose: 'grab', t: 'Backflip mit der Hand an der Kante' },
   ],
 };
 // Seitenwechsel beim Kiten nach https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/
@@ -46,15 +88,15 @@ export const TURNS = [
   { id: 'w', n: 'Wende', pts: 120, sw: false, t: 'Kite auf 12 Uhr, ankanten, dann umspringen' }, { id: 'wr', n: 'Wende mit 180° Rotation', pts: 200, sw: false, t: 'Kräftig anluven, der Kite hebt dich durch den Wind' },
 ];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, bump = p => ss(0, 0.32, p) * (1 - ss(0.66, 1, p)), TAU = Math.PI * 2;
-// Erfahrung bis zum nächsten Level: Landungen, Bojen und Seitenwechsel bringen ihre Punkte, jeder gefahrene Meter einen halben
+// Erfahrung bis zum nächsten Level: Landungen, Bojen, Bögen auf der Welle und Seitenwechsel bringen ihre Punkte, jeder gefahrene Meter einen halben. Jede Sportart zählt für sich
 const STUFEN = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000];
 export const stufe = xp => STUFEN.filter(v => xp >= v).length, spanne = xp => { const l = stufe(xp), a = STUFEN[l - 1], b = STUFEN[l]; return b ? { l, teil: (xp - a) / (b - a), rest: Math.ceil(b - xp) } : { l, teil: 1, rest: 0 }; };
 export const trick = (sport, id) => TRICKS[sport].find(t => t.id === id);
 
 export class Tricks {
-  constructor(sport) { this.sport = sport; this.seq = []; this.rot = this.pos = null; this.wish = []; this.w = { grab: 0, off: 0, one: 0, hang: 0, shove: 0, foot: 0, ral: 0, pass: 0 }; this.spin = 0; this.lr = []; /* Tricks, zu denen Kiteloops gehören */ }
+  constructor(sport) { this.sport = sport; this.seq = []; this.rot = this.pos = null; this.wish = []; this.w = { grab: 0, off: 0, one: 0, hang: 0, shove: 0, foot: 0, ral: 0, pass: 0, hf: 0, sup: 0 }; this.spin = this.flip = this.um = 0; this.lr = []; /* Tricks, zu denen Kiteloops gehören */ }
   // 0: zu spät, 1: knapp, 2: reicht
-  can(id, left) { const m = trick(this.sport, id).min; return left < m * 0.8 ? 0 : left < m ? 1 : 2; }
+  can(id, left) { const d = trick(this.sport, id), m = d.min; if (d.wa) return 0; return left < m * 0.8 ? 0 : left < m ? 1 : 2; }
   busy(id) { return this.rot?.d.id === id || this.pos?.d.id === id; }
   start(id, left) {
     const d = trick(this.sport, id), k = d.rot ? 'rot' : 'pos'; if (this[k]) { if (this.wish.length < 2 && this[k].p > 0.25) this.wish.push(id); return true; } if (!this.can(id, left)) return false;
@@ -62,19 +104,22 @@ export class Tricks {
   }
   // held: Trick, dessen Stickrichtung gehalten wird. Drehungen hängen dann weitere an, der Grab dauert länger
   step(dt, left, held) {
-    const go = k => { const a = this[k]; if (!a) return; const d = a.d, rate = Math.min(1 / (0.42 * (d.x || 1)), Math.max(1 / a.dur, (1 - a.p) / Math.max(0.12, left - 0.15))); a.p += rate * dt; if (d.pose === 'grab' && !d.rot && held === d.id && left > 0.45) a.p = Math.min(a.p, 0.6);
-      if (a.p >= 1) { this.seq.push(d.id); this[k] = null; if (held === d.id && left > 1 && d.pose !== 'grab' && !d.loop) this.start(d.id, left); } };
+    const go = k => { const a = this[k]; if (!a) return; const d = a.d, rate = Math.min(1 / (0.42 * Math.max(1, d.x || 1)), Math.max(1 / a.dur, (1 - a.p) / Math.max(0.12, left - 0.15))); a.p += rate * dt; if (d.pose === 'grab' && !d.rot && held === d.id && left > 0.45) a.p = Math.min(a.p, 0.6);
+      if (a.p >= 1) { this.seq.push(d.id); this[k] = null; if (d.um) this.um = Math.sign(d.rot[1]); if (held === d.id && left > 1 && d.pose !== 'grab' && !d.loop && !d.um) this.start(d.id, left); } };
     go('rot'); go('pos'); if (this.wish.length && !(trick(this.sport, this.wish[0]).rot ? this.rot : this.pos)) this.start(this.wish.shift(), left);
     const h = this.rot?.d.pass ? this.rot.p : -1; this.hp = h; /* Handlepass: erst lässt die eine Hand los, hinter dem Rücken übernimmt die andere */
-    for (const n in this.w) { if (n === 'pass') { this.w.pass = ss(0.26, 0.46, h) * (1 - ss(0.6, 0.8, h)); continue; } const a = this.pos?.d.pose === n ? this.pos : this.rot?.d.pose === n ? this.rot : null; this.w[n] = a ? (n === 'grab' ? Math.min(1, this.w[n] + dt * 7) : bump(a.p)) : Math.max(0, this.w[n] - dt * 6); } this.spin = this.pos?.d.pose === 'shove' ? TAU * ss(0.1, 0.9, this.pos.p) : this.pos?.d.vari ? TAU * ss(0.3, 0.7, this.pos.p) : 0;
+    for (const n in this.w) { if (n === 'pass') { this.w.pass = ss(0.26, 0.46, h) * (1 - ss(0.6, 0.8, h)); continue; } const a = this.pos?.d.pose === n ? this.pos : this.rot?.d.pose === n ? this.rot : null; this.w[n] = a ? (n === 'grab' ? Math.min(1, this.w[n] + dt * 7) : bump(a.p)) : Math.max(0, this.w[n] - dt * 6); } const sh = this.pos?.d.pose === 'shove' ? this.pos : this.rot?.d.pose === 'shove' ? this.rot : null, w = sh ? TAU * ss(0.1, 0.9, sh.p) : 0; this.spin = sh ? (sh.d.flip ? 0 : w) : this.pos?.d.vari ? TAU * ss(0.3, 0.7, this.pos.p) : 0; this.flip = sh?.d.flip ? w : 0;
   }
   // Drehwinkel um die Achse der laufenden Drehung
-  get ang() { const r = this.rot; if (!r) return 0; if (r.d.swing) return r.d.swing * bump(r.p); const a = r.p * TAU; return (r.d.x || 1) * (a - Math.sin(a) * 0.35); }
+  get voll() { const r = this.rot; if (!r) return 0; if (r.d.swing) return r.d.swing * bump(r.p); const a = r.p * TAU; return (r.d.x || 1) * (a - Math.sin(a) * 0.35); }
+  // Kombis aus zwei Loops wechseln nach der ersten Runde die Achse
+  get ang() { const v = this.voll; return this.rot?.d.rot2 && v > TAU ? v - TAU : v; }
+  get achse() { const d = this.rot.d; return d.rot2 && this.voll > TAU ? d.rot2 : d.rot; }
   // Schraube um die Körperachse
   get dreh() { const r = this.rot; return r?.d.tw ? r.d.tw * TAU * ss(0.1, 0.9, r.p) : 0; }
   get griff() { return (this.pos?.d.gr || this.rot?.d.pose === 'grab' && this.rot.d.gr) || null; }
   // Landet er mitten in der Drehung oder ohne Board unter den Füßen?
-  get half() { const r = this.rot, q = this.pos; return !!(r && (r.d.swing ? Math.abs(this.ang) > 0.8 : this.ang > 0.9 && this.ang < (r.d.x || 1) * TAU - 0.9)) || !!(q && (q.d.pose === 'off' || q.d.pose === 'shove') && this.w[q.d.pose] > 0.25); }
+  get half() { const r = this.rot, q = this.pos; return !!(r && (r.d.swing ? Math.abs(this.voll) > 0.8 : this.voll > 0.9 && this.voll < (r.d.x || 1) * TAU - 0.9)) || !!(q && (q.d.pose === 'off' || q.d.pose === 'shove' || q.d.pose === 'sup') && this.w[q.d.pose] > 0.25); }
   // Was am Ende zählt, n geflogene Kiteloops. Ein Trick mit Loop gilt nur, wenn Kite und Körper beide fertig sind
   fertig(n) {
     const seq = [...this.seq]; for (const id of this.lr) { const d = trick(this.sport, id), i = seq.indexOf(id), solo = !d.rot && !d.pose; if (n >= d.loop && (solo || i >= 0)) { n -= d.loop; if (solo) seq.push(id); } else if (i >= 0) seq.splice(i, 1); }
