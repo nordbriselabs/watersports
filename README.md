@@ -58,6 +58,8 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
 - Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
+- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig und kräftig. Für den Sprint tippst du schnell auf den Knopf oder die Leertaste: Je schneller du tippst, desto höher die Schlagzahl, bis etwa 10 km/h. Der Ring um den Knopf zeigt deine Puste.
+- Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
@@ -164,6 +166,12 @@ Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es 
 „Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
 
 Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
+
+### Segel, Wing und SUP
+
+Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo.
+
+Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
 
 ## Testen
 
