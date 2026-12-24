@@ -1,7 +1,8 @@
 // Echte Reviere: Höhen, Bodenfarben, Wald, Gebäude und Straßen aus Vermessung, Luftbild und Karte (tools/build_spots.py), dazu Wind, Start und Wahrzeichen.
 // x zeigt nach Osten, z nach Süden (beim Brouwersdam gedreht: die Nordsee liegt bei -z). 0 ist der Wasserspiegel.
 import * as THREE from 'three';
-import { noise, fbm, ss, rnd, mat, mesh, scatter, canvas, landU } from './world.js';
+import { noise, fbm, ss, rnd, mat, mesh, scatter, landU } from './world.js';
+import { rauigkeit } from './wind.js';
 import { blocks } from './houses.js';
 import { trees, grassTex } from './trees.js';
 const NF = 256, N = 512, M = 200, AN = 400, AF = 200, FEIN = 512, FERN = 16000, data = {}, extra = {};
@@ -25,6 +26,8 @@ function bilder(key) {
 }
 // Landart: 0 offen, 1 Wald, 2 Kies und Sand, 3 bebaut, 4 Wasser, 5 Gebüsch
 const land = (key, x, z) => { const [w, d] = REAL[key].near, E = extra[key], f = (a, n, u, v) => { const i = Math.floor((u + 0.5) * n), j = Math.floor((v + 0.5) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : a[j * n + i]; }; return Math.abs(x) < w / 2 && Math.abs(z) < d / 2 ? f(E.art, AN, x / w, z / d) : f(E.fern, AF, x / FERN, z / FERN); };
+// Bewuchs und Höhen fürs Windfeld (wind.js)
+export const rauh = key => { const S = REAL[key]; return (extra[key].rauh ||= rauigkeit((x, z) => S.h(x, z), (x, z) => land(key, x, z), S.lim, S.baum)); };
 // Wie grün ist der Boden am Startplatz (nur im feinen Ausschnitt bekannt)
 const grün = (key, x, z) => { const E = extra[key], [fx, fz] = REAL[key].fein, i = Math.floor(((x - fx) / FEIN + 0.5) * E.n), j = Math.floor(((z - fz) / FEIN + 0.5) * E.n); if (i < 0 || j < 0 || i >= E.n || j >= E.n) return 0; const k = (j * E.n + i) * 4, [r, g, b] = [E.px[k], E.px[k + 1], E.px[k + 2]]; return (g - Math.max(r, b)) / (g + 1); };
 // Dünen: Die Daten kennen nur die groben Rücken, die Kuppen dazwischen ergänzt Rauschen
@@ -79,20 +82,16 @@ const neben = (all, s, off, ok) => { const o = []; for (const p of all) { let r 
 const wald = (S, key, kind, w, h, n, [cx, cz, rx, rz], sway, lum, o = {}) => trees(kind, w, h, n, () => { const x = cx + (rnd() * 2 - 1) * rx, z = cz + (rnd() * 2 - 1) * rz; if (land(key, x, z) !== (o.art || 1)) return; const y = S.h(x, z); if (y < (o.lo || 0.7) || y > (o.hi || 1e4) || o.sonst && !o.sonst(x, z, y)) return; return [x, y - (o.tief || 0), z, 0.75 + rnd() * 0.5]; }, sway, lum);
 // Gras am Startplatz dort, wo das Luftbild grün ist
 const rasen = (S, key, n, w = 1.1, h = 0.45, lum = 1.5, lo = 0.4) => scatter(grassTex(), w, h, n, () => { const [fx, fz] = S.fein, x = fx + (rnd() + rnd() - 1) * 250, z = fz + (rnd() + rnd() - 1) * 250; if (grün(key, x, z) < 0.035) return; const y = S.h(x, z); return y > lo && [x, y, z]; }, 0.14, lum);
-// Vereinsfahne nach der echten am Clubhaus: hoch und schmal, oben von einem Ausleger gehalten, von beiden Seiten lesbar. Der Umriss des Kiters ist vom Foto abgenommen
-const KITER = 'M231 6L228 8L228 14L222 16L221 18L224 22L238 29L238 31L237 36L232 42L217 48L206 58L200 73L200 84L198 92L194 101L190 107L188 122L180 130L175 139L168 144L166 148L160 151L158 156L150 164L148 170L131 168L130 162L132 158L154 134L156 128L156 117L154 116L147 116L139 126L118 144L78 184L47 221L26 250L18 256L12 262L11 265L14 267L14 271L11 283L15 286L17 286L22 281L47 252L54 252L57 250L62 243L72 234L85 233L112 240L128 240L134 244L142 246L154 241L163 230L174 220L178 213L188 212L198 206L200 201L199 186L200 183L204 183L206 184L207 201L208 203L210 202L208 180L214 174L215 166L222 158L239 142L250 128L268 109L278 92L277 77L271 58L272 51L276 49L285 54L287 54L289 53L290 47L292 44L290 41L291 34L291 14L289 14L288 18L288 41L286 44L284 48L282 48L276 45L274 40L268 36L264 35L261 36L259 36L256 30L251 27L246 24L240 24L232 21L231 18L233 13L233 8ZM256 40L258 41L260 54L262 59L264 81L264 88L259 94L256 94L256 88L259 82L260 77L257 71L250 65L250 55L247 50L246 52L246 58L242 59L246 60L248 65L241 67L235 74L231 75L228 80L229 84L228 87L225 92L222 92L217 84L219 74L218 68L218 65L234 49L244 43L246 44L248 48L251 48L254 49ZM252 95L254 96L254 101L247 104L244 104L245 100ZM114 177L119 179L132 179L146 186L146 189L143 201L135 217L130 220L118 220L105 217L92 220L76 220L75 219L77 216L110 181Z';
-const fahne = () => canvas(400, 1700, (c, W, H) => {
-  c.fillStyle = '#474c54'; c.fillRect(0, 0, W, H); const rot = '#e23a35', weiß = '#eef0f5';
-  const hoch = (t, x, y, l, h, col, f) => { c.save(); c.translate(x, y); c.rotate(-Math.PI / 2); c.font = `${f} ${h / 0.72}px Arial,Helvetica,sans-serif`; c.scale(l / c.measureText(t).width, 1); c.fillStyle = col; c.fillText(t, 0, 0); c.restore(); }; /* Schrift von unten nach oben, l lang, h hoch */
-  hoch('KITEFUN', 200, 1250, 880, 152, rot, 900); hoch('INTERNATIONAL', 318, 1236, 676, 72, weiß, 700); hoch('www.kite-fun.de', 196, 362, 158, 20, weiß, 400);
-  c.fillStyle = weiß; c.fillRect(332, 562, 6, 672); c.lineCap = 'butt'; for (const [a, b, col] of [[92, 0, rot], [66, 0.05, weiß]]) { c.strokeStyle = col; c.lineWidth = a; c.beginPath(); c.ellipse(212, 262, 118, 172, 0, Math.PI * 1.02 + b, Math.PI * 2.02 - b); c.stroke(); }
-  c.strokeStyle = rot; c.lineWidth = 11; for (const q of [1.2, 1.4, 1.64, 1.84]) { const x = Math.cos(q * Math.PI), y = Math.sin(q * Math.PI); c.beginPath(); c.moveTo(212 + x * 82, 262 + y * 136); c.lineTo(212 + x * 154, 262 + y * 208); c.stroke(); }
-  c.strokeStyle = weiß; c.lineWidth = 3; for (const l of [[94, 282, 128, 345], [330, 300, 296, 500]]) { c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); c.stroke(); } c.save(); c.translate(38, 1262); c.scale(1.02, 1.02); c.fill(new Path2D(KITER), 'evenodd'); c.restore(); });
+// Bilder aus dem Vereinslogo von Kitefun (tools/build_kitefun.py)
+const bild = name => { const t = new THREE.TextureLoader().load(new URL(`../assets/${name}`, import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// Vereinsfahne wie die echte am Clubhaus: hoch und schmal, oben von einem Ausleger gehalten, von beiden Seiten lesbar
 function banner(w = 1.5, h = 6.375, mast = 7.8) {
-  const g = new THREE.Group(), f = new THREE.Group(), wh = mat(0xe9ebec, 0.4), tx = fahne(); tx.anisotropy = 8;
-  const back = tx.clone(); back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1; for (const [t, side] of [[tx, THREE.FrontSide], [back, THREE.BackSide]]) { const m = new THREE.MeshStandardMaterial({ map: t, side, roughness: 0.75 }); m.customProgramCacheKey = () => 'flagge'; m.onBeforeCompile = s => { s.uniforms.uLt = landU.uLt; s.vertexShader = 'uniform float uLt;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float fk=position.x/${w.toFixed(2)}*smoothstep(${(h / 2).toFixed(2)},${(h / 2 - 1.6).toFixed(2)},position.y); float fp=position.x*2.4-uLt*7.+position.y*1.1; vec3 objectNormal=normalize(vec3(-.3*fk*cos(fp),-.12*fk*cos(fp),1.));`).replace('#include <begin_vertex>', `vec3 transformed=position; transformed.z+=.12*fk*sin(fp)+.02*fk*sin(fp*2.3+1.);`); }; const o = mesh(new THREE.PlaneGeometry(w, h, 10, 32), m, 0, 0, 0); o.geometry.translate(w / 2 + 0.08, 0, 0); f.add(o); }
+  const g = new THREE.Group(), f = new THREE.Group(), wh = mat(0xe9ebec, 0.4), tx = bild('kitefun-fahne.png');
+  const back = bild('kitefun-fahne.png'); back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1; for (const [t, side] of [[tx, THREE.FrontSide], [back, THREE.BackSide]]) { const m = new THREE.MeshStandardMaterial({ map: t, side, roughness: 0.75 }); m.customProgramCacheKey = () => 'flagge'; m.onBeforeCompile = s => { s.uniforms.uLt = landU.uLt; s.vertexShader = 'uniform float uLt;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', `float fk=position.x/${w.toFixed(2)}*smoothstep(${(h / 2).toFixed(2)},${(h / 2 - 1.6).toFixed(2)},position.y); float fp=position.x*2.4-uLt*7.+position.y*1.1; vec3 objectNormal=normalize(vec3(-.3*fk*cos(fp),-.12*fk*cos(fp),1.));`).replace('#include <begin_vertex>', `vec3 transformed=position; transformed.z+=.12*fk*sin(fp)+.02*fk*sin(fp*2.3+1.);`); }; const o = mesh(new THREE.PlaneGeometry(w, h, 10, 32), m, 0, 0, 0); o.geometry.translate(w / 2 + 0.08, 0, 0); f.add(o); }
   const arm = cyl(0.025, 0.025, w + 0.1, wh, w / 2 + 0.03, h / 2 + 0.03, 0, 8); arm.rotation.z = Math.PI / 2; f.add(arm); f.position.y = mast - h / 2 - 0.15; f.userData.weht = true; g.add(cyl(0.045, 0.07, mast, wh, 0, mast / 2, 0, 12), mesh(new THREE.SphereGeometry(0.09, 12, 8), wh, 0, mast + 0.05, 0), cyl(0.5, 0.6, 0.35, mat(0x9b988f, 0.95), 0, 0.12, 0, 14), f); return g;
 }
+// Schild mit dem ganzen Logo auf zwei Pfosten, schaut nach +z
+function schild(w = 3.4) { const g = new THREE.Group(), h = w * 0.547, st = mat(0x5b5f63, 0.6); g.add(box(w + 0.08, h + 0.08, 0.05, st, 0, 1 + h / 2, 0), mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: bild('kitefun-schild.jpg'), roughness: 0.6 }), 0, 1 + h / 2, 0.03)); for (const x of [-1, 1]) g.add(cyl(0.05, 0.05, 1.6, st, x * w * 0.42, 0.5, -0.04, 8)); return g; }
 const schirm = (i, r = 1.3) => { const u = new THREE.Group(); u.add(cyl(0.03, 0.03, 2.2, mat(0xe8e6de), 0, 1.1, 0, 6), mesh(new THREE.ConeGeometry(r, 0.5, 10), mat([0xe2572b, 0xf0b429, 0x1f7fb5, 0xf4f1e8][i % 4], 0.8), 0, 2.3, 0)); return u; };
 const tw = (S, x, z, dx, dz) => { for (let i = 0; i < 400 && S.h(x, z) > 0.05; i++) { x += dx; z += dz; } return [x, z]; }; // vom Land zur Wasserlinie
 const stoff = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness }), hull = stoff(0xf2f0ea, 0.4), sail = [0xf4f1e8, 0xe2572b, 0x1f7fb5, 0xf0b429], wood = stoff(0x8a7257, 0.9);
@@ -107,13 +106,13 @@ const reihe = (g, S, a, b, s = 2.9, voll = 0.85) => { const l = Math.hypot(b[0] 
 export const REAL = {
   lauterbourg: {
     hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.',
-    name: 'Lauterbourg', real: true, wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
+    name: 'Lauterbourg', real: true, see: 450, baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
     bounds: [-900, -1000, 1800, 1950], lim: [-800, 720, -880, 860], start: [365, -215], view: [511, -141], shore: [480, -170, 1.57], mesh: [300, 1150, 6300, 1150, 6300],
     h(x, z) { return at('lauterbourg', x, z); }, bilder: () => bilder('lauterbourg'),
     deco(g, S) {
       const K = 'lauterbourg', L = (x, z) => land(K, x, z); bauten(g, S, K, { klein: 75, niedrig: (x, z) => x > 360 && x < 760 && z > -480 && z < -120 }); /* Vereinshütten und Gärten */ straßen(g, S, K, 6);
       // Die Landzunge: Kiesrücken, 30 m breit und 130 m lang. Links werden Kites aufgebaut, rechts liegen Jollen und Katamarane
-      put(g, S, banner(), 511, -141, 0); for (let i = 0; i < 13; i++) put(g, S, boat(i, i % 3 !== 0, false), 520.5 + Math.sin(i * 2.1) * 0.6 + (i < 5 ? 0 : -1.5) + i * 0.15, -238 + i * 5.6, 1.45 + rnd() * 0.25);
+      put(g, S, banner(), 511, -141, 0); put(g, S, schild(), 494.5, -153, -Math.PI / 2 + 0.25); for (let i = 0; i < 13; i++) put(g, S, boat(i, i % 3 !== 0, false), 520.5 + Math.sin(i * 2.1) * 0.6 + (i < 5 ? 0 : -1.5) + i * 0.15, -238 + i * 5.6, 1.45 + rnd() * 0.25);
       [[499, -196, 0.3], [500, -181, 1.9], [502, -165, 0.9]].forEach(([x, z, a], i) => put(g, S, parked(i + 1), x, z, a)); [[504.5, -193, -1.2], [505.5, -178, -1.9], [497, -172, 1.5], [508, -150, 2.6], [507, -163, -1.4], [506, -214, 0.4]].forEach(([x, z, a], i) => put(g, S, person(i + 1), x, z, a));
       const tuch = [0xd8452e, 0x1f7fb5, 0xf0b429, 0x24303a]; for (let i = 0; i < 4; i++) { const o = new THREE.Group(); o.add(box(0.42, 0.05, 1.38, mat([0xf0b429, 0xe8e6e0, 0xe2572b, 0x57a05a][i], 0.4), 0, 0.08, 0), box(0.5, 0.35, 0.8, mat(tuch[i], 0.8), 0.9, 0.2, 0.3)); put(g, S, o, 505 + (i % 2) * 2, -200 + i * 14, i * 1.3); } // Boards und Rucksäcke
       g.add(trees('busch', 2.6, 1.9, 46, () => { const z = -246 + rnd() * 62, x = 490.5 + rnd() * 2.2, h = S.h(x, z); return h > 0.15 && [x, h - 0.2, z, 0.8 + rnd() * 0.5]; }, 0.15, 0.95));
@@ -140,7 +139,7 @@ export const REAL = {
   },
   brouwersdam: {
     hint: 'Zeeland, Nordseeseite des Damms: breiter Strand, flache Sandbank, kleine Wellen. Westsüdwest weht am Strand entlang.',
-    name: 'Brouwersdam', real: true, dreh: -42.6 * Math.PI / 180, /* so weit ist die Karte gegen Norden gedreht */ wave: 0.72, wind: 0.15, near: [3600, 3600], fein: [-330, 110], unit: 0.02, licht: 0.95, water: { deep: [0.030, 0.085, 0.085], shal: [0.10, 0.25, 0.21], sand: [0.40, 0.34, 0.24] },
+    name: 'Brouwersdam', real: true, see: 1300, baum: 8, dreh: -42.6 * Math.PI / 180, /* so weit ist die Karte gegen Norden gedreht */ wave: 0.72, wind: 0.15, near: [3600, 3600], fein: [-330, 110], unit: 0.02, licht: 0.95, water: { deep: [0.030, 0.085, 0.085], shal: [0.10, 0.25, 0.21], sand: [0.40, 0.34, 0.24] },
     bounds: [-1250, -1150, 2500, 1650], lim: [-1080, 1080, -1080, 440], start: [-150, -170], shore: [-150, -45, 0], mesh: [300, 1100, 6500, 1100, 6500],
     h(x, z) { const h = at('brouwersdam', x, z); return h > 1.8 && z > 0 && z < 460 ? h + 0.35 * (fbm(x / 9, z / 9) - 0.45) * ss(1.8, 2.6, h) : h; }, bilder: () => bilder('brouwersdam'),
     deco(g, S) {
@@ -155,7 +154,7 @@ export const REAL = {
   },
   reschensee: {
     hint: 'Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.',
-    name: 'Reschensee', real: true, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
+    name: 'Reschensee', real: true, see: 900, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
     bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [-40, -190], view: [349, -302], shore: [268, -70, 1.57], mesh: [340, 1350, 5600, 2000, 5000],
     h(x, z) { return at('reschensee', x, z); }, bilder: () => bilder('reschensee'),
     deco(g, S) {
@@ -173,7 +172,7 @@ export const REAL = {
   },
   ellenbogen: {
     hint: 'Königshafen bei Hochwasser: spiegelglatt und fast überall stehtief, eingestiegen wird am Nordstrand der Bucht vor den Dünen. Rechts steht der Leuchtturm List-Ost.',
-    name: 'Sylt, Ellenbogen', real: true, wind: -0.12, near: [5000, 5000], fein: [120, -200], unit: 0.02, licht: 1, calm: true, water: { deep: [0.028, 0.095, 0.09], shal: [0.12, 0.29, 0.24], sand: [0.42, 0.36, 0.26] },
+    name: 'Sylt, Ellenbogen', real: true, see: 900, baum: 6, wind: -0.12, near: [5000, 5000], fein: [120, -200], unit: 0.02, licht: 1, calm: true, water: { deep: [0.028, 0.095, 0.09], shal: [0.12, 0.29, 0.24], sand: [0.42, 0.36, 0.26] },
     bounds: [-1500, -1500, 3000, 3000], lim: [-1450, 1450, -1450, 1450], start: [-60, -130], shore: [-33, -207, 2.6], mesh: [300, 1250, 6300, 1250, 6300],
     h(x, z) { return dunes(at('ellenbogen', x, z), x, z, 7, 1.9); }, bilder: () => bilder('ellenbogen'),
     deco(g, S) {
@@ -187,7 +186,7 @@ export const REAL = {
   },
   gold: {
     hint: 'Orther Reede: großes, flaches Stehrevier mit Südwestwind. Im Südosten steht die Fehmarnsundbrücke.',
-    name: 'Fehmarn, Gold', real: true, wind: -0.62, near: [4400, 4400], fein: [330, -200], unit: 0.02, licht: 1.1, calm: true, water: { deep: [0.016, 0.105, 0.115], shal: [0.10, 0.36, 0.33], sand: [0.44, 0.40, 0.29] },
+    name: 'Fehmarn, Gold', real: true, see: 900, baum: 11, wind: -0.62, near: [4400, 4400], fein: [330, -200], unit: 0.02, licht: 1.1, calm: true, water: { deep: [0.016, 0.105, 0.115], shal: [0.10, 0.36, 0.33], sand: [0.44, 0.40, 0.29] },
     bounds: [-1350, -1350, 2700, 2700], lim: [-1300, 1300, -1300, 1300], start: [190, -110], view: [1425, 2127], shore: [215, -110, 1.57], mesh: [300, 1150, 6400, 1150, 6400],
     h(x, z) { const h = at('gold', x, z); return h > 0.8 ? h + 0.5 * (fbm(x / 60, z / 60) - 0.45) : h; }, bilder: () => bilder('gold'),
     deco(g, S) {

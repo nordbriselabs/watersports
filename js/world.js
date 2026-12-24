@@ -158,13 +158,13 @@ export class Water {
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: /* glsl */`${WAVE_GLSL}
-      uniform vec2 uC; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG;
+      uniform vec2 uC; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
       void main(){ vec2 p=position.xz+uC; vQ=p; float dist=length(position.xz);
         vec3 c,G; vec2 D; chop(p,dist,c,D,G); vec4 s=swell(p); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
         float gx=(swell(p+vec2(e,0.)).x-s.x)/e, gz=(swell(p+vec2(0.,e)).x-swell(p-vec2(0.,e)).x)/(2.*e);
         vec3 P=vec3(p.x+D.x,c.x+s.x,p.y+D.y+s.z); P.y-=s.z*s.z*.05;
         P.y+=s.y*.22*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.);
-        vG=gust(p)*uGu.w; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
+        vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
@@ -172,8 +172,8 @@ export class Water {
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
-      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG;
-      void main(){
+      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
+      void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW)); /* im Windschatten ist das Wasser glatt */
         vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec2 p=vQ; p.y+=uFlow*uT; // Muster haften am Wasser und schwingen mit
@@ -182,22 +182,22 @@ export class Water {
         vec2 n0=ra*(texture2D(uNt,q*ra*.47-vec2(uT*.27,0.)).xy-.5), n1=rb*(texture2D(uNt,q*rb*.149-vec2(uT*.15,0.)).xy-.5), n2=texture2D(uNt,q*.041-vec2(uT*.075,0.)).xy-.5, n3=ra*(texture2D(uNt,q*ra*.0097-vec2(uT*.034,0.)).xy-.5);
         n0=wm*n0; n1=wm*n1; n2=wm*n2; n3=wm*n3;
         float near=exp(-dist*.02), mid=exp(-dist*.004);
-        vec2 dn=(n0*1.05*near+n1*1.05*mid*mid+n2*1.15*mid+n3*.6)*uRough*(.72+.65*vG);
+        vec2 dn=(n0*1.05*near+n1*1.05*mid*mid+n2*1.15*mid+n3*.6)*ro*(.72+.65*vG);
         // Schaum: nahe am Fahrer aus der Karte, weiter weg aus der Wellenhöhe geschätzt
         vec2 fe=abs(vQ-uC); float in1=1.-smoothstep(${(FOAM_M * 0.36).toFixed(1)},${(FOAM_M * 0.47).toFixed(1)},max(fe.x,fe.y)); vec2 fm=texture2D(uFm,vQ/${FOAM_M}.).rg*in1;
         float brk=texture2D(uFt,p*.013+w*.0016).g*.6+texture2D(uFt,p*.037-w*.002).b*.4, th=mix(.75,.3,uCap)-.1*vG;
         float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,vF.z/uHs)*smoothstep(.6-.3*uCap,.8-.3*uCap,brk)*(1.-in1); float fr=max(fm.r,max(vF.x,cap)), la=max(fm.g,fr);
         vec3 f1=texture2D(uFt,p*.17+n1*.05).rgb, f2=texture2D(uFt,p*.53+n1*.06).rgb, f3=texture2D(uFt,p*1.7).rgb;
         float pat=f1.r*.5+f2.r*.42+f3.r*.2, lace=smoothstep(1.02-la*.8,1.3-la*.55,pat+.1*f3.b)*smoothstep(.04,.3,la)*(.35+.5*la);
-        float thick=smoothstep(.42,.95,fr+(pat-.5)*.75), wind=smoothstep(.8,1.,uCap)*smoothstep(.55,1.1,texture2D(uFt,vec2(dot(p,uWind)*.012-uT*.012,dot(p,wp)*.12)+n2*.08).r+.25*vG)*pat*.4*mid;
+        float thick=smoothstep(.42,.95,fr+(pat-.5)*.75), wind=smoothstep(.8,1.,uCap)*smoothstep(.55,1.1,texture2D(uFt,vec2(dot(p,uWind)*.012-uT*.012,dot(p,wp)*.12)+n2*.08).r+.25*vG)*pat*.4*mid*smoothstep(.6,.9,vW);
         // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
         float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(1.1,.35,d0), smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.02-wash*.8,1.32-wash*.72,pat+.08*f3.b)*step(.01,wash);
         float fo=clamp(max(max(thick,lace),max(shor,wind)),0.,1.);
         vec3 N=normalize(vN+vec3(dn.x,0.,dn.y)*(1.-.5*fo)); if(!gl_FrontFacing) N=-N;
-        float nv=dot(N,V); if(nv<.06){ N=normalize(N+V*(.06-nv)); nv=.06; } float sg=mix(.10,.045,near)*uRough, F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); // raues Wasser spiegelt flach weniger als glattes
+        float nv=dot(N,V); if(nv<.06){ N=normalize(N+V*(.06-nv)); nv=.06; } float sg=mix(.10,.045,near)*ro, F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); // raues Wasser spiegelt flach weniger als glattes
         // Kleine Wellen verwischen die Spiegelung, sonst zeichnet sie Himmelskanten als Ringe nach
-        vec3 R=reflect(-V,N); R.y=abs(R.y)+.015+.05*uRough*(1.-.6*near); R=normalize(R); vec3 refl=textureLod(uRef,R,2.+uRough+1.3*(1.-near)).rgb;
-        vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.16,.075,near)*(.7+.4*uRough), r2=rg*rg, gd=nh*nh*(r2*r2-1.)+1.;
+        vec3 R=reflect(-V,N); R.y=abs(R.y)+.015+.05*ro*(1.-.6*near); R=normalize(R); vec3 refl=textureLod(uRef,R,2.+ro+1.3*(1.-near)).rgb;
+        vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.16,.075,near)*(.7+.4*ro), r2=rg*rg, gd=nh*nh*(r2*r2-1.)+1.;
         vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),60.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*3.2*smoothstep(-.02,.08,uSun.y);
         // Wasserkörper: Tiefe, Grund und Licht, das durch die Kämme scheint
         float dk=1.-exp(-vD*.55); vec3 body=mix(uShal,uDeep,dk);

@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -190,8 +190,8 @@ KARTE = """() => {
 # Freie Windrichtung: Autopilot fährt überall los, der Wind weht wirklich aus der gewählten Richtung
 RICHTUNG = """([sport, spot, dir]) => {
   Object.assign(T.cfg, { sport, spot, wind: 18, dir, light: 'tag' }); T.play(); let v = 0, bad = false, crash = ''; const a = dir * Math.PI / 180 - (T.SPOTS[spot].dreh || 0), W = [-Math.sin(a), Math.cos(a)]; /* dreh: Karte gegen Norden gedreht */
-  for (let i = 0; i < 720; i++) { T.advance(1 / 60); const p = T.P; if (![p.x, p.y, p.z, p.yaw].every(Number.isFinite)) bad = true; v = Math.max(v, p.u * 3.6); if (T.dead > 0) crash ||= T.msg(); }
-  T.cfg.dir = null; const w = Math.hypot(T.W.x, T.W.z) || 1; return { v: Math.round(v), bad, crash, gerade: (T.W.x * W[0] + T.W.z * W[1]) / w };
+  for (let i = 0; i < 720; i++) { T.inp.pb = sport === 'wing' && T.P.foil < 0.5; /* bei ablandigem Wind muss man pumpen */ T.advance(1 / 60); const p = T.P; if (![p.x, p.y, p.z, p.yaw].every(Number.isFinite)) bad = true; v = Math.max(v, p.u * 3.6); if (T.dead > 0) crash ||= T.msg(); }
+  T.inp.pb = false; T.cfg.dir = null; const w = Math.hypot(T.W.x, T.W.z) || 1; return { v: Math.round(v), bad, crash, gerade: (T.W.x * W[0] + T.W.z * W[1]) / w };
 }"""
 
 
@@ -316,6 +316,16 @@ def wizard(page, errors):
     page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', bar: 'einfach', size: 'passt', dir: null })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
 
 
+# Echter Wind: Der Start liegt bei jeder Windrichtung im Wind. Im Windloch wird der Fahrer langsamer, bekommt einen Hinweis und sieht den Wind am Fahrer
+STARTWIND = """spot => {
+  const o = []; for (const sport of ['kite', 'wing']) for (let d = 0; d < 360; d += 45) { Object.assign(T.cfg, { sport, spot, wind: 18, dir: d, bar: 'einfach', light: 'tag' }); T.setup(); const w = T.waves.wind(T.P.x, T.P.z, {}), s = T.SPOTS[spot].start; o.push([sport, d, +w.lo.toFixed(2), Math.round(Math.hypot(T.P.x - s[0], T.P.z - s[1])), +T.waves.ground(T.P.x, T.P.z).toFixed(1)]); } return o;
+}"""
+LOCH = """([sport, spot, dir]) => {
+  Object.assign(T.cfg, { sport, spot, wind: 18, dir, bar: 'einfach', light: 'tag' }); T.setup(); T.play(); const L = T.SPOTS[spot].lim, s = [T.P.x, T.P.z], w = {}; let b = null;
+  for (let x = L[0] + 150; x < L[1] - 150; x += 20) for (let z = L[2] + 150; z < L[3] - 150; z += 20) { if (T.waves.ground(x, z) > -1.8) continue; const v = T.waves.wind(x, z, w).lo, d = Math.hypot(x - s[0], z - s[1]); if (v < 0.48 && (!b || d < b[2])) b = [x, z, d, v]; }
+  const fahrt = ([x, z]) => { T.play(); let v = 0, kn = 0, tip = ''; for (let i = 0; i < 1500; i++) { if (i % 60 === 0) { T.P.x = x; T.P.z = z; } T.inp.pb = sport === 'wing' && T.P.foil < 0.5 && i < 600; T.advance(1 / 60); if (i % 6 === 0) T.hud(0.1); const t = document.getElementById('tip').textContent; if (t.includes('Windloch')) tip = t; if (i >= 1020) { v += T.P.u * 3.6 / 480; kn += parseFloat(document.getElementById('kn').textContent) / 480; } } T.inp.pb = false; return [Math.round(v), +kn.toFixed(1), !!tip]; };
+  return { platz: b.map(v => +v.toFixed(2)), frei: fahrt(s), loch: fahrt(b) };
+}"""
 # Überflug zum Start: endet hinter dem Fahrer, bleibt über dem Boden, springt nicht, danach lenkt der Spieler. Antippen kürzt ihn ab
 FLUG = """([sport, spot, bar]) => {
   Object.assign(T.cfg, { sport, spot, wind: 18, bar, light: 'tag', dir: null }); T.setup(); const malen = T.R.render; T.R.render = () => {}; /* nur die Kamera zählt */ T.play(true); const c = T.cam.position, hud = document.getElementById('hud'), S = T.SPOTS[spot]; let n = 0, tief = 1e9, ruck = 0, steil = 0, l = null, q = null, dreh = 0;
@@ -419,6 +429,14 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "wind"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for spot in NEU:
+                r = page.evaluate(STARTWIND, spot); print(f"Start im Wind {spot}: schwächster {min(a[2] for a in r)}, weitester Weg vom üblichen Start {max(a[3] for a in r)} m")
+                errors += [f"Start {spot} {a}" for a in r if a[2] < 0.7 or a[4] > -0.6]
+            for sport, spot, d in [("kite", "lauterbourg", 230), ("wind", "lauterbourg", 90), ("wing", "reschensee", 270), ("kite", "reschensee", 270)]:
+                r = page.evaluate(LOCH, [sport, spot, d]); print(f"Windloch {sport} {spot}: {r}")
+                if r["loch"][0] > r["frei"][0] * 0.75 or r["loch"][1] > r["frei"][1] * 0.7 or not r["loch"][2] or r["frei"][2]: errors.append(f"Windloch {sport} {spot}: {r}")
         if ARGS.teil in (None, "flug"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for sport, spot, bar in [("kite", p, "einfach") for p in NEU] + [("surf", "fluss", "einfach"), ("surf", "brouwersdam", "einfach"), ("sup", "gold", "einfach"), ("wing", "ellenbogen", "einfach"), ("wind", "reschensee", "einfach"), ("kite", "lauterbourg", "profi")]:

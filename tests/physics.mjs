@@ -2,6 +2,7 @@
 import { Waves, SEA } from '../js/waves.js';
 import { BoardBody } from '../js/board.js';
 import { Ragdoll } from '../js/ragdoll.js';
+import { rauigkeit, windfeld, lies } from '../js/wind.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -18,6 +19,13 @@ for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25
     const a = w.height(x, z); w.tick(0.004); dv = Math.max(dv, Math.abs((w.height(x, z) - a) / 0.004 - s.ht)); w.tick(-0.004);
   }
   ok(`Wellen ${spot} ${wind} kn`, err < 0.01 && fold > 0.1 && ds < 0.05 && dv < 0.15 && brk / n < 0.15, `Umkehrung ${(err * 1000).toFixed(1)} mm, engste Stelle ${fold.toFixed(2)}, Strömung bis ${vmax.toFixed(1)} m/s, brechend ${(brk / n * 100).toFixed(1)} %, Abweichung Neigung ${ds.toFixed(3)}, Hub ${dv.toFixed(3)} m/s`);
+}
+
+// ---------- Windfeld ----------
+{ // See mit 15 m hohem Wald im Westen (x < 0), der Wind weht einmal quer, einmal schräg vom Wald her und einmal aufs Ufer zu
+  const lim = [-300, 1500, -900, 900], R = rauigkeit(x => (x < 0 ? 1 : -3), x => (x < 0 ? 1 : 0), lim, 15), h = 16, reihe = (F, k) => [3, 5, 10, 20, 60].map(n => lies(F, n * h, 0, k));
+  for (const [n, a] of [['quer', 0], ['schräg', 0.6]]) { const F = windfeld(R, lim, Math.cos(a), Math.sin(a), 900), u = reihe(F, 0), o = reihe(F, 1), t = reihe(F, 2), s = reihe(F, 3), auf = r => r.every((v, i) => !i || v >= r[i - 1] - 0.01); ok(`Windschatten ${n}`, auf(u) && auf(o) && auf(s) && auf(t.map(v => -v)) && u[1] > 0.3 && u[1] < 0.55 && u[2] > 0.5 && u[2] < 0.8 && u[4] > 0.9 && o[1] > u[1] + 0.05 && t[0] > 0.8 && t[4] < 0.35 && s[0] < 0.35, `Wind in 3, 5, 10, 20, 60 Waldhöhen ${u.map(v => v.toFixed(2)).join(' ')}, am Kite ${o.map(v => v.toFixed(2)).join(' ')}, Wellen ${s.map(v => v.toFixed(2)).join(' ')}`); }
+  const F = windfeld(R, lim, -1, 0, 900); ok('Auflandiger Wind', lies(F, 160, 0, 0) > 0.85 && lies(F, 160, 0, 2) < 0.3 && lies(F, 160, 0, 3) > 0.9, `160 m vor dem Ufer ${lies(F, 160, 0, 0).toFixed(2)}`);
 }
 
 // ---------- Sturz ----------

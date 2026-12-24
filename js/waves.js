@@ -1,5 +1,6 @@
 // Wellenmodell: dieselbe Formel läuft hier (Physik) und im Wasser-Shader (Bild).
 import * as THREE from 'three';
+import { lies } from './wind.js';
 // Wasserteilchen laufen auf Kreisbahnen: am Kamm nach vorn, im Tal zurück. Jeder Punkt der Fläche hat deshalb einen
 // Ruhepunkt q und liegt waagerecht um D(q) daneben. Kämme werden dadurch enger, Täler weiter.
 const TAU = Math.PI * 2, G = 9.81, SHARP = 1.6, MEAN = 0.32;
@@ -17,6 +18,8 @@ const NORM = 1 / (4 * 0.36 * 0.8);
 const BREAK = { 12: 0.001, 18: 0.013, 25: 0.045, 33: 0.1 };
 const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
 
+// Ohne Windfeld weht es überall gleich und die Wellen sind überall ausgewachsen
+const OFFEN = new THREE.DataTexture(new Uint8Array([255, 255, 26, 255]), 1, 1); OFFEN.needsUpdate = true;
 export class Waves {
   constructor() {
     this.t = 0; this.ts = 0; this.comp = [];
@@ -26,7 +29,7 @@ export class Waves {
       uS: { value: new THREE.Vector4() },                                     // Höhe, Tempo, Abstand, Brechzone z
       uS2: { value: new THREE.Vector4() },                                    // Peel-Tempo, Front, Rücken, Modus
       uTs: { value: 0 }, uHs: { value: 1 }, uCapJ: { value: 0 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
-      uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
+      uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, uWf: { value: OFFEN }, uWb: { value: new THREE.Vector4(0, 0, 1, 1) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
     };
   }
   // Windsee aus Höhe und Länge: kurze Wellen reiten auf langen, Steilheit nimmt zum kurzen Ende leicht ab
@@ -45,11 +48,18 @@ export class Waves {
     const S = this.u.uSh.value, d = -this.ground(x, z); if (d > 1.4 || S.x <= 0) return 0; const f = S.y * this.ts + S.z * Math.max(d, 0) + 1.4 * Math.sin(x * 0.013 + z * 0.017) + 0.8 * Math.sin(x * 0.047 - z * 0.039), s = 0.5 + 0.5 * Math.sin(f + 0.6 * Math.sin(f));
     return S.x * ((s - 0.35) * (1 - sstep(0.15, 1.2, d)) + 0.9 * s ** 4 * sstep(0, 0.2, d) * (1 - sstep(0.45, 1.3, d)));
   }
+  // Windfeld aus wind.js, null: überall offener Wind
+  setField(F) {
+    if (F === this.F) return; this.F = F; let t = OFFEN; if (F) { t = F.tex ||= new THREE.DataTexture(F.d, F.nb, F.na); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.u.uWb.value.set(F.a0, F.b0, F.wa, F.wb); } this.u.uWf.value = t;
+  }
+  // Wind am Ort: lo am Wasser, hi in 18 m Höhe (beide 0 bis 1), tu Unruhe
+  wind(x, z, o) { const F = this.F; o.lo = F ? lies(F, x, z, 0) : 1; o.hi = F ? lies(F, x, z, 1) : 1; o.tu = F ? lies(F, x, z, 2) : 0.1; return o; }
+  sea(x, z) { return this.F ? lies(this.F, x, z, 3) : 1; }
   setWind(dx, dz, speed, amt) { this.g = { dx, dz, speed, amt }; }
-  // Böenfeld, zieht mit dem Wind übers Wasser (0 bis 1)
+  // Böenfeld, zieht mit dem Wind übers Wasser (0 bis 1). Hinter Land sind die Böen kürzer und zerrissen
   gust(x, z) {
     const u = this.u.uGu.value, a = u.x * x + u.y * z - u.z, b = -u.y * x + u.x * z, s = Math.sin(a * 0.023 + 1.7 * Math.sin(b * 0.019)) * 0.55 + Math.sin(a * 0.041 - b * 0.027 + 2.1) * 0.45;
-    return sstep(0.1, 0.8, s);
+    const g = sstep(0.1, 0.8, s), t = this.F ? lies(this.F, x, z, 2) * 0.55 : 0.055; return g + (sstep(-0.2, 0.9, Math.sin(a * 0.105 + 1.3 * Math.sin(b * 0.083)) * 0.5 + Math.sin(a * 0.068 + b * 0.121 + 1) * 0.5) - g) * t;
   }
   env(x, z) { return 0.86 + 0.3 * Math.sin(x * 0.021 + z * 0.013 - this.ts * 0.09) * Math.sin(z * 0.024 - x * 0.011 + this.ts * 0.07); }
   // lens: Wellenlängen, amp: Skala, dir: Windrichtung (Winkel)
@@ -76,7 +86,7 @@ export class Waves {
       if (!c.a) continue; const th = c.k * (c.dx * x + c.dz * z) - c.ph, s = Math.sin(th), q = Math.cos(th), e = Math.exp(SHARP * (s - 1)), d = SWAY * c.a, g = c.a * SHARP * q * e, j = d * c.k * s, m = d * c.w * s;
       h += c.a * (e - MEAN); X += d * q * c.dx; Z += d * q * c.dz; hx += g * c.k * c.dx; hz += g * c.k * c.dz; xx -= j * c.dx * c.dx; xz -= j * c.dx * c.dz; zz -= j * c.dz * c.dz; u += m * c.dx; v += m * c.dz; w -= g * c.w;
     }
-    const n = this.env(x, z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(x, z))) : 1); o.h = h * n; o.X = X * n; o.Z = Z * n; o.hx = hx * n; o.hz = hz * n; o.xx = xx * n; o.xz = xz * n; o.zz = zz * n; o.u = u * n; o.v = v * n; o.w = w * n; return o;
+    const n = this.env(x, z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(x, z))) : 1) * this.sea(x, z); o.h = h * n; o.X = X * n; o.Z = Z * n; o.hx = hx * n; o.hz = hz * n; o.xx = xx * n; o.xz = xz * n; o.zz = zz * n; o.u = u * n; o.v = v * n; o.w = w * n; return o;
   }
   // Ruhepunkt, dessen Wasser gerade bei x,z liegt
   rest(x, z, o = {}) {
@@ -86,9 +96,9 @@ export class Waves {
   }
   // Verdichtung der Fläche: 1 in Ruhe, klein am Kamm. Unter der Schwelle bricht die Welle.
   capJ(part) {
-    if (!part) return -9; const J = [], o = {}, map = this.map; this.map = null; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+    if (!part) return -9; const J = [], o = {}, map = this.map, F = this.F; this.map = this.F = null; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
     for (let i = 0; i < 6000; i++) { this.raw(R() * 4000, R() * 4000, o); J.push((1 + o.xx) * (1 + o.zz) - o.xz * o.xz); }
-    this.map = map; return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
+    this.map = map; this.F = F; return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
   }
   chop(x, z) { return this.rest(x, z, tr).h; }
   // Brandungswelle an Position x,z: Höhe h, Abstand vor dem Kamm d, Schaum f
@@ -131,10 +141,13 @@ float swash(vec2 p,float d){ float f=uSh.y*uTs+uSh.z*max(d,0.)+1.4*sin(p.x*.013+
 float shore(vec2 p){ float d=-ground(p); if(d>1.4||uSh.x<=0.) return 0.; float s=swash(p,d);
   return uSh.x*((s-.35)*(1.-smoothstep(.15,1.2,d))+.9*s*s*s*s*smoothstep(0.,.2,d)*(1.-smoothstep(.45,1.3,d))); }`;
 export const WAVE_GLSL = /* glsl */`
-uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu;
+uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu,uWb; uniform sampler2D uWf;
 ${SHORE_GLSL}
+// Windfeld: Wind am Wasser, Wind oben, Unruhe, Wellenhöhe
+vec4 windf(vec2 p){ return texture2D(uWf,clamp((vec2(dot(p,vec2(-uGu.y,uGu.x)),dot(p,uGu.xy))-uWb.yx)/uWb.wz,0.,1.)); }
 float gust(vec2 p){ float a=dot(p,uGu.xy)-uGu.z, b=dot(p,vec2(-uGu.y,uGu.x));
-  return smoothstep(.1,.8,sin(a*.023+1.7*sin(b*.019))*.55+sin(a*.041-b*.027+2.1)*.45); }
+  float g=smoothstep(.1,.8,sin(a*.023+1.7*sin(b*.019))*.55+sin(a*.041-b*.027+2.1)*.45);
+  return mix(g,smoothstep(-.2,.9,sin(a*.105+1.3*sin(b*.083))*.5+sin(a*.068+b*.121+1.)*.5),windf(p).b*.55); }
 // x: Höhe, y: Schaum, z: Vorwurf der Lippe, w: Nähe zur Brechkante
 vec4 swell(vec2 p){
   if(uS2.w<.5) return vec4(0.);
@@ -158,5 +171,5 @@ void chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
   for(int i=0;i<${N};i++){ vec4 w=uW[i]; float a=w.w*exp(-dist*w.z*.012);
     float th=w.z*dot(w.xy,p)-uP[i], s=sin(th), c=cos(th), e=exp(${SHARP}*(s-1.)), d=${SWAY.toFixed(3)}*a;
     o.x+=a*(e-${MEAN}); o.yz+=a*${SHARP}*c*e*w.z*w.xy; D+=d*c*w.xy; G-=d*w.z*s*vec3(w.x*w.x,w.x*w.y,w.y*w.y); }
-  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); n*=mix(.06,1.,smoothstep(0.,1.6,-ground(p))); o*=n; D*=n; G*=n;
+  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); n*=mix(.06,1.,smoothstep(0.,1.6,-ground(p)))*windf(p).a; o*=n; D*=n; G*=n;
 }`;
