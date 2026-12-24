@@ -44,6 +44,14 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 
 Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
+### Strandstart in Lauterbourg
+
+Beim Kiten in Lauterbourg beginnt die Fahrt auf der Landzunge. Ein Helfer hält den Kite am Rand des Windfensters. Ein Knopf führt durch den Start: „Daumen hoch“, der Helfer lässt los, der Kite steigt in den Zenit. „Laufen“ halten, dann geht der Fahrer mit dem Board unterm Arm ins Wasser und setzt sich hin. „Los“ lässt den Kite abtauchen und zieht ihn aufs Board. Am Rechner macht das alles die Leertaste.
+
+„Überspringen“ (Enter) startet sofort auf dem Wasser. Im Menü beim Kite lässt sich der Strandstart auch ganz abschalten. Nach einem Sturz geht es wie bisher im Wasser weiter.
+
+Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Helfer steht an Land quer zum Wind, der Weg zum Wasser ist frei, und vom Einstieg aus sind 200 m Platz zum Losfahren. Bis zum Wasserstart folgt der Kite einer festen Bahn, danach rechnet die Flugphysik. Den Test startet `--teil strand`.
+
 ### S-Kurven und Loop beim Fahren
 
 Der Knopf „S-Kurve“ (am Rechner X) zieht den Kite im Takt auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Im Profi-Modus lenkst du die Bar dafür selbst im Wechsel nach links und rechts. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
@@ -94,6 +102,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |

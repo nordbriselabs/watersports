@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -397,6 +397,22 @@ def serve(route):
     route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
 
 
+# Strandstart in Lauterbourg: Helfer und Fahrer stehen an Land, der Kite steigt am Fensterrand, am Ende fährt der Fahrer
+STRAND = """dirs => { const draw = T.R.render; T.R.render = () => {}; const o = [], D = T.SPOTS.lauterbourg;
+  for (const dir of dirs) { Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind: 18, dir, light: 'tag', bar: 'einfach', start: 'strand' }); T.play(); const L = T.P.ss?.L; if (!L) { o.push({ dir, ok: 0 }); continue; }
+    const r = { dir, ok: 1, land: D.h(...L.a), helfer: D.h(...L.k), tief: -D.h(...L.b), lang: Math.hypot(L.k[0] - L.a[0], L.k[1] - L.a[1]), nah: 99, sprung: 0, minKite: 99, steht: 0 }, x = T.P.x, z = T.P.z; let i = 0, ks = 0;
+    for (; i < 120; i++) T.advance(1 / 60); r.steht = Math.hypot(T.P.x - x, T.P.z - z) + (T.P.ss.ph === 'warten' ? 0 : 9);
+    for (i = 0; i < 2400 && T.P.ss; i++) { const k0 = T.P.K.k.clone(), px = T.P.x, pz = T.P.z; T.inp.btn = i % 20 < 10 || T.P.ss.ph === 'gehen'; T.advance(1 / 60); if (i % 6 === 0) T.draw(0.1); r.sprung = Math.max(r.sprung, T.P.K.k.distanceTo(k0) * 22, Math.hypot(T.P.x - px, T.P.z - pz)); if (T.P.ss) r.minKite = Math.min(r.minKite, T.P.K.k.y); for (const m of T.life.men) if (m.x !== undefined && T.P.ss) r.nah = Math.min(r.nah, Math.hypot(m.x - T.P.x, m.z - T.P.z)); }
+    r.t = i / 60; T.inp.btn = false; let v = 0, fall = 0, dry = 0; for (i = 0; i < 600; i++) { T.advance(1 / 60); v = Math.max(v, T.P.u * 3.6); fall = fall || T.dead; dry = Math.max(dry, T.P.dry || 0); } Object.assign(r, { v, fall, dry, weg: Math.hypot(T.P.x - L.b[0], T.P.z - L.b[1]), aus: !T.st.land }); o.push(r); }
+  T.R.render = draw; return o; }"""
+# Überspringen, Überflug davor, Knöpfe in beiden Bar-Modi, andere Reviere und Sportarten ohne Strandstart
+STRAND2 = """() => { const draw = T.R.render; T.R.render = () => {}; const an = i => { const e = document.getElementById(i); return !e.hidden && getComputedStyle(e).display !== 'none'; }, o = { knopf: [] }, set = c => Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind: 18, dir: null, light: 'tag', bar: 'einfach', start: 'strand' }, c);
+  for (const bar of ['einfach', 'profi']) { set({ bar }); T.play(); T.advance(1 / 60); T.hud(0.3); const vor = [an('act'), an('weg'), an('stick'), an('bar'), an('pump'), an('lp')].map(Number).join(''); document.getElementById('weg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); T.advance(1 / 60); T.hud(0.3); o.knopf.push([vor, [an('act'), an('weg'), an('stick'), an('bar')].map(Number).join(''), !T.P.ss, !T.helfer.R.g.visible, -T.waves.ground(T.P.x, T.P.z) > 1]); }
+  set({}); T.play(true); o.flug = [!!T.fly, T.P.ss?.ph]; for (let i = 0; i < 600; i++) { T.advance(1 / 60); if (i % 6 === 0) T.draw(0.1); } o.flug.push(!!T.fly, T.P.ss?.ph);
+  T.menu(); for (let i = 0; i < 30; i++) { T.advance(1 / 60); T.draw(1 / 60); } o.menu = !T.P.ss && !T.helfer.R.g.visible && !T.st.land;
+  o.ohne = [{ start: 'wasser' }, { sport: 'wing' }, { spot: 'gold' }].map(c => { set(c); T.play(); return !T.P.ss && !T.helfer.R.g.visible; }); T.cfg.start = 'wasser'; T.R.render = draw; return o; }"""
+
+
 def main():
     import base64
 
@@ -437,6 +453,14 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "strand"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for r in (page.evaluate(STRAND, [d])[0] for d in (None, *(i * 22.5 for i in range(16)))):
+                if not r["ok"]: errors.append(f"Strandstart: kein Platz bei Wind aus {r['dir']} Grad"); continue
+                print(f"Strandstart, Wind aus {r['dir'] if r['dir'] is not None else 'typischer Richtung'}: Helfer {r['lang']:.1f} m weg, los nach {r['t']:.1f} s, dann {r['v']:.0f} km/h und {r['weg']:.0f} m weit, nächster Spaziergänger {r['nah']:.1f} m")
+                if r["land"] < 0.3 or r["helfer"] < 0.1 or r["tief"] < 0.7 or not 20 < r["lang"] < 24 or r["steht"] > 0.05 or not 10 < r["t"] < 25 or r["sprung"] > 1 or r["minKite"] < 0.05 or r["nah"] < 0.8 or r["v"] < 20 or r["weg"] < 30 or r["fall"] or r["dry"] > 0.35 or not r["aus"]: errors.append(f"Strandstart: {r}")
+            r = page.evaluate(STRAND2); print("Strandstart, Knöpfe und Abbruch:", r)
+            if r != {"knopf": [["110000", "1010", True, True, True], ["110000", "0011", True, True, True]], "flug": [True, "warten", False, "warten"], "menu": True, "ohne": [True, True, True]}: errors.append(f"Strandstart, Knöpfe und Abbruch: {r}")
         if ARGS.teil in (None, "skurve"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for wind, l in ((12, 1), (12, 0.5), (18, 1), (18, 0.5), (25, 1), (33, 1)):
