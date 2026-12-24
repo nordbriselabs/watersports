@@ -621,6 +621,7 @@ function wasserStep(dt) {
 }
 // Wertung nach der Landung
 function landed(H, T, seq) {
+  P.lz = time;
   if (mode !== 'play') return; const hm = Math.round(H * 10) / 10, dez = v => String(v).replace('.', ','); if (!seq.length && !(H > 1.1)) return;
   if (hm > 3.5) life.cheer(); const r = rate(liste(), seq, H > 7 ? 'Riesensprung' : 'Sprung'), rc = rec('hoehe', hm); /* immer derselbe Sprung bringt nur die halbe Erfahrung */ const q = seq.join(); P.nochmal = q && q === zuletzt; zuletzt = q; add(Math.round(H * 30 + T * 20 + r.pts), r.name, `${dez(hm.toFixed(1))} m, ${dez(T.toFixed(1))} s Luft${r.mul > 1 ? `, Kombi ×${dez(r.mul)}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save(); P.nochmal = false;
 }
@@ -842,7 +843,7 @@ function hints() { const m = !phone; if (P.ss) return tip(m ? 'Dein Helfer hält
 let last = 0, slow = 0, frames = 0;
 function advance(dt) {
   readKeys(); let r = dt; while (r > 1e-5) { const h = Math.min(r, 1 / 60); time += h; waves.tick(h); step(h); r -= h; } if (lid === null) lookOff = damp(lookOff, 0, 1.2, dt);
-  if (mode === 'play' && buoy.visible) { bt += dt; const d = Math.hypot(P.x - buoy.position.x, P.z - buoy.position.z); if (d < 9) { nB++; add(100 + Math.max(0, Math.round(150 - bt * 3)), `Boje ${nB}`, `${Math.round(bt)} s`); placeBuoy(); } }
+  if (mode === 'play' && buoy.visible) { bt += dt; const d = Math.hypot(P.x - buoy.position.x, P.z - buoy.position.z); if (d < 9) { nB++; const n = 100 + Math.max(0, Math.round(150 - bt * 3)); if (time - (P.lz ?? -9) < 1.7) { score += n; lernen(n); tip(`Boje ${nB}: +${n} Punkte`, 2); } /* gerade gelandet: die Trickmeldung bleibt stehen */ else add(n, `Boje ${nB}`, `${Math.round(bt)} s`); placeBuoy(); } }
 }
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden || window.Intro?.ruht()) return; const dp = dt * tempo(dt); advance(dp); draw(dp); if (mode === 'play') hud(dt); sound(dt);
   if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
