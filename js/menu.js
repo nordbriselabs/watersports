@@ -13,6 +13,7 @@ const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 1
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
+const START = { strand: ['Strandstart', 'Helfer auf der Landzunge, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
 const THUMBS = ['lauterbourg', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
 /* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen } */
@@ -49,7 +50,7 @@ export function createMenu(g) {
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${g.KITES[v][1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
-    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Welcher Kite?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v))))]; },
+    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Welcher Kite?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; }))],
   };
 

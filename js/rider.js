@@ -1,5 +1,6 @@
 // Haltung des Fahrers je Sportart und Material: Boards, Segel, Kite, Wing, Paddel
 import * as THREE from 'three';
+import { landPose } from './strand.js';
 import { jibePose, feet, facing } from './jibe.js';
 import { canvas } from './world.js';
 import { Body } from './body.js';
@@ -120,6 +121,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
 export function poseRider(o, R, st, dt) {
+  if (st.land) return landPose(o, R, st, dt);
   const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air, lean = 0, fly = 0, load = 0 } = st, d = o.deck, T = {}, grip = {}, jib = st.jq > 0; let fast = 14;
   if (sport === 'surf') {
     if (prone > 0.5) {
@@ -148,6 +150,7 @@ export function poseRider(o, R, st, dt) {
     const bc = che.clone().addScaledVector(L, 0.53 - 0.14 * st.sheet).add(vec(0, -0.12, 0)); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar, bx = ax.clone().addScaledVector(L, -ax.dot(L)); if (bx.lengthSq() < 0.02) bx.copy(st.barAxis || ax); bx.normalize().addScaledVector(L, st.steer * 0.35).normalize(); o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(UP, bx); st.barAxis = bx; // Bar quer vor der Brust, die Seite der Lenkung wird herangezogen
     const foot = e => vec(e * 0.1 * Math.cos(al), d + up, -e * 0.27 * Math.sin(al));
     Object.assign(T, { pel, che, fL: foot(1), fR: foot(-1), hL: B.clone().addScaledVector(bx, 0.17), hR: B.clone().addScaledVector(bx, -0.17), ax, look: vec(-s * lerp(0.5, 0.2, w), 0.05, 0.9), kn: toe, el: vec(0, -1, 0) }); fast = 30;
+    if (st.auf > 0) { const q = st.auf * st.auf * (3 - 2 * st.auf); T.pel.lerp(vec(s * 0.52, -0.2, 0), q); T.che.lerp(vec(s * 0.84, 0.2, 0), q); } /* Wasserstart: aus dem Sitzen hoch aufs Board */
     const gr = st.grab || 0, off = st.off || 0, hb = F ? 'hR' : 'hL', hf = F ? 'hL' : 'hR'; grip.L = grip.R = bx; if (gr > 0.3 || off > 0.3) grip[hb[1]] = null; if (st.hang > 0.01) { const w = st.hang; T.pel.lerp(vec(s * 0.1, d + 0.92, -0.03), w); T.che.lerp(vec(s * 0.12, d + 1.4, 0), w); for (const q of [1, -1]) T[q > 0 ? 'hL' : 'hR'].lerp(vec(s * 0.12, d + 1.86, q * 0.3 * (F ? 1 : -1)), w); if (w > 0.25) grip.L = grip.R = null; } // hintere Hand greift, vordere bleibt an der Bar
     if (gr > 0.01) { T.pel.lerp(vec(s * 0.24, d + 0.5, -0.08), gr); T.che.lerp(vec(s * 0.1, d + 0.88, -0.14), gr); T[hb].lerp(vec(-s * 0.2, d + 0.02, -0.18), gr); T.look.lerp(vec(-s * 0.6, -0.4, 0.5), gr); }
     if (off > 0.01) { const H = vec(-s * 0.12, d + 0.78, -0.72); T[hb].lerp(H, off); T.fL.lerp(vec(-s * 0.05, d + 0.02, F ? 0.1 : -0.12), off); T.fR.lerp(vec(-s * 0.05, d + 0.02, F ? -0.12 : 0.1), off); T.pel.y += 0.1 * off; T.che.y += 0.1 * off; T[hf].copy(B); }
