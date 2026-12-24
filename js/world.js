@@ -13,7 +13,7 @@ vec3 CustomToneMapping( vec3 c ){ c=max(c*toneMappingExposure,0.); float l=dot(c
   vec3 s=1.-(1.-S0)*exp(-C*(c-s0)); vec3 w0=1.-smoothstep(vec3(0.),vec3(m),c), w2=step(vec3(s0),c); return clamp(t*w0+n*(1.-w0-w2)+s*w2,0.,1.); }`);
 
 // Dunst wächst überall gleich, auf dem Wasser wie an Land: schon ein paar hundert Meter machen die Luft sichtbar
-THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = 1.0 - exp( - pow( vFogDepth * fogDensity, 1.3 ) );');
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = 1.0 - exp( - pow( vFogDepth * fogDensity * 0.8, 1.3 ) );');
 
 // ---------- Rauschen ----------
 const ih = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
@@ -123,7 +123,7 @@ export class Sky {
 // ---------- Landschaften ----------
 export const SPOTS = {
   fluss: {
-    name: 'Flusswelle', wind: -1.5, water: { deep: [0.03, 0.13, 0.11], shal: [0.09, 0.34, 0.27], sand: [0.2, 0.25, 0.18] }, bounds: [-20, -80, 40, 160],
+    name: 'Flusswelle', wind: -1.5, water: { deep: [0.026, 0.080, 0.062], shal: [0.085, 0.215, 0.160], sand: [0.2, 0.25, 0.18] }, bounds: [-20, -80, 40, 160],
     h(x, z) { const a = Math.abs(x); return a < 7.5 ? -1.6 : 1.35 + ss(9, 60, a) * 3 * fbm(x / 20, z / 26) + ss(60, 260, a) * 7; },
   },
   ...REAL,

@@ -26,12 +26,12 @@ export class Water {
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: /* glsl */`${WAVE_GLSL}
-      uniform vec2 uC; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
+      uniform vec2 uC; uniform vec3 uPl; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
       void main(){ vec2 p=position.xz+uC; vQ=p; float dist=length(position.xz);
         vec3 c,G; vec2 D; chop(p,dist,c,D,G); vec4 s=swell(p); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
         float gx=(swell(p+vec2(e,0.)).x-s.x)/e, gz=(swell(p+vec2(0.,e)).x-swell(p-vec2(0.,e)).x)/(2.*e);
         vec3 P=vec3(p.x+D.x,c.x+s.x,p.y+D.y+s.z); P.y-=s.z*s.z*.05;
-        P.y+=s.y*.22*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.);
+        P.y+=s.y*smoothstep(1.,5.,length(p-uPl.xz))*(.20*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.)+.26*sin(p.x*.83-uTs*2.1+sin(p.y*.7))*sin(p.x*.31+p.y*.9+uTs*1.3)+.16*sin(p.x*4.7-p.y*1.9+uTs*6.)); P.y-=s.y*.22*(1.-smoothstep(1.,4.,length(p-uPl.xz))); /* Weißwasser brodelt; am Brett nicht (die Physik kennt diese Höhe nicht), dort liegt es etwas tiefer, damit das Heck frei bleibt */
         vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
@@ -59,11 +59,11 @@ export class Water {
         // Schaum: nahe am Fahrer aus der Karte, weiter weg aus der Wellenhöhe geschätzt. h ist die Rangliste: Wo sie hoch ist, hält sich Schaum am längsten
         vec2 fe=abs(vQ-uC); float in1=1.-smoothstep(${(FOAM_M * 0.36).toFixed(1)},${(FOAM_M * 0.47).toFixed(1)},max(fe.x,fe.y)); vec2 fm=texture2D(uFm,vQ/${FOAM_M}.).rg*in1;
         vec2 brk=texture2D(uFt,p*.011+w*.0016).ga; float bk=brk.x*.6+brk.y*.4, th=mix(.75,.3,uCap)-.1*vG;
-        float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,vF.z/uHs)*smoothstep(.62-.3*uCap,.82-.3*uCap,bk)*(1.-in1); float fr=max(fm.r,max(vF.x,cap)), la=max(fm.g,fr);
-        vec4 f1=texture2D(uFt,p*.117+n1*.05), f2=texture2D(uFt,rc*p*.31+n1*.09+n0*.03), f3=texture2D(uFt,p*1.9);
+        float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,vF.z/uHs)*smoothstep(.62-.3*uCap,.82-.3*uCap,bk)*(1.-in1); vec4 f1=texture2D(uFt,p*.117+n1*.05), f2=texture2D(uFt,rc*p*.31+n1*.09+n0*.03), f3=texture2D(uFt,p*1.9); // Weißwasser der Brandung: vorn und hinten ausgefranst, nach hinten löst es sich in Flecken auf
+        float wz=vF.x*smoothstep(.10,.62,vF.x*1.15+(f1.a-.5)*.75+(bk-.5)*.9), fr=max(min(fm.r,mix(1.,wz/max(vF.x,.05),step(.05,vF.x)*.8)),max(wz,cap)), la=max(fm.g,fr);
         float h=f1.r*.52+f2.r*.40+f3.b*.12, am=max(fr*1.05,la*.66)+.25*(vG*uCap*.2), so=mix(.30,.045+.10*fr,near), sw=1.04-am*.98;
         float ne=smoothstep(sw-so,sw+so,h)*smoothstep(.02,.16,la), thick=smoothstep(.30,.85,fr+(h-.5)*1.1);
-        float wind=smoothstep(.62,1.,uCap)*smoothstep(.50,.86,texture2D(uFt,vec2(dot(p,uWind)*.009-uT*.009,dot(p,wp)*.085)+n2*.06).r+.22*vG)*smoothstep(.35,.75,h)*.5*mid*smoothstep(.6,.9,vW);
+        float wind=uCap<.63?0.:smoothstep(.62,1.,uCap)*smoothstep(.50,.86,texture2D(uFt,vec2(dot(p,uWind)*.009-uT*.009,dot(p,wp)*.085)+n2*.06).r+.22*vG)*smoothstep(.35,.75,h)*.5*mid*smoothstep(.6,.9,vW);
         // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
         float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(1.1,.35,d0), smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.0-wash*.86-.05,1.0-wash*.86+.10,h)*step(.01,wash);
         float bf=exp(-bd*bd*260.)*step(bd,8.)*smoothstep(.1,.5,uBv)*smoothstep(.55,.85,h+.25*uBv)*.8; // Wasser quillt an der Brettkante weiß auf
@@ -77,17 +77,17 @@ export class Water {
         vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*3.4*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
         // Wasserkörper: Tiefe, Grund und Licht, das durch die Kämme scheint
         float dk=1.-exp(-vD*.55); vec3 body=mix(uShal,uDeep,dk);
-        vec2 cq=p*.13+n1*.12; float ca=texture2D(uFt,cq+uT*.011).g*texture2D(uFt,cq.yx*1.23-uT*.013).g; float caus=pow(clamp(ca*1.9,0.,1.),2.)*exp(-vD*.5)*smoothstep(.05,.5,vD);
+        float caus=0., lo=log2(max(dist*dist*.0016/max(V.y,.05),.5)); /* Stufe von Hand: In Verzweigungen kennt die Grafikkarte sie nicht */ if(vD<6.&&dist<90.){ vec2 cq=p*.13+n1*.12; float ca=textureLod(uFt,cq+uT*.011,lo).g*textureLod(uFt,cq.yx*1.23-uT*.013,lo).g; caus=pow(clamp(ca*1.9,0.,1.),2.)*exp(-vD*.5)*smoothstep(.05,.5,vD)*smoothstep(90.,50.,dist); }
         vec3 tr=exp(-vD*vec3(1.75,1.05,1.2)); body=uSand*(.72+1.6*caus)*tr+body*(1.-tr); body*=1.-.22*vG;
-        float up=clamp(vF.z/uHs*.9+.35,0.,1.3)+clamp(vF.w*.35,0.,1.), back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
+        float up=clamp(vF.z/uHs*.9+.35,0.,1.3)+clamp(vF.w*.45,0.,.35), /* Brandungswelle */ back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
         float lit=.5+.5*max(dot(N,uSun),0.), slope=1.-N.y*N.y;
-        vec3 sss=uShal*(up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
-        float sh=shade(vP+vec3(dn.x,0.,dn.y)*.22)*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); vec3 c=mix((body*lit+sss)*uAmb*(1.-.62*sh),refl,F)+spec*(1.-sh); if(!gl_FrontFacing) c=mix(c,uShal*uAmb*(1.5+1.2*uSunC*back)+f1.r*.12,.75*(1.-.85*fo)); // unter der Lippe leuchtet das Wasser durch
+        float wa=clamp(vF.w*.34,0.,1.); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
+        float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); vec3 c=mix((body*lit+sss)*uAmb*(1.-.62*sh),refl,F)+spec*(1.-sh); if(!gl_FrontFacing) c=mix(c,uShal*uAmb*(1.5+1.2*uSunC*back)+f1.r*.12,.75*(1.-.85*fo)); // unter der Lippe leuchtet das Wasser durch
         c*=1.-.45*exp(-bd*14.)*step(bd,8.); // dicht am Brett ist das Wasser dunkel, dort verdeckt es den Himmel
         float ld=length(vP.xz-(uPl.xz-uSun.xz/max(uSun.y,.25)*.7)); c*=1.-uShadow*.38*exp(-ld*ld*1.5)*smoothstep(1.4,3.5,uPl.y-vP.y); /* hoch in der Luft zeigt ein Fleck, wo man landet */
         // Schaum hat Körper: ein zweiter Blick in Richtung Sonne gibt den Bläschenhaufen Licht und Schatten
-        float re=clamp((h-(texture2D(uFt,p*.117+n1*.05+uSun.xz*.006).r*.52+texture2D(uFt,rc*p*.31+n1*.09+n0*.03+rc*uSun.xz*.012).r*.40+f3.b*.12))*2.6*near,-.5,.5);
-        vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.93,.96,.98)*uAmb*(.38+.42*max(dot(Nf,uSun),0.)+re*.55*uShadow+.16*f3.b*near+.13*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.35)*(1.-.5*sh);
+        float re=0.; if(fo>.03&&dist<60.) re=clamp((h-(textureLod(uFt,p*.117+n1*.05+uSun.xz*.006,lo).r*.52+textureLod(uFt,rc*p*.31+n1*.09+n0*.03+rc*uSun.xz*.012,lo+1.4).r*.40+f3.b*.12))*2.6*near,-.5,.5);
+        vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.93,.96,.98)*uAmb*mix(1.,.62+.62*f1.a,smoothstep(.3,.9,fr)*.7)*.98*(.42+.42*max(dot(Nf,uSun),0.)+re*.55*uShadow+.16*f3.b*near+.13*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.35)*(1.-.5*sh);
         c=mix(c,fc,fo*mix(.62,.95,thick));
         c*=1.-.10*vG*exp(-dist*.002);
         vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog,1.3)); c=mix(c,hz,fg);

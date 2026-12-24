@@ -54,7 +54,7 @@ const mats = {}; const board = sway => mats[sway] ||= (() => {
     s.fragmentShader = 'uniform sampler2D uA,uN; varying vec4 vU; varying vec3 vI,vR,vD; varying float vF,vH;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
     #include <color_fragment>
     vec4 ta=mix(texture2D(uA,vU.xz),texture2D(uA,vU.yz),vF), tn=mix(texture2D(uN,vU.xz),texture2D(uN,vU.yz),vF); float cv=max(ta.a,.004), lod=max(0.,log2(length(fwidth(vU.xz*vec2(${TW * VIEWS}.,${TH * KINDS.length}.)))));
-    vec3 tc=ta.rgb/cv; float ao=clamp(tn.a/cv,0.,1.); diffuseColor.rgb*=tc*tc*.5*cloudSh(vI.xz)*mix(.42,1.62,ao)*mix(.66,1.,smoothstep(0.,.35,vH)); diffuseColor.a=ta.a*(1.+.22*min(lod,4.))*(1.-smoothstep(.6,1.4,lod)*smoothstep(.93,.95,vH)); /* von fern mischt sich oben die Nachbarreihe hinein */`)
+    vec3 tc=ta.rgb/cv; float ao=clamp(tn.a/cv,0.,1.); diffuseColor.rgb*=tc*tc*.5*(1.+(texture2D(uNz,vU.xz*vec2(22.,15.)).g-.5)*1.1*(1.-smoothstep(-.5,1.5,log2(length(fwidth(vU.xz*vec2(22.,15.)*256.)))-1.)))*cloudSh(vI.xz)*mix(.42,1.62,ao)*mix(.66,1.,smoothstep(0.,.35,vH)); diffuseColor.a=ta.a*(1.+.22*min(lod,4.))*(1.-smoothstep(.6,1.4,lod)*smoothstep(.93,.95,vH)); /* von fern mischt sich oben die Nachbarreihe hinein */`)
     .replace('#include <normal_fragment_begin>', `vec3 no=tn.xyz/cv*2.-1.; no=vR*no.x+vec3(0.,no.y,0.)+vD*no.z; vec3 normal=normalize((viewMatrix*vec4(no,0.)).xyz);
     #if NUM_DIR_LIGHTS > 0
       normal=normalize(normal+.5*directionalLights[0].direction); /* Blätter lassen Licht durch, die Schattenseite wird nicht hart */
