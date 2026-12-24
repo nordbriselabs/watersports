@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -326,6 +326,14 @@ LOCH = """([sport, spot, dir]) => {
   const fahrt = ([x, z]) => { T.play(); let v = 0, kn = 0, tip = ''; for (let i = 0; i < 1500; i++) { if (i % 60 === 0) { T.P.x = x; T.P.z = z; } T.inp.pb = sport === 'wing' && T.P.foil < 0.5 && i < 600; T.advance(1 / 60); if (i % 6 === 0) T.hud(0.1); const t = document.getElementById('tip').textContent; if (t.includes('Windloch')) tip = t; if (i >= 1020) { v += T.P.u * 3.6 / 480; kn += parseFloat(document.getElementById('kn').textContent) / 480; } } T.inp.pb = false; return [Math.round(v), +kn.toFixed(1), !!tip]; };
   return { platz: b.map(v => +v.toFixed(2)), frei: fahrt(s), loch: fahrt(b) };
 }"""
+# S-Kurven und Loop beim Kiten während der Fahrt. Die Knöpfe werden wie auf dem Handy gedrückt, l schwächt den Wind ab
+SKURVE = """([wind, l, art, bar]) => {
+  const malen = T.R.render, D = 1 / 60; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', bar }); T.play(); T.inp.ax = T.inp.ay = 0; const w0 = T.waves.wind.bind(T.waves); T.waves.wind = (x, z, o) => { o = w0(x, z, o); o.lo *= l; o.hi *= l; return o; };
+  const x = T.P.x, z = T.P.z, b = document.getElementById(art === 'loop' ? 'lp' : 'pump'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })), r = { knopf: 0, v3: 0, v: 0, warn: 0, sturz: 0, zug: 0, weg: 0, runden: 0, msg: '', gut: true }; let n = 0, lo = 9, hi = -9, l0 = 0, pause = false, an = false; T.hud(1);
+  for (let i = 0; i < 1200; i++) { const t = i * D, K = T.P.K; if (i % 200 === 0) { T.P.x = x; T.P.z = z; } if (!b.hidden) r.knopf++; if (bar === 'profi') T.inp.tx = art === 's' ? Math.sign(Math.sin(t * 6.2832 / 2.4)) * 0.8 : 0; else if (art !== 'nie') { if (T.P.ov >= 0.5) pause = true; if (T.P.ov < 0.05) pause = false; const will = !(art === 'klug' && pause); if (will !== an && !b.hidden) { ev(will ? 'pointerdown' : 'pointerup'); an = will; } }
+    T.advance(D); T.hud(D); if (T.dead > 0) { r.sturz = +t.toFixed(1); r.msg = T.msg(); break; } if (!r.warn && T.P.ov >= 0.5) r.warn = +t.toFixed(1); if (i === 180) r.v3 = Math.round(T.P.u * 3.6); if (K.loop && Math.abs(K.lt) < l0 || K.loop && !l0) r.runden++; l0 = K.loop ? Math.abs(K.lt) + 1e-6 : 0; if (![T.P.x, T.P.y, T.P.u, K.T, K.k.x, K.k.y].every(Number.isFinite)) r.gut = false; if (i > 240) { n++; r.v += T.P.u * 3.6; r.zug = Math.max(r.zug, K.T); lo = Math.min(lo, K.phi * K.ks); hi = Math.max(hi, K.phi * K.ks); } }
+  ev('pointerup'); for (let i = 0; i < 480 && !r.sturz; i++) T.advance(D); r.ruhe = !T.P.K.loop && !(T.P.sk > 0.01); T.inp.tx = 0; delete T.waves.wind; T.R.render = malen; r.v = n ? Math.round(r.v / n) : 0; r.zug = Math.round(r.zug); r.weg = +(hi - lo).toFixed(2); return r;
+}"""
 # Überflug zum Start: endet hinter dem Fahrer, bleibt über dem Boden, springt nicht, danach lenkt der Spieler. Antippen kürzt ihn ab
 FLUG = """([sport, spot, bar]) => {
   Object.assign(T.cfg, { sport, spot, wind: 18, bar, light: 'tag', dir: null }); T.setup(); const malen = T.R.render; T.R.render = () => {}; /* nur die Kamera zählt */ T.play(true); const c = T.cam.position, hud = document.getElementById('hud'), S = T.SPOTS[spot]; let n = 0, tief = 1e9, ruck = 0, steil = 0, l = null, q = null, dreh = 0;
@@ -429,6 +437,20 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "skurve"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for wind, l in ((12, 1), (12, 0.5), (18, 1), (18, 0.5), (25, 1), (33, 1)):
+                nie, dauer, klug = (page.evaluate(SKURVE, [wind, l, a, "einfach"]) for a in ("nie", "s", "klug")); viel = wind * l > 15
+                print(f"S-Kurven {wind * l:g} kn: nach 3 s {dauer['v3']} statt {nie['v3']} km/h, im Schnitt {klug['v']} statt {nie['v']} km/h, Kite schwingt {klug['weg']} rad. Dauernd: Warnung nach {dauer['warn']} s, Sturz nach {dauer['sturz']} s {dauer['msg']}")
+                if nie["sturz"] or klug["sturz"] or not klug["gut"] or not nie["knopf"] or dauer["v3"] < nie["v3"] * 1.1 or klug["v"] < nie["v"] * 0.97 or klug["weg"] < 0.25 or bool(dauer["sturz"]) != viel or viel and (dauer["msg"][:18] != "Vom Kite umgerisse" or dauer["sturz"] - dauer["warn"] < 0.6): errors.append(f"S-Kurven {wind} kn x {l}: {nie} {dauer} {klug}")
+            for wind, l in ((12, 1), (12, 0.5), (18, 0.5), (25, 1)):
+                nie, r = (page.evaluate(SKURVE, [wind, l, a, "einfach"]) for a in ("nie", "loop")); wenig = wind * l < 13
+                print(f"Loop beim Fahren {wind * l:g} kn: {r['runden']} Runden, nach 3 s {r['v3']} statt {nie['v3']} km/h, im Schnitt {r['v']} statt {nie['v']} km/h, höchstens {r['zug']} N")
+                if r["sturz"] or not r["gut"] or not r["ruhe"] or (r["runden"] < 3 or r["v3"] <= nie["v3"] or r["v"] > 45 or r["zug"] > 2000 if wenig else r["runden"] or r["knopf"] > 60): errors.append(f"Loop {wind} kn x {l}: {nie} {r}")
+            for wind in (12, 18, 25):
+                nie, r = (page.evaluate(SKURVE, [wind, 1, a, "profi"]) for a in ("nie", "s"))
+                print(f"S-Kurven mit der Bar {wind} kn: {r['v']} statt {nie['v']} km/h")
+                if r["sturz"] and r["sturz"] - r["warn"] < 0.6 or r["v"] < nie["v"] * 0.85 or wind == 12 and r["v"] < nie["v"] * 2: errors.append(f"S-Kurven Bar {wind} kn: {nie} {r}")
         if ARGS.teil in (None, "wind"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:

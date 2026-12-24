@@ -44,6 +44,14 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 
 Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
+### S-Kurven und Loop beim Fahren
+
+Der Knopf „S-Kurve“ (am Rechner X) zieht den Kite im Takt auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Im Profi-Modus lenkst du die Bar dafür selbst im Wechsel nach links und rechts. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
+
+Der Knopf „Loop“ (am Rechner L) erscheint nur unter gut 13 Knoten Wind am Kite. Er fliegt einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er.
+
+Der Code steht in `sKurve` und `loopFly` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
+
 ### Tricks
 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
