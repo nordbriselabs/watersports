@@ -185,7 +185,10 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
-| `js/world.js` | Tonkurve, Himmel mit Wolken, Wasser, Landschaften |
+| `js/wasser.js` | Wasserfläche: Kräuselung, Spiegelung, Schaum, Farbe |
+| `js/muster.js` | malt die Muster für Kräuselung und Schaum beim Start |
+| `js/spray.js` | Gischt aus Tropfen und feinem Nebel |
+| `js/world.js` | Tonkurve, Himmel mit Wolken, Landschaften |
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
@@ -268,7 +271,7 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen:
 
 Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `js/game.js` setzt `swim` Trimm und Auftrieb je Sportart, beim Wingfoil auch den Auftrieb des Foils: Er wächst mit dem Quadrat der Fahrt und reißt nahe der Oberfläche ab. Beim Start schwimmt das Board, Mast und Foil hängen ganz im Wasser. `pump` bringt mit Zügen am Wing Fahrt ins Board, ab `LIFTV` steigt es aufs Foil. `tooFast` rechnet das Aushebeln: Über etwa 43 km/h mit voller Kraft steigt das Board, bis das Foil in der Luft hängt und der Fahrer stürzt. Vorher kommt eine Warnung, Stick zurück fängt es ab. Kurven auf Surfbrett und Foil entstehen aus der Schräglage. `airStep` fliegt die Sprünge: Der Bug steigt, das Rigg trägt mit, das Heck landet zuerst. `turns` erkennt Bögen auf der Welle.
 
-Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 30 Schichten mit Licht von der Sonne. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
+Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 38 Schichten mit Licht von der Sonne. `js/wasser.js` spiegelt diesen Himmel samt Ufer und legt Schaum nach einem Muster aus Blasen und Fäden darüber: Je mehr Schaum die Karte aus `js/foam.js` meldet, desto dichter schließt es sich. In der Brandung brodelt das Weißwasser im Bild etwas höher, als die Wellenformel sagt, direkt am Brett nicht. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
 
 Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtungen in eine Textur gemalt, mit Farbe, Normalen und Verdeckung. Im Spiel stehen dann flache Bilder da, die trotzdem richtig beleuchtet sind. Fenster, Türen, Putz und Ziegel rechnet `js/houses.js` aus der Lage auf der Wand in Metern, abends brennt in manchen Häusern Licht.
 
