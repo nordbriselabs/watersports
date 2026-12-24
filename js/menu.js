@@ -1,4 +1,5 @@
 // Menü als Wizard: ein Schritt pro Bild, am Ende eine Übersicht zum Ändern und Losfahren
+import { umriss } from './kites.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -14,13 +15,17 @@ export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
 const SUP = { foil: ['SUP-Foil', 'Vollgas paddeln, abheben, pumpen und auf Wellen gleiten'], normal: ['Normales SUP', 'Lang und stabil: Touren, Sprints und Tricks auf dem Board'] };
+const BRETT = { twintip: ['Twintip', 'mit Schlaufen, vorn wie hinten gleich'], direct: ['Directional', 'Wellenbrett ohne Schlaufen'] };
+// Kleine Bilder zu Kite und Brett
+const BRETTER = { twintip: '<rect x="3" y="11" width="58" height="13" rx="5" fill="#17323f" stroke="#f3f0e7" stroke-width="1.2"/><path d="M3 21L22 11H9Q3 11 3 16Z" fill="#e2572b"/><path d="M22 9.5v16M42 9.5v16" stroke="#f3f0e7" stroke-width="2.6" stroke-linecap="round"/>', direct: '<path d="M62 17.5C52 7 24 7.5 5 11Q2 17.5 5 24C24 27.5 52 28 62 17.5Z" fill="#f3f0e7"/><path d="M5 11Q2 17.5 5 24L17 25.7L13 9.8Z" fill="#1f8f96"/><path d="M4 17.5H61" stroke="#8b949a" stroke-width=".8"/><path d="M9 17.5h7M14 13h5M14 22h5" stroke="#14303c" stroke-width="1.8"/>' };
+const bild = (k, v) => { const e = el('i', 'bild'), z = (d, x) => `<path d="${d}" ${x}/>`; if (k === 'board') e.innerHTML = `<svg viewBox="0 0 64 34">${BRETTER[v]}</svg>`; else { const u = umriss(v); e.innerHTML = `<svg viewBox="0 0 64 34">${z(u.tuch, `fill="${u.farbe.tuch}"`)}${z(u.latten, `stroke="#14303c" stroke-width="${u.rohr ? 1.8 : 0.7}" fill="none"`)}${z(u.vorn, `stroke="${u.rohr ? '#f6f3ea' : u.farbe.kante}" stroke-width="${u.rohr ? 2.6 : 1.4}" stroke-linecap="round" fill="none"`)}</svg>`; } return e; };
 const START = { strand: ['Strandstart', 'Helfer auf der Landzunge, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
 const THUMBS = ['lauterbourg', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
-/* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen, buch } */
+/* g: { cfg, SPORTS, SPOTS, KITE, records(), loadSpot, spotFor(), apply(), play(), chart(), seen, buch } */
 export function createMenu(g) {
-  const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.KITES[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
-  const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['kite'] : cfg.sport === 'sup' ? ['sup'] : []), 'ende'];
+  const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.KITE[cfg.kite].m[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
+  const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['mat', 'kite'] : cfg.sport === 'sup' ? ['sup'] : []), 'ende'];
   let step = 'sport', back = false, want = '', busy = null; // back: aus der Übersicht geöffnet, danach dorthin zurück
 
   const dreh = () => g.SPOTS[cfg.spot].dreh || 0, typical = () => toDeg(g.SPOTS[cfg.spot].wind + dreh()), degree = () => cfg.dir ?? typical();
@@ -28,8 +33,8 @@ export function createMenu(g) {
     const a = toAng(deg) - dreh(), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
     return d > 0.9 ? 'Auflandig: Der Wind drückt dich zum Strand.' : d > 0.35 ? 'Schräg auflandig: gut zum Üben, du treibst zurück zum Strand.' : d > -0.35 ? 'Seitlich: Du fährst raus und wieder rein.' : d > -0.9 ? 'Schräg ablandig: Du treibst langsam vom Strand weg.' : 'Ablandig: Der Wind trägt dich hinaus. In echt gefährlich.';
   }
-  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
-  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', kite: 'Kite', sup: 'Board' };
+  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], mat: () => `${g.KITE[cfg.kite].n}, ${BRETT[cfg.board][0]}`, kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
+  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', mat: 'Kite und Board', kite: 'Größe, Steuerung', sup: 'Board' };
 
   function set(k, v) { if (k === 'sport' && g.spotFor(v, cfg.spot) !== cfg.spot) { cfg.spot = g.spotFor(v, cfg.spot); cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; g.apply(); }
   async function pick(k, v, b) { // Sportart oder Revier wählen, das Gelände dazu vorher laden
@@ -48,11 +53,12 @@ export function createMenu(g) {
   const BODY = {
     sport: () => ['Was fährst du?', grid('', Object.keys(SPORT).map(v => tile('sport', v, g.SPORTS[v].n, SPORT[v], b => { busy = pick('sport', v, b); })))],
     spot: () => ['Wohin geht es?', grid('two', (cfg.sport === 'surf' ? ['fluss', ...THUMBS.filter(v => g.SPOTS[v].wave)] : THUMBS).map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); if (v !== 'fluss') { const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); } return b; }))],
-    wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${g.KITES[v][1]} m²` : ''}`])))],
+    wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${g.KITE[cfg.kite].m[v][1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
     sup: () => ['Welches Board?', grid('', list('sup', Object.entries(SUP).map(([v, [n, s]]) => [v, n, s])))],
-    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Welcher Kite?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
+    mat: () => { const zeig = (k, v, n, s) => { const b = tile(k, v, n, s, () => { set(k, v); show('mat'); }); b.prepend(bild(k, v)); return b; }; return ['Welches Material?', grid('two', Object.entries(g.KITE).map(([v, o]) => zeig('kite', v, o.n, o.d))), grid('two', Object.entries(BRETT).map(([v, [n, s]]) => zeig('board', v, n, s)))]; },
+    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Größe und Steuerung', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; })), stand(true)],
     tricks: () => {
       const B = g.buch, zahl = $('wz'), auf = el('button', 'tile'), auto = el('button', 'typ', 'Auswahl dem Spiel überlassen'), T = [];
@@ -60,7 +66,7 @@ export function createMenu(g) {
       const tipp = t => { const S = B.slots().map(x => x.id), drin = S.includes(t.id); if (drin && S.length < 2) zahl.textContent = 'Ein Trick muss im Menü bleiben'; else if (!drin && S.length > 5) zahl.textContent = 'Alle 6 Plätze belegt, wähl erst einen ab'; else { B.wahl(drin ? S.filter(i => i !== t.id) : [...S, t.id]); neu(); } };
       const teile = [...new Set(B.alle.map(t => t.cat))].flatMap(c => [el('h2', '', c), grid('two', B.alle.filter(t => t.cat === c).map(t => { const b = el('button', 'tile'), s = el('span'), f = B.frei(t); s.append(el('b', '', t.n), el('small', '', f ? t.t : `Ab Level ${t.lv}`)); b.append(s); b.dataset.t = t.id; b.disabled = !f; if (f) { b.onclick = () => tipp(t); T.push([t, b]); } return b; }))]);
       const s = el('span'); s.append(el('b', '', 'Alle Tricks freischalten'), el('small', '', 'Zum Ausprobieren. Dein Level zählt weiter.')); auf.append(s); auf.dataset.t = 'alle'; auf.setAttribute('aria-pressed', B.offen); auf.onclick = () => { const y = $('menu').scrollTop; B.oeffnen(!B.offen); show('tricks'); $('menu').scrollTop = y; };
-      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return ['Deine Tricks', stand(), el('p', 'wahl', cfg.sport === 'sup' ? 'Markierte Tricks stehen im Menü hinter dem Knopf „Tricks“. Antippen wählt aus oder ab.' : 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
+      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' && cfg.board === 'direct' ? 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', cfg.sport === 'sup' ? 'Markierte Tricks stehen im Menü hinter dem Knopf „Tricks“. Antippen wählt aus oder ab.' : 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
     },
   };
 
