@@ -2,12 +2,14 @@
 // Das Modul kennt weder Spiel noch Bild und rechnet nur in Metern, Sekunden und Newton.
 const G = 9.81, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Bauart je Sportart. len: Abstand der Endpunkte von der Mitte, mb und inertia: Masse und Trägheit samt Füßen und Material,
-// plane: Gleitauftrieb je m und (m/s)², hull: Auftrieb im Stand je m Tiefe, keep und damp: So fest halten die Beine die Lage, h: halbe Dicke
+// direct: Kitebrett ohne Schlaufen, plane: Gleitauftrieb je m und (m/s)², hull: Auftrieb im Stand je m Tiefe, keep und damp: So fest halten die Beine die Lage, h: halbe Dicke
 export const HULLS = {
   kite: { len: 0.52, mb: 7, inertia: 2.2, plane: 210, hull: 330, keep: 190, damp: 34, h: 0.015 },
+  direct: { len: 0.66, mb: 6.5, inertia: 2.6, plane: 300, hull: 3000, keep: 400, damp: 58, h: 0.026 },
   surf: { len: 0.7, mb: 6, inertia: 2.4, plane: 340, hull: 4600, keep: 620, damp: 68, h: 0.031 },
   wind: { len: 0.88, mb: 17, inertia: 8, plane: 210, hull: 9000, keep: 1700, damp: 210, h: 0.052 },
   wing: { len: 0.62, mb: 11, inertia: 4, plane: 170, hull: 8200, keep: 420, damp: 80, h: 0.055 },
+  supfoil: { len: 0.85, mb: 13, inertia: 7, plane: 130, hull: 11500, keep: 360, damp: 120, h: 0.065 },
   sup: { len: 1.3, mb: 14, inertia: 14, plane: 90, hull: 18000, keep: 260, damp: 170, h: 0.065 },
 };
 const LEG = 5200, LEGD = 800, BODY = 1500; // Beinfeder und Dämpfung, Auftrieb des eingetauchten Fahrers je m

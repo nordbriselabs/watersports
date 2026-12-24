@@ -12,6 +12,16 @@ npm start        # http://localhost:8080
 
 Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Internetverbindung.
 
+## Intro
+
+Beim Start läuft ein Intro: Aus einem blinkenden Cursor entsteht das Logo von nordbriselabs, seine Welle wird zum Meer, der Kite aus dem Vereinslogo von Kitefun fliegt einen Loop und zieht den Schriftzug hinter sich her. Danach wischt eine Welle durchs Bild, der Titel schlägt ein und schrumpft auf seinen Platz im Menü. Das dauert gut acht Sekunden, ab dem zweiten Start läuft eine kurze Fassung von drei Sekunden (`luv-intro` im localStorage). Tippen, Klicken oder eine Taste überspringt. Wer im System weniger Bewegung eingestellt hat, sieht nur Überblendungen. Ton gibt es keinen, Browser erlauben ihn erst nach einer Berührung.
+
+Das Spiel lädt dahinter. Alles im Intro bewegt sich nur über `transform` und `opacity` und ist vorab geplant, deshalb läuft es auch weiter, während `setup()` rechnet. Das erste gezeichnete Bild übersetzt die Shader und hält auf manchen Geräten auch die Animation an. Es wartet darum, bis die Logos stehen. Dauert das Laden länger, bleibt erst das Logo stehen und bei langsamem Netz der Titel.
+
+`js/game.js` kennt vom Intro nur zwei Stellen: `Intro.laden` startet das Spiel, `Intro.ruht` hält die Schleife an, solange das Bild verdeckt ist. Fehlt `js/intro.js`, startet das Spiel wie ohne Intro. Mit `#test` läuft es nicht, `#intro` an der Adresse zeigt immer die lange Fassung. Den Test startet `--teil intro`.
+
+Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeichnet sie aus der Logodatei des Vereins nach, auf dunklem Grund wird Schwarz zu Hell und das Rot bleibt. E-Mail, Webadresse, Buggy und Landboard fehlen, die Leine läuft dort durch, wo im Original die Adresse steht. Die Schriftzüge sind Umrisse aus [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) und [Saira Condensed](https://github.com/Omnibus-Type/Saira), alle unter der [SIL Open Font License 1.1](https://openfontlicense.org/).
+
 ## Steuerung
 
 | | Handy | Tastatur |
@@ -29,6 +39,30 @@ Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
+### Kites und Boards
+
+Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Material?“, gespeichert mit den übrigen Einstellungen. Ohne Wahl fährst du Freeride-Kite und Twintip.
+
+| Kite | Bauart | Fahrgefühl |
+|---|---|---|
+| Freeride | Tubekite mit fünf Latten, wenig gebogen | Ruhig, springt hoch, viel Zeit in der Luft |
+| Wave | Tubekite mit drei Latten, kleiner gefahren | Dreht schnell und eng, wenig Zug im Loop, springt niedriger |
+| C-Kite | Fünf Latten, stark gebogen | Direkt, enger Loop mit vollem Zug, läuft weniger Höhe |
+| Matte | Softkite mit 31 Kammern, Waage und Bremsleinen | Viel Höhe am Wind, stark bei wenig Wind, gleitet lange, dreht langsam |
+
+Gemessen mit Twintip bei 18 Knoten, Sprünge vor dem Brouwersdam im Mittel:
+
+| Kite | halber Wind | voll angeluvt | Höhe gegen den Wind | Sprung | Luftzeit | Loop |
+|---|---|---|---|---|---|---|
+| Freeride 12 m² | 42 km/h | 28 km/h (66°) | 12 km/h | 7,1 m | 4,9 s | 1,9 s |
+| Wave 10 m² | 41 km/h | 27 km/h (69°) | 9 km/h | 5,0 m | 3,9 s | 1,4 s |
+| C-Kite 12 m² | 45 km/h | 28 km/h (68°) | 10 km/h | 5,7 m | 4,4 s | 1,6 s |
+| Matte 12 m² | 45 km/h | 28 km/h (63°) | 13 km/h | 9,2 m | 6,7 s | 2,5 s |
+
+Maße, Farben und Beiwerte stehen in `KITE` (`js/kites.js`). Die Beiwerte sind Faktoren zum Freeride-Kite. Sie sind geschätzt und folgen dem, was Hersteller und Tests über solche Kites schreiben, nicht eigenen Messungen.
+
+Das **Directional** ist ein Wellenbrett ohne Schlaufen mit drei Finnen. Die Nase bleibt immer vorn, deshalb wechselt nach der Halse der Fahrer die Füße und nicht das Board die Richtung. Bis dahin fährst du auf den Zehen (Toeside). Es gleitet früher an als das Twintip, carvt stärker über die Kante und springt niedriger ab. In der Luft hält eine Hand das Board oder der Wind drückt es an die Füße.
+
 ### Seitenwechsel beim Kiten
 
 Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
@@ -43,6 +77,21 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 | Wende mit 180° Rotation | normal | switch | neu |
 
 Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
+
+Das Directional hat eine eigene Liste (`TURNS_D`):
+
+| Technik | Beginnt | Endet | Seite |
+| --- | --- | --- | --- |
+| Halse auf Toeside | Heelside | Toeside | neu |
+| Halse mit Fußwechsel | Heelside | Heelside | neu |
+| Fußwechsel auf Toeside | Heelside | Toeside | gleich |
+| Wende mit Fußwechsel | Heelside | Heelside | neu |
+| Gesprungene Wende | Heelside | Toeside | neu |
+| Halse aus Toeside | Toeside | Heelside | neu |
+| Fußwechsel auf Heelside | Toeside | Heelside | gleich |
+| Wende aus Toeside | Toeside | Heelside | neu |
+
+Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. Den Test startet `--teil direkt3`.
 
 ### Strandstart in Lauterbourg
 
@@ -62,7 +111,7 @@ Der Code steht in `sKurve` und `loopFly` (`js/game.js`). Der zusätzliche Zug be
 
 ### Tricks
 
-Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfahrung: Kiten 36 Tricks, Windsurfen 26, Wingfoilen 25, Surfen 24, SUP 17. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es ein bis zwei Minuten bis Level 2 und drei bis sieben Minuten bis Level 4. Level 12 braucht beim Kiten gut eine Stunde, bei den anderen Sportarten hochgerechnet etwa genauso lang. Beim Surfen und auf dem SUP zählt alles doppelt, weil dort mehr Zeit zwischen den Tricks vergeht. Auf der Flusswelle zählt es weniger, sie läuft ohne Pause (`LERN` in `js/game.js`).
+Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfahrung: Kiten mit dem Twintip 36 Tricks, Windsurfen 26, Wingfoilen 25, Surfen 24, SUP 17. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es ein bis zwei Minuten bis Level 2 und drei bis sieben Minuten bis Level 4. Level 12 braucht beim Kiten gut eine Stunde, bei den anderen Sportarten hochgerechnet etwa genauso lang. Beim Surfen und auf dem SUP zählt alles doppelt, weil dort mehr Zeit zwischen den Tricks vergeht. Auf der Flusswelle zählt es weniger, sie läuft ohne Pause (`LERN` in `js/game.js`).
 
 In der Übersicht öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
 
@@ -74,7 +123,26 @@ Backrolls und Backloops drehen die Nase nach Luv, Frontrolls und Frontloops nach
 
 **Quellen und Grenzen.** Kiten: Namen und grobe Reihenfolge folgen dem Trickbaum von [kitesurfingofficial.com](https://kitesurfingofficial.com/tricks), der für diese Liste nur über Suchergebnisse einsehbar war. Windsurfen: Schwierigkeitsgrade der [Fahrtechnik bei dailydose.de](https://www.dailydose.de/windsurf-fahrtechnik/index.htm), dort haben die meisten Sprünge denselben höchsten Grad, die Reihenfolge darin ist eigen. Wingfoilen: Anleitungen von [GONG](https://www.gong-galaxy.com/en/blogs/how-to/frontside-360) und Grundpunkte der GWA-Trickliste 2023, die nur im Suchauszug lesbar war. Surfen: [Trickliste von ombe](https://www.ombe.co/guides/the-ultimate-list-of-surfing-tricks). Für SUP gibt es keine feste Trickliste, die Auswahl stützt sich auf [SUP Mag UK](https://standuppaddlemag.co.uk/2023/12/18/sup-freestyle/) und ist zum Teil eigen. Die Verteilung auf Level ist überall eigen. Die Tricks stehen in `TRICKS`, die Stufen in `STUFEN` (`js/tricks.js`), Freischaltung und Plätze in `frei` und `slots` (`js/game.js`), das Trickbuch in `js/menu.js`. Die Tests starten `--teil stufen` bis `--teil stufen6`.
 
-Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
+Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfahrung ist dieselbe wie beim Twintip, die Auswahl der sechs Tricks merkt sich das Spiel je Board:
+
+| Level | Tricks |
+|---|---|
+| 1 | Indy Grab, Melon Grab |
+| 2 | Backroll Grab, Stalefish |
+| 3 | Frontroll Grab, Tail Grab |
+| 4 | Kiteloop, Backroll, Nose Grab |
+| 5 | Frontroll, Shove-it |
+| 6 | Board-off, Frontside 360 |
+| 7 | Tic Tac, Double Backroll |
+| 8 | Backroll Kiteloop, Backroll Shove-it |
+| 9 | Frontroll Shove-it, Kickflip |
+| 10 | Double Frontroll, Tic Tac Kiteloop |
+| 11 | Shove-it 720, Frontroll Kiteloop, Backroll Kickflip |
+| 12 | Megaloop, Flat 3, Backroll Tic Tac |
+
+Beim Shove-it dreht sich das Board flach unter den Füßen, beim Kickflip um die Längsachse. Beim Tic Tac dreht es die Hand. Die Zuordnung zu Leveln ist auch hier eigen. Die Tests starten `--teil direkt` und `--teil direkt2`.
+
+Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
 
@@ -89,8 +157,9 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 - Bis zur Wahl läuft die Zeit kurz langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
-- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
-- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig und kräftig. Für den Sprint tippst du schnell auf den Knopf oder die Leertaste: Je schneller du tippst, desto höher die Schlagzahl, bis etwa 10 km/h. Der Ring um den Knopf zeigt deine Puste.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste J.
+- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig mit 7 bis 8 km/h. „Vollgas“ oder die Taste X zieht mit aller Kraft, solange du hältst: anfangs rund 13 km/h, nach etwa 40 Sekunden ist die Puste weg und du hältst rund 9 km/h. Der Ring um den Knopf zeigt deine Puste. Schnelles Tippen auf „Paddeln“ sprintet auch, dabei kommst du ohne Pause ins Kippeln.
+- Beim SUP wählst du im Menü das Board. Das SUP-Foil hebt mit Vollgas ab etwa 11 km/h ab. Oben wird aus „Vollgas“ der Knopf „Pumpen“ und aus „Paddeln“ der „Sprung“. Pumpen kostet Puste, ohne Pumpen sinkst du nach ein paar Sekunden. Läufst du mit einer Welle, zieht sie dich ganz ohne Pumpen: am Brouwersdam mit 25 bis 30 km/h bis kurz vor den Strand, auf den Seen helfen die Windwellen bei Wind von hinten. Pumpst du zu hastig, kommt das Foil raus. Pivots und Boardflips gehen mit Foil nicht.
 - Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
 - Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
@@ -106,6 +175,8 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
+| `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
+| `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
@@ -119,7 +190,8 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die sechs echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
-| `js/rider.js` | Haltung des Fahrers je Sportart, Material |
+| `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
+| `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
@@ -127,6 +199,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
+| `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
 | `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
@@ -202,7 +275,14 @@ Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mi
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
-Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
+Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht samt Leinen nicht mehr, kommt er auf den Fahrer zu: `K.s` ist die Lose in Metern. Das passiert vor allem, wenn man bei wenig Wind oder mit viel Fahrt auf den Kite zufährt. Werden die Leinen wieder straff, gibt es einen Ruck. Bleiben sie lose, stallt der Kite (`stallFly`):
+
+- **Frontstall:** Bar offen, oder der Fahrer hat den Kite überholt. Die Nase klappt zum Fahrer, der Kite fällt ins Windfenster und öffnet sich dort mit viel Zug. Rettung: anluven und kurz an der Bar ziehen.
+- **Backstall:** Bar herangezogen, im Profi-Modus auch ohne Lose, wenn man die Bar bei wenig Wind lange dichtzieht. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
+
+Im einfachen Modus stellt der Fahrer die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung und am Anfang eines Seitenwechsels stallt der Kite dort nicht. Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
+
+Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
 |---|---|---|---|---|---|
@@ -225,6 +305,8 @@ Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschrit
 
 Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
 
+Das SUP-Foil rechnet `supFoil` und nutzt sonst die Höhenregelung des Wingfoils (`swim`, `tooFast`). Das Foil ist größer und trägt schon ab `LO` (3 m/s). Auf der Vorderseite einer Welle treibt die Schwerkraft das Board an. Anhaltspunkte: Abheben bei etwa 10 bis 11 km/h, Fahrt zwischen 12 und 30 km/h, Sprint auf dem normalen SUP bis rund 15 km/h ([Danny Ching, 200 m](https://supracer.com/danny-ching-world-record/)). Die Werte zum Abheben stammen aus [Forenbeiträgen](https://gale.seabreeze.com.au/forums/Stand-Up-Paddle/Foiling/At-what-speed-does-your-foil-let-you-get-up-). Den Test startet `--teil supfoil`.
+
 ## Testen
 
 ```sh
@@ -232,7 +314,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
