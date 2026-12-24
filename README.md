@@ -31,6 +31,8 @@ Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 ### Tricks
 
+Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
+
 Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
 
 - Bis zur Wahl läuft die Zeit kurz langsamer.

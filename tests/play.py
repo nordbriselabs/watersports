@@ -150,6 +150,13 @@ FALL = """sport => {
 }"""
 
 # Fährt aufs Ufer zu: Das Board muss auf dem Grund liegen bleiben, nie darin versinken, und danach wieder ins Wasser kommen
+# Kleine Karte: Farbe an vielen Stellen gegen den echten Grund, Fahrer im Bild, Pfeil und Weg passen zusammen
+KARTE = """() => {
+  T.hud(1); const el = document.getElementById('map'); if (el.hidden) return { hidden: true }; const v = T.mapView(), M = v.M, g = M.cv.getContext('2d'), p = v.at(T.P.x, T.P.z); let n = 0, ok = 0, land = 0;
+  for (let j = 1; j < M.cv.height; j += 3) for (let i = 4; i < M.cv.width; i += 7) { const x = M.x0 + (i + 0.5) * M.m, z = M.z0 + (j + 0.5) * M.m, [a, b, w, l] = T.waves.map.b; if (x < a || x > a + w || z < b || z > b + l) continue; const y = T.waves.ground(x, z), c = g.getImageData(i, j, 1, 1).data; if (Math.abs(y) < 0.3) continue; n++; const isLand = c[0] > c[2]; land += isLand; ok += isLand === y > 0; }
+  const q = v.at(T.P.x + 100, T.P.z + 100), c = el.getContext('2d').getImageData(Math.round(p[0]), Math.round(p[1]), 1, 1).data;
+  return { hidden: false, n, ok: ok / n, land: land / n, in: p[0] >= 0 && p[1] >= 0 && p[0] <= 200 && p[1] <= 200, dir: q[0] > p[0] && q[1] > p[1], white: Math.min(c[0], c[1], c[2]) > 230 };
+}"""
 NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg")
 UFER_FAHRTEN = [(s, p) for p in ("meer", "see") for s in ("wind", "kite", "wing", "sup")]
 UFER_NEU = [(s, p) for p in NEU for s in ("wind", "kite", "sup")]
@@ -208,6 +215,11 @@ def main():
                 print(f"{sport:5} {spot:5} max. {r['vmax']:3} km/h  {' | '.join(r['log'])}")
                 if r["bad"] or r["vmax"] < 3:
                     errors.append(f"{sport}/{spot}: ungültige Position oder kein Vortrieb")
+                k = page.evaluate(KARTE)
+                if (sport, spot) == ("surf", "see"):
+                    if not k["hidden"]: errors.append("Karte auf der Flusswelle sichtbar")
+                elif k["hidden"] or k["n"] < 100 or k["ok"] < 0.99 or not 0.01 < k["land"] < 0.98 or not (k["in"] and k["dir"] and k["white"]):
+                    errors.append(f"{sport}/{spot}: Karte stimmt nicht {k}")
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
