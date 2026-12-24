@@ -58,6 +58,9 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
 - Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
+- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig und kräftig. Für den Sprint tippst du schnell auf den Knopf oder die Leertaste: Je schneller du tippst, desto höher die Schlagzahl, bis etwa 10 km/h. Der Ring um den Knopf zeigt deine Puste.
+- Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
+- Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
@@ -82,6 +85,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
+| `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
@@ -165,6 +169,16 @@ Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es 
 
 Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
 
+### Segel, Wing und SUP
+
+Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo.
+
+Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht über die Schräglage. Ab `HOT` hebt das Foil aus, ebenso bei zu viel Druck aus dem Pumpen (`P.dk` in `pump`). Das Windsurfsegel spürt Böen stärker als der Wing. Mit dem Tempo rückt die Kamera bei beiden näher ans Wasser, weitet den Blick und legt sich mit in die Kurve. `jump` begrenzt den Absprung, weil die Wellenbewegung an einer brechenden Kante kurz hochschießt.
+
+Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschritt `P.jb.q`, `js/jibe.js` macht daraus die Haltung. Bis vor den Wind folgt sie dem Kurs und lässt sich abbrechen. Etwa 25° dahinter schiftet der Fahrer. Das Windsurfsegel steht dann mit dem Schothorn voraus, die Füße wechseln, und der Baum schwingt über den Bug auf die neue Seite. Den Wing hebt er über den Kopf und greift um, fährt etwa eine Sekunde verkehrt herum weiter und wechselt erst dann die Füße. In der Mitte fehlt kurz der Druck, darum kostet eine Halse Fahrt.
+
+Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
+
 ## Testen
 
 ```sh
@@ -172,7 +186,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

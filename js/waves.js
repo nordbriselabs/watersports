@@ -113,6 +113,8 @@ export class Waves {
     return o;
   }
   height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h + this.shore(q.x, q.z); }
+  // Höhe in t Sekunden: Die Brandungswelle wandert bis dahin weiter
+  ahead(x, z, t) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp, this.ts + t).h + this.shore(q.x, q.z); }
   // Alles, was ein Körper vom Wasser spürt: Höhe h, Neigung sx/sz, Strömung vx/vz und ht, die Änderung der Höhe am festen Ort
   surface(x, z, o = {}) {
     const q = this.rest(x, z, tr), e = 0.35, S = this.s, a = this.swell(q.x, q.z, tmp), h = a.h, f = a.f, gx = (this.swell(q.x + e, q.z, tmp).h - this.swell(q.x - e, q.z, tmp).h) / (2 * e), gz = (this.swell(q.x, q.z + e, tmp).h - this.swell(q.x, q.z - e, tmp).h) / (2 * e), st = S.mode === 1 ? (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 : 0;
