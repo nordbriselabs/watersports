@@ -262,6 +262,13 @@ Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mi
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
+Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht samt Leinen nicht mehr, kommt er auf den Fahrer zu: `K.s` ist die Lose in Metern. Das passiert vor allem, wenn man bei wenig Wind oder mit viel Fahrt auf den Kite zufährt. Werden die Leinen wieder straff, gibt es einen Ruck. Bleiben sie lose, stallt der Kite (`stallFly`):
+
+- **Frontstall:** Bar offen, oder der Fahrer hat den Kite überholt. Die Nase klappt zum Fahrer, der Kite fällt ins Windfenster und öffnet sich dort mit viel Zug. Rettung: anluven und kurz an der Bar ziehen.
+- **Backstall:** Bar herangezogen, im Profi-Modus auch ohne Lose, wenn man die Bar bei wenig Wind lange dichtzieht. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
+
+Im einfachen Modus stellt der Fahrer die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung und am Anfang eines Seitenwechsels stallt der Kite dort nicht. Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
+
 Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |

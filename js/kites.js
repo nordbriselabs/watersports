@@ -4,15 +4,15 @@ import { canvas } from './world.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 // n, d: Name und Zeile im Menü. m: Größen je Wind (klein, passt, groß).
 // Flug, alles im Verhältnis zum Freeride-Kite: E Gleitzahl, C Auftrieb, T Drehen, R Radius im Loop, Z Zug im Loop, H Absprung, B Sinken im einfachen Modus
-// (die Matte trägt weiter), D Driften mit loser Leine, hoch: so viel Höhe (rad) läuft das Board mehr, takt: Dauer der S-Kurve
+// (die Matte trägt weiter), D Driften mit loser Leine, S so lange hält er lose Leinen aus, bevor er stallt, hoch: so viel Höhe (rad) läuft das Board mehr, takt: Dauer der S-Kurve
 export const KITE = {
-  freeride: { n: 'Freeride', d: 'fünf Latten, springt hoch', m: { 12: [14, 17, 19], 18: [10, 12, 14], 25: [7, 9, 11], 33: [5, 6, 7] }, E: 1, C: 1, T: 1, R: 1, Z: 1, H: 1, B: 1, D: 1, hoch: 0, takt: 1,
+  freeride: { n: 'Freeride', d: 'fünf Latten, springt hoch', m: { 12: [14, 17, 19], 18: [10, 12, 14], 25: [7, 9, 11], 33: [5, 6, 7] }, E: 1, C: 1, T: 1, R: 1, Z: 1, H: 1, B: 1, D: 1, S: 1, hoch: 0, takt: 1,
     form: { ar: 5.5, spitze: 0.27, p: 2.25, pfeil: 1.62, q: 2.1, bogen: 1.4, rund: 0.62, wolb: 0.23, rohr: [0.135, 0.05], latten: [-0.74, -0.4, 0, 0.4, 0.74], bauch: 0.085, waage: [0.15, 0.36, 0.6] }, farbe: { tuch: '#e2572b', feld: '#f3f0e7', spitze: '#14303c', kante: '#1a2126', rohr: 0x1b2329, naht: 0xf0b429, ende: 0xe2572b } },
-  wave: { n: 'Wave', d: 'drei Latten, dreht eng, driftet', m: { 12: [12, 14, 17], 18: [8, 10, 12], 25: [6, 8, 9], 33: [4, 5, 6] }, E: 0.94, C: 0.97, T: 1.32, R: 0.8, Z: 0.86, H: 0.84, B: 1.06, D: 2.2, hoch: -0.03, takt: 0.82,
+  wave: { n: 'Wave', d: 'drei Latten, dreht eng, driftet', m: { 12: [12, 14, 17], 18: [8, 10, 12], 25: [6, 8, 9], 33: [4, 5, 6] }, E: 0.94, C: 0.97, T: 1.32, R: 0.8, Z: 0.86, H: 0.84, B: 1.06, D: 2.2, S: 1.7, hoch: -0.03, takt: 0.82,
     form: { ar: 4.5, spitze: 0.33, p: 2.5, pfeil: 1.5, q: 1.9, bogen: 1.45, rund: 0.7, wolb: 0.25, rohr: [0.145, 0.055], latten: [-0.56, 0, 0.56], bauch: 0.12, waage: [0.2, 0.5] }, farbe: { tuch: '#1f8f96', feld: '#f0b429', spitze: '#f3f0e7', kante: '#12323f', rohr: 0xdfe3e2, naht: 0x12323f, ende: 0xf0b429 } },
-  c: { n: 'C-Kite', d: 'direkt, harter Loop, viel Pop', m: { 12: [14, 17, 19], 18: [10, 12, 14], 25: [7, 9, 11], 33: [5, 6, 7] }, E: 0.95, C: 1, T: 1.16, R: 0.88, Z: 1.24, H: 0.88, B: 1.12, D: 0.75, hoch: -0.04, takt: 0.92,
+  c: { n: 'C-Kite', d: 'direkt, harter Loop, viel Pop', m: { 12: [14, 17, 19], 18: [10, 12, 14], 25: [7, 9, 11], 33: [5, 6, 7] }, E: 0.95, C: 1, T: 1.16, R: 0.88, Z: 1.24, H: 0.88, B: 1.12, D: 0.75, S: 0.85, hoch: -0.04, takt: 0.92,
     form: { ar: 5, spitze: 0.52, p: 3.4, pfeil: 0.72, q: 2.4, bogen: 1.74, rund: 0.86, wolb: 0.26, rohr: [0.14, 0.075], latten: [-0.8, -0.42, 0, 0.42, 0.8], bauch: 0.07, waage: null }, farbe: { tuch: '#f0b429', feld: '#14303c', spitze: '#e2572b', kante: '#f3f0e7', rohr: 0x20262c, naht: 0xe2572b, ende: 0xf3f0e7 } },
-  matte: { n: 'Matte', d: 'gleitet weit, stark bei wenig Wind', m: { 12: [15, 18, 21], 18: [10, 12, 15], 25: [6, 8, 10], 33: [4, 5, 6] }, E: 1.22, C: 1.15, T: 0.72, R: 1.34, Z: 0.8, H: 1, B: 0.72, D: 0.7, hoch: 0.07, takt: 1.3,
+  matte: { n: 'Matte', d: 'gleitet weit, stark bei wenig Wind', m: { 12: [15, 18, 21], 18: [10, 12, 15], 25: [6, 8, 10], 33: [4, 5, 6] }, E: 1.22, C: 1.15, T: 0.72, R: 1.34, Z: 0.8, H: 1, B: 0.72, D: 0.7, S: 0.75, hoch: 0.07, takt: 1.3,
     form: { ar: 6.3, spitze: 0.2, p: 2.1, pfeil: 0.78, q: 2.2, bogen: 1.16, rund: 1, wolb: 0.05, dick: 0.15, zellen: 47 }, farbe: { tuch: '#e2572b', feld: '#f3f0e7', spitze: '#14303c', kante: '#f0b429' } },
 };
 const FL = 18.75; // Tuchfläche des Modells, damit der Maßstab in draw für jede Bauart stimmt

@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "stall", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -226,6 +226,17 @@ SUP = """([wind, kurs, tipp, sec, pause, still]) => {
   for (let i = 0; i < sec * 60; i++) { const t = i / 60, fast = tipp && !(pause && t % (2 * pause) > pause); T.inp.btn = still ? false : fast ? (t * tipp % 1) < 0.5 : true; const e = wr(T.P.yaw - y); T.inp.ax = !still && Math.abs(e) > 0.12 ? cl(e * 2.5) : 0; T.advance(1 / 60); if (T.dead) { fall = t; break; } if (!warn && document.getElementById('tip').textContent.startsWith('Du kippelst')) warn = t; if (t > 3) { v += Math.hypot(T.P.vx, T.P.vz) * 3.6; n++; yaw = [Math.min(yaw[0], e), Math.max(yaw[1], e)]; } }
   const r = { v: +(v / n).toFixed(1), rate: Math.round((T.st.stroke - s0) / 6.2832 / (fall || sec) * 60), warn: +warn.toFixed(1), fall: +fall.toFixed(1), msg: fall ? T.msg() : '', lee: +((T.P.x - x) * Math.sin(w0) + (T.P.z - z) * Math.cos(w0)).toFixed(1), nase: +((yaw[1] - yaw[0]) * 57.3).toFixed(1) };
   T.inp.btn = false; T.inp.ax = 0; document.getElementById('tip').textContent = ''; if (fall) { for (let i = 0; i < 300; i++) T.advance(1 / 60); r.back = !T.dead && T.P.tip === 0; } return r;
+}"""
+
+# Lose Leinen und Stalls: Fahrten, bei denen sie entstehen oder nicht, und ob man den Kite fangen kann
+STALL = """([art, bar, wind, kite, retten]) => {
+  const cl = x => Math.max(-1, Math.min(1, x)), wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), hin = z => { const o = off(); T.inp.ax = cl(wr(o - (Math.sign(o) || 1) * z) * 3); }; T.R.render = () => {};
+  Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind, bar, light: 'tag', start: 'wasser', dir: null, kite, board: 'twintip', size: 'passt' }); T.play(); for (let i = 0; i < 180; i++) T.advance(1 / 60); const K = T.P.K, x = T.P.x, z = T.P.z, o = { lose: 0, stall: '', n: 0, ende: '', ruck: 0, sag: 0 };
+  if (art === 'normal' || art === 'vorwind') { let was = null; for (let i = 0; i < 2400; i++) { if (i % 400 === 0) { T.P.x = x; T.P.z = z; } if (art === 'vorwind') hin(0.12); else T.inp.ax = 0; T.advance(1 / 60); const q = T.P.K; o.lose = Math.max(o.lose, q.s || 0); if (q.stall && !was) { o.n++; o.stall ||= q.stall; } was = q.stall; if (!isFinite(q.k.x + q.T + T.P.x)) o.nan = 1; } T.inp.ax = 0; return o; }
+  if (art === 'zeit') { let t = 0; for (; t < 400 && !K.stall; t++) { K.s = 1; T.inp.ax = 0; T.advance(1 / 60); } o.t = +(t / 60).toFixed(2); return o; }
+  K.s = 1.5; K.stall = art; K.sz = K.re = 0; K.sd = 0.4; const ky = K.k.y; let t = 0;
+  for (let i = 0; i < 900; i++) { const an = retten && i > 24; hin(o.ende ? 1.5 : an ? 1.75 : 0.35); T.inp.ty = o.ende ? 0 : an ? (art === 'front' ? 0.6 : -1) : (art === 'front' ? -0.3 : 0.9); T.advance(1 / 60); if (i % 10 === 0) { T.draw(1 / 60); o.sag = Math.max(o.sag, T.st.sl); if (T.scene.children.some(c => !isFinite(c.position.x))) o.nan = 1; } if (!o.ende && (K.down > 0 || !K.stall)) { o.ende = K.down > 0 ? 'wasser' : 'gefangen'; t = i; o.sek = +(i / 60).toFixed(1); o.msg = T.msg(); o.tiefer = K.k.y < ky; } if (o.ende && i < t + 90) o.ruck = Math.max(o.ruck, Math.round(K.T)); if (o.ende && i > t + 420) break; }
+  T.inp.ax = T.inp.ty = 0; o.wieder = K.down <= 0 && !K.stall && K.k.y > 0.1; o.sturz = T.dead > 0 ? T.msg() : ''; return o;
 }"""
 
 # SUP mit Vollgas-Knopf und SUP-Foil: abheben, pumpen, gleiten, Welle, Sprünge
@@ -695,6 +706,22 @@ def main():
             print(f"SUP Sprint: {kurz['v']} km/h bei {kurz['rate']} Schlägen/min. Mit Pausen {'Sturz' if klug['fall'] else 'kein Sturz'}, ohne Pause Warnung nach {voll['warn']} s und nach {voll['fall']} s „{voll['msg']}“, danach wieder auf dem Brett: {voll.get('back')}")
             if kurz["fall"] or klug["fall"] or kurz["v"] < ruhig["v"] * 1.4 or kurz["rate"] < 95 or voll["msg"] != "Vom Brett gefallen" or not 8 < voll["fall"] < 20 or not 0 < voll["warn"] < voll["fall"] - 1 or not voll.get("back"):
                 errors.append(f"SUP Sprint: {kurz} {klug} {voll}")
+        if ARGS.teil in (None, "stall"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(STALL, list(a))
+            for bar, wind in (("einfach", 12), ("einfach", 18), ("einfach", 25), ("profi", 18)):
+                r = L("normal", bar, wind, "freeride", 0); print("Fahrt mit straffen Leinen:", bar, wind, r)
+                if r["n"] or r["lose"] > 0.6 or r.get("nan"): errors.append(f"Stall ohne Grund {bar} {wind} kn: {r}")
+            r = L("vorwind", "einfach", 12, "freeride", 0); print("Bei wenig Wind auf den Kite zu:", r)
+            if not 1 <= r["n"] <= 6 or r["lose"] < 1 or r.get("nan"): errors.append(f"Vorwind bei 12 kn: {r}")
+            t = {k: L("zeit", "einfach", 18, k, 0)["t"] for k in ("freeride", "wave", "c", "matte")}; print("Stall nach Sekunden mit losen Leinen:", t)
+            if not t["wave"] > t["freeride"] > t["c"] > t["matte"] > 0.5: errors.append(f"Stallzeiten: {t}")
+            for bar, wind, kite in (("einfach", 12, "freeride"), ("einfach", 18, "matte"), ("einfach", 25, "c"), ("profi", 12, "freeride"), ("profi", 18, "wave"), ("profi", 25, "freeride")):
+                for art in ("front", "back"):
+                    r = L(art, bar, wind, kite, 1); print("Gerettet:", art, bar, wind, kite, r)
+                    if r["ende"] != "gefangen" or not 0.6 <= r["sek"] < 5 or r["sag"] < 1 or not r["tiefer"] or not r["wieder"] or r["ruck"] < 200 or r.get("nan"): errors.append(f"Rettung {art} {bar} {wind} {kite}: {r}")
+            for art in ("front", "back"):
+                r = L(art, "profi", 18, "freeride", 0); print("Nicht gerettet:", art, r)
+                if r["ende"] != "wasser" or art.capitalize() + "stall" not in r["msg"] or not r["wieder"]: errors.append(f"Ohne Rettung {art}: {r}")
         if ARGS.teil in (None, "supfoil"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(SUPFOIL, list(a))
             r = L("normal", "reschensee", 12, "voll", 60, 1.57); print("SUP Vollgas:", r)
