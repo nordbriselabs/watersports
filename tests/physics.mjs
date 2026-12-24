@@ -8,7 +8,7 @@ let bad = 0;
 const ok = (name, pass, info = '') => { if (!pass) bad++; console.log(`${pass ? 'ok    ' : 'FEHLER'} ${name}${info ? `: ${info}` : ''}`); };
 const sea = (spot, wind) => { const w = new Waves(); w.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 }); w.setSea(SEA[spot][wind], 0.35, 1, wind); for (let i = 0; i < 600; i++) w.tick(1 / 60); return w; };
 
-for (const spot of ['meer', 'see']) for (const wind of [12, 18, 25, 33]) {
+for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25, 33]) {
   const w = sea(spot, wind), o = {}; let err = 0, fold = 9, vmax = 0, dv = 0, ds = 0, brk = 0; const n = 3000;
   for (let i = 0; i < n; i++) {
     const x = (i * 7.31) % 400 - 200, z = (i * 13.77) % 400 - 200; w.rest(x, z, o); err = Math.max(err, Math.hypot(o.x + o.X - x, o.z + o.Z - z)); const J = (1 + o.xx) * (1 + o.zz) - o.xz ** 2; fold = Math.min(fold, J); if (J < w.u.uCapJ.value) brk++; vmax = Math.max(vmax, Math.hypot(o.u, o.v));
@@ -39,7 +39,7 @@ const run = (b, sec, v, up = 0, hz = 60, rail = 0) => { let lo = 9, hi = -9; for
 for (const wind of [12, 18, 25, 33]) { // über echten Seegang fahren, einmal mit 60 und einmal mit 30 Bildern
   const rms = {}, dry = {}; let worst = 0;
   for (const hz of [60, 30]) {
-    const w = sea('meer', wind), b = new BoardBody(), o = {}, v = 10; let x = 0, z = 0, s = 0, n = 0, d = 0; b.reset(w.height(0, 0));
+    const w = sea('brouwersdam', wind), b = new BoardBody(), o = {}, v = 10; let x = 0, z = 0, s = 0, n = 0, d = 0; b.reset(w.height(0, 0));
     for (let i = 0; i < 20 * hz; i++) { w.tick(1 / hz); x += v / hz; for (let k = 0; k < 3; k++) { w.surface(x + (k - 1) * 0.52, z, o); const p = b.pt[k]; p.h = o.h; p.sl = o.sx; p.rate = o.ht + o.sx * v; } b.step(1 / hz, v, 85, 550, 0.05, 0.06); const e = b.y - b.pt[1].h; if (i > hz) { s += e * e; n++; worst = Math.max(worst, Math.abs(e)); if (b.wet < 0.05) d++; } }
     rms[hz] = Math.sqrt(s / n); dry[hz] = d / n;
   }

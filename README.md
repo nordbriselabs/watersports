@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere folgen echtem Gelände: Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und der Baggersee von Lauterbourg. Dazu kommen eine erfundene Nordseeküste, ein Bergsee und eine Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: der Baggersee von Lauterbourg, Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
 
 ## Starten
 
@@ -49,6 +49,8 @@ Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
+
+Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
 
 Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
 
@@ -113,24 +115,31 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 
 ### Reviere
 
-`tools/build_spots.py` holt Höhenkacheln und schreibt je Revier zwei Raster: den Nahbereich (etwa 3 km, 8 bis 14 m Punktabstand) und das Umland (16 km). `js/spots.js` legt Dünen- und Felsdetails darüber und stellt die Wahrzeichen auf.
+`tools/build_spots.py` holt Luftbilder, Höhen und Karten und schreibt je Revier drei Stufen: den Startplatz (512 m, 2 m Punktabstand), den Nahbereich (3 bis 5 km) und das Umland (16 km). `js/spots.js` lädt sie, setzt Häuser, Straßen, Wald und Gras an die Stellen aus den Daten und stellt die Wahrzeichen von Hand auf.
 
 | | Echt | Geschätzt |
 |---|---|---|
-| Alle | Küstenlinie, Höhen, Lage zueinander | Wassertiefe, Strandneigung, Farben, Seegang, Autos, Leute, Bewuchs |
-| Brouwersdam | Verlauf des Damms | Lage von Straße, Pavillons, Kitezone und Port Zélande |
-| Reschensee | Tal und Gipfel, Lage und Höhe des Kirchturms | Fassade des Turms, Häuser, Straße |
-| Ellenbogen | Lage von List-Ost und Uthörn, Farben und Höhe des Turms | Lage von List-West, Küste im Königshafen (dort sind die Höhendaten falsch) |
-| Gold | Maße und Lage der Fehmarnsundbrücke, Lage und Aussehen des Leuchtturms Flügge | Winkel der Brücke, Deich, Windräder, Turm an der Strukkamphuk |
-| Lauterbourg | Umriss des Sees, Bodenfarben und Wald (Satellitenbild vom 11.08.2025), Lage und Grundriss von 1776 Gebäuden | Tiefe, Steg, Boote, Kieswerke, Bagger, Dachformen und viele Gebäudehöhen |
+| Alle | Ufer, Höhen, Bodenfarben, Wald, Straßen, Lage und Grundriss der Häuser | Wassertiefe, Seegang, viele Gebäudehöhen, Dachformen, Autos, Leute, Schilf |
+| Lauterbourg | Luftbild und Höhen am Boden, Form der Landzunge, Parkreihen, Kieswerke | Jollen und Kites auf der Zunge, Stege, Vereinsflagge |
+| Brouwersdam | Luftbild und Höhen am Boden, Damm, Strand, Port Zélande | Aussehen der Pavillons, Boote im Hafen |
+| Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
+| Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
+| Gold | Ufer und Felder aus dem Satellitenbild (10 m), Maße der Fehmarnsundbrücke | Feine Formen am Strand, Aussehen der Windräder |
 
-Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
+Die Fahne auf der Landzunge folgt einem Foto der echten Vereinsfahne von Kitefun (`fahne` in `js/spots.js`).
 
-Lauterbourg baut `tools/build_lauterbourg.py`. Dort liefern Satellitenbild und Karte zusätzlich eine Farbkarte (`lauterbourg.jpg`), ein Raster der Landarten und die Gebäude, beides hinten in `lauterbourg.bin`. In echt ist Kiten auf dem See laut Spotführern nur im Schulungsbetrieb erlaubt.
+Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
-Lauterbourg enthält veränderte Copernicus-Sentinel-Daten 2025 und Gebäude aus [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/).
+Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
-Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus.
+Die Daten sind bearbeitet und stammen aus diesen Quellen:
+
+- Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+- Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK. Höhen: AHN über PDOK
+- Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, Orthofoto 2023
+- Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
+- Übrige Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus
+- Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)
 
 ### Ufer
 
