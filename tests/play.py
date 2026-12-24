@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -131,6 +131,36 @@ POLAR = """wind => {
 }"""
 
 # Trick-Menü: Jeder Trick jeder Sportart wird im Sprung angetippt, muss gezählt werden und sicher enden. Zu spät gewählt zählt er nicht.
+# Seitenwechsel beim Kiten: jede Technik auf beiden Bugen fahren. Prüft Seite, Fußstellung, Dauer, Tempo danach und ob das Board oben bleibt
+WENDEN = """([wind, bar, spot]) => {
+  T.R.setPixelRatio(1); T.R.setSize(64, 36, false); const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, out = [];
+  let home = null; const lee = () => Math.sign(Math.sin(T.P.yaw - Math.atan2(T.W.x, T.W.z)));
+  const go = (id, bug) => { if (home) { T.P.x = home[0]; T.P.z = home[1]; run(30); } const l = lee(), s0 = T.score, name = T.wende(id); for (let i = 0; i < 120 && T.P.wish; i++) run(1); let t = 0, bad = false, deep = 0; while (name && t < 9 && T.P.mv) { run(1); t += 1 / 60; if (T.P.air && !T.P.hop || T.dead > 0) break; if (Math.round(t * 60) % 20 === 0) { T.draw(1 / 60); bad ||= T.rider.body.sk.bones.some(b => !b.matrixWorld.elements.every(Number.isFinite)); } }
+    const r = { id, bug, ok: name, t: +t.toFixed(1), seite: lee() === l, sw: !!T.P.tw, pts: T.score - s0, sturz: T.dead > 0, luft: !!T.P.air && !T.P.hop, bad }; run(540); r.kmh = Math.round(T.P.u * 3.6); r.halt = lee() === (r.seite ? l : -l) && !!T.P.tw === r.sw; out.push(r); };
+  const start = () => { Object.assign(T.cfg, { sport: 'kite', spot, wind, bar }); T.play(); T.inp.ax = T.inp.ay = T.inp.bx = T.inp.by = 0; run(600); }; start(); const x0 = T.P.x, z0 = T.P.z; // vor jeder Technik zurück in die Seemitte, sonst kommt bei viel Wind das Ufer dazwischen
+  if (spot !== 'see') { for (const id of ['hi', 'fi', 'w', 'wr']) { start(); go(id, 1); } return out; } // in den Wellen jedes Mal frisch, sonst kommt der Strand dazwischen
+  home = [x0, z0]; for (const bug of [1, 2]) { go('hi', bug); go('fo', bug); go('fi', bug); go('ho', bug); go('wr', bug); go('fo', bug); go('w', bug); if (bug === 1 && out[0].bug === 1) { /* drei Seitenwechsel plus Wende: gerade Zahl, also einmal extra */ T.wende('w'); run(700); } }
+  return out;
+}"""
+WENDE_FAHRTEN = ((12, "einfach", "see"), (25, "profi", "see"), (18, "einfach", "see"), (33, "einfach", "see"), (25, "einfach", "gold"), (33, "einfach", "meer"))
+# Bedienung dazu: Knopf, Menü beim Abfallen, Tasten und Abbruch durch Neustart
+WENDEKNOPF = """() => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); T.turnMenu(0.01); }, wm = document.getElementById('wm'), wk = document.getElementById('wk'), e = { preventDefault() {} }, key = code => dispatchEvent(new KeyboardEvent('keydown', { code })), lee = () => Math.sign(Math.sin(T.P.yaw - Math.atan2(T.W.x, T.W.z)));
+  const start = sport => { Object.assign(T.cfg, { sport, spot: 'see', wind: 18, bar: 'einfach' }); T.play(); T.inp.ax = 0; run(600); }, open = () => wm.classList.contains('show'), ids = () => [...wm.children].map(b => b.dataset.id).join(), out = {};
+  start('kite'); out.knopf = !wk.hidden && !open(); wk.onpointerdown(e); out.liste = open() && ids() === 'hi,fi,w,wr'; const box = [...wm.children].map(b => b.getBoundingClientRect()), hit = b => { const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(t); }; out.frei = [...wm.children].every(hit) && box.every(r => r.top > 0 && r.right <= innerWidth && r.height >= 44 && r.width >= 80); out.passt = [...wm.children].every(b => b.scrollWidth <= b.clientWidth);
+  wm.querySelector('[data-id=fi]').onpointerdown(e); out.tippen = T.P.mv?.id === 'fi' && !open(); run(300); out.switch = !!T.P.tw; key('KeyQ'); T.turnMenu(0.01); out.switchliste = open() && ids() === 'ho,fo'; key('Digit2'); out.taste = T.P.mv?.id === 'fo'; run(500); out.zurück = !T.P.tw;
+  T.inp.ax = lee(); for (let i = 0; i < 90 && !open(); i++) run(1); out.abfallen = open() && !!T.P.jibe; wm.querySelector('[data-id=hi]').onpointerdown(e); T.inp.ax = 0; out.umwahl = T.P.mv?.id === 'hi'; run(500); out.danach = !!T.P.tw && !T.P.mv;
+  start('kite'); let l = lee(); T.inp.ax = l; for (let i = 0; i < 400 && lee() === l; i++) run(1); T.inp.ax = 0; run(300); out.einfach = lee() === -l && !T.P.tw && !T.P.mv; T.wende('fi'); run(400); l = lee(); T.inp.ax = l; for (let i = 0; i < 400 && lee() === l; i++) run(1); T.inp.ax = 0; run(300); out.knueppelswitch = lee() === -l && !T.P.tw;
+  T.wende('fi'); run(400); T.keys.Space = 1; run(120); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(5); out.sprung = !!T.P.air && !T.P.tw && wk.hidden && !open(); start('kite'); T.wende('w'); run(60); start('kite'); out.neustart = !T.P.mv && !T.P.tw; start('wind'); out.nurkite = wk.hidden && !open() && !T.wende('w');
+  return out;
+}"""
+# Der Körper darf nicht verdreht sein: linke Hand, linker Fuß und linke Schulter liegen auf derselben Seite, Knie und Brust zeigen in dieselbe Richtung
+VERDREHT = """([sport, spot]) => {
+  T.R.setPixelRatio(1); T.R.setSize(64, 36, false);
+  Object.assign(T.cfg, { sport, spot, wind: 18, bar: 'einfach' }); T.play(); T.inp.ax = 0; for (let i = 0; i < 600; i++) { if (sport === 'surf') { T.inp.btn = !T.P.on; T.inp.ax = Math.max(-1, Math.min(1, -((T.P.on ? 1.05 : 0.1) - T.P.yaw) * 2.5)); if (T.P.on && T.P.ride > 1.5) break; } T.advance(1 / 60); } for (let i = 0; i < 40; i++) T.draw(1 / 30);
+  const p = T.rider.p, w = p.ax.clone().normalize(), d = (a, b) => p[a].clone().sub(p[b]).dot(w), up = p.che.clone().sub(p.pel), f = p.ax.clone().cross(up).normalize(); T.inp.btn = false; return { fuss: +d('fL', 'fR').toFixed(2), hand: +d('hL', 'hR').toFixed(2), knie: +f.dot(p.kn.clone().normalize()).toFixed(2) };
+}"""
+
 MENU = """sport => {
   T.R.setPixelRatio(1); T.R.setSize(64, 36, false);
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, out = {}; T.cfg.sport = sport; const tap = id => T.tm.querySelector(`[data-id="${id}"]`).onpointerdown({ preventDefault() {} });
@@ -203,8 +233,8 @@ QUER = """([wind, bar]) => {
   T.inp.btn = false; T.R.render = zeichne; T.cfg.bar = 'einfach'; const r = (a, b) => b ? Math.round(a / b * 100) : 100; px.sort((a, b) => a - b); return { fahrt: r(kite.fahrt, n.fahrt), luft: r(kite.luft, n.luft), mann: r(mann, n.fahrt + n.luft), px: Math.round(px[px.length >> 1]), loops };
 }"""
 # Anzeigen dürfen sich nicht überdecken
-FREI = """tricks => { T.hud(1); const tm = document.getElementById('tm'); tm.style.transition = 'none'; tm.classList.toggle('show', tricks); const R = ['v', 'sub', 'map', 'rose', 'kw', 'ics', 'stick', 'bar', 'act', 'hop', 'tm'].map(i => document.getElementById(i)).filter(e => e.offsetParent !== null && !e.hidden && (e.id !== 'tm' || tricks) && (e.id !== 'hop' || !tricks)).map(e => [e.id, e.getBoundingClientRect()]), o = [];
-  for (const [a, p] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q] of R) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } tm.classList.remove('show'); tm.style.transition = ''; return o; }"""
+FREI = """tricks => { T.hud(1); const tm = document.getElementById('tm'); tm.style.transition = 'none'; tm.classList.toggle('show', tricks === true); T.turnMenu(0.01); const wk = document.getElementById('wk'), wm = document.getElementById('wm'); wm.style.transition = 'none'; if (tricks === 'wenden') { for (let i = 0; i < 300 && wk.hidden; i++) { T.advance(1 / 60); T.turnMenu(0.01); } wk.onpointerdown({ preventDefault() {} }); if (!wm.classList.contains('show')) return ['Wenden-Menü öffnet nicht']; } const R = ['v', 'sub', 'map', 'rose', 'kw', 'ics', 'stick', 'bar', 'act', 'hop', 'wk', 'tm', 'wm'].map(i => document.getElementById(i)).filter(e => e.offsetParent !== null && !e.hidden && (e.id !== 'tm' || tricks === true) && (e.id !== 'wm' || tricks === 'wenden') && (e.id !== 'hop' && e.id !== 'wk' || !tricks)).map(e => [e.id, e.getBoundingClientRect()]), o = [];
+  for (const [a, p] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q] of R) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } tm.classList.remove('show'); tm.style.transition = wm.style.transition = ''; T.turnMenu(9); return o; }"""
 
 
 def wizard(page, errors):
@@ -260,6 +290,18 @@ FOAM = """() => {
 }"""
 
 
+# Leben am Ufer: Leute stehen auf Land und gehen, Möwen fliegen und fliehen, bei Regen ist weniger los.
+LEBEN = """spot => { const L = T.life, P = T.P, S = T.SPOTS[spot], run = n => { for (let i = 0; i < n; i++) L.step(1 / 30, P, T.W, i / 30); }, go = light => { Object.assign(T.cfg, { sport: 'sup', spot, wind: 12, light, dir: null }); T.play(); run(20); };
+  go('regen'); const rain = L.men.length; go('tag'); const on = L.men.filter(m => L.folk.instanceMatrix.array[m.i * 16 + 5] > 0), walk = on.filter(m => m.md === 1), a = walk.map(m => [m.x, m.z]), g = L.birds.map(b => b.p.clone()); run(90);
+  const way = walk.map((m, i) => Math.hypot(m.x - a[i][0], m.z - a[i][1])).sort((x, y) => x - y), fly = L.birds.filter((b, i) => !b.sit && b.p.distanceTo(g[i]) > 0.5).length, low = L.birds.filter(b => b.p.y < S.h(b.p.x, b.p.z)).length, sit = L.birds.find(b => b.sit);
+  let up = null; if (sit) { const o = [P.x, P.z]; P.x = sit.p.x; P.z = sit.p.z; run(1); up = !sit.sit; run(200); up = up && sit.p.y > S.h(sit.p.x, sit.p.z) + 3; [P.x, P.z] = o; }
+  const wet = on.filter(m => m.y < 0.05 || Math.abs(m.y - S.h(m.x, m.z)) > 0.02).length, nan = [...L.folk.instanceMatrix.array, ...L.gulls.instanceMatrix.array, ...L.dogs.instanceMatrix.array].some(v => !isFinite(v)); return { men: L.men.length, on: on.length, walk: walk.length, way: way.length ? +way[way.length >> 1].toFixed(2) : 0, rain, birds: L.birds.length, fly, low, up, wet, nan, dogs: L.dogs.count, innen: [L.folk, L.dogs].map(m => { const g = m.geometry, a = g.attributes.position.array, n = g.attributes.normal.array, x = g.index.array; let bad = 0; for (let i = 0; i < x.length; i += 3) { const [p, q, r] = [x[i] * 3, x[i + 1] * 3, x[i + 2] * 3], u = [0, 1, 2].map(k => a[q + k] - a[p + k]), v = [0, 1, 2].map(k => a[r + k] - a[p + k]), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (c[0] * (n[p] + n[q] + n[r]) + c[1] * (n[p + 1] + n[q + 1] + n[r + 1]) + c[2] * (n[p + 2] + n[q + 2] + n[r + 2]) < -1e-7) bad++; } return +(bad / (x.length / 3)).toFixed(3); }) }; }"""
+
+# Ton: rechnet je Lage acht Sekunden ohne Lautsprecher und misst Lautheit und Spitze.
+TON = """async () => { const { Sound } = await import('./js/sound.js'), out = {}, base = { aw: 9, v: 8, fly: false, foil: false, line: 0.3, river: false, wave: true, Hs: 0.8, shore: 60, pan: 0.5, trees: false, alp: false, rain: false, gulls: [[20, 0.4], [60, -0.6]] };
+  for (const [k, o] of Object.entries({ flaute: { aw: 1.5, v: 0.5, wave: false, Hs: 0.1, shore: 400, gulls: null }, strand: {}, sturm: { aw: 24, v: 14, rain: true, Hs: 1.4 }, berg: { alp: true, trees: true, wave: false }, fluss: { river: true, gulls: [] } })) { const x = new OfflineAudioContext(2, 22050 * 8, 22050), s = new Sound(); s.start(x); const q = { ...base, ...o }; for (let t = 0.1; t < 8; t += 0.1) x.suspend(t).then(() => { s.tick(0.1, q); if (k === 'strand' && Math.abs(t - 4) < 0.04) { s.splash(1); s.whoosh(); s.gull(0.1, 0); s.bell(0.02, 0); } x.resume(); });
+    const b = await x.startRendering(); let e = 0, m = 0, bad = !s.on; for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) { e += v * v; m = Math.max(m, Math.abs(v)); if (!isFinite(v)) bad = true; } out[k] = { laut: +Math.sqrt(e / b.length / 2).toFixed(4), spitze: +m.toFixed(3), bad }; } return out; }"""
+
 def browser(p):
     return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 
@@ -314,6 +356,15 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "leben"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for spot in ("meer", "see") + NEU:
+                r = page.evaluate(LEBEN, spot); good = r["on"] > 8 and r["walk"] > 1 and r["way"] > 2 and r["rain"] < r["men"] * 0.6 and r["fly"] > 1 and not r["low"] and r["up"] is not False and not r["wet"] and not r["nan"] and max(r["innen"]) < 0.02
+                print(f"Ufer {spot:12} {'ok' if good else 'FEHLER'}  {r['on']} von {r['men']} Leuten in Sicht, {r['walk']} gehen ({r['way']} m in 3 s), bei Regen {r['rain']}, {r['birds']} Möwen, {r['fly']} fliegen, aufgescheucht {r['up']}, {r['dogs']} Hunde")
+                if not good: errors.append(f"Leben am Ufer {spot}: {r}")
+            r = page.evaluate(TON); print("Ton:", ", ".join(f"{k} {v['laut']} (Spitze {v['spitze']})" for k, v in r.items()))
+            if any(v["bad"] or v["laut"] < 0.001 or v["spitze"] > 1 for v in r.values()) or not r["flaute"]["laut"] < r["strand"]["laut"] < r["sturm"]["laut"]:
+                errors.append(f"Ton stimmt nicht: {r}")
         if ARGS.teil in (None, "bretter"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for sport, spot, wind, h, lo, hi, vmax in (("surf", "meer", 18, .031, -6, 1.5, 48), ("surf", "see", 18, .031, -6, 1.5, 40), ("wind", "see", 18, .052, -8, 0, 45), ("wind", "meer", 25, .052, -8, 2, 65), ("wing", "see", 18, .055, 35, 65, 42), ("wing", "meer", 33, .055, 30, 70, 62), ("sup", "see", 12, .065, -9, -2, 10)):
@@ -341,6 +392,26 @@ def main():
             if r["sup"][0] < 18 or r["sup"][1] < 4 or r["lean"] < 25 or not r["turns"]:
                 errors.append(f"Welle: {r}")
             page.evaluate("dispatchEvent(new Event('resize'))")
+        if ARGS.teil in (None, "wenden", "wenden2"):
+            new = {"hi": True, "ho": True, "w": True, "wr": True, "fi": False, "fo": False}
+            for wind, bar, spot in {"wenden": WENDE_FAHRTEN[:2], "wenden2": WENDE_FAHRTEN[2:]}.get(ARGS.teil, WENDE_FAHRTEN):
+                rs = page.evaluate(WENDEN, [wind, bar, spot])
+                print(f"Seitenwechsel {wind} kn, {bar}: " + ", ".join(f"{r['id']} {r['t']} s danach {r['kmh']} km/h" for r in rs))
+                for r in rs:
+                    if not r["ok"] or r["seite"] == new[r["id"]] or r["sw"] != (r["id"] in ("hi", "wr", "fi")) or r["t"] > 5 or r["pts"] <= 0 or r["sturz"] or r["luft"] or r["bad"] or not r["halt"] or r["kmh"] < 12:
+                        errors.append(f"Seitenwechsel {wind} kn {bar}: {r}")
+        if ARGS.teil in (None, "wenden3"):
+            page.evaluate("document.getElementById('load')?.remove()")
+            for size in ((390, 844), (844, 390), (1280, 720)):
+                page.set_viewport_size({"width": size[0], "height": size[1]})
+                r = page.evaluate(WENDEKNOPF)
+                print(f"Wenden-Knopf {size[0]}x{size[1]}: " + ", ".join(k for k, v in r.items() if v))
+                errors += [f"Wenden-Knopf {size}: {k}" for k, v in r.items() if not v]
+            for sport, spot in (("kite", "see"), ("wind", "see"), ("wing", "see"), ("surf", "meer")):
+                r = page.evaluate(VERDREHT, [sport, spot])
+                print(f"Körperhaltung {sport}: {r}")
+                if r["fuss"] <= 0.02 or r["hand"] <= 0.02 or r["knie"] <= 0:
+                    errors.append(f"Körper verdreht: {sport} {r}")
         if ARGS.teil in (None, "quer"):
             page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()")
             page.set_viewport_size({"width": 750, "height": 342})
@@ -354,9 +425,9 @@ def main():
                 page.set_viewport_size({"width": w, "height": h}); page.wait_for_function("a => Math.abs(T.cam.aspect - a) < 0.01", arg=w / h)
                 for sport, bar in (("kite", "einfach"), ("kite", "profi"), ("wind", "einfach"), ("sup", "einfach")):
                     page.evaluate("([sport, bar]) => { Object.assign(T.cfg, { sport, bar, spot: 'lauterbourg' }); T.play(); }", [sport, bar])
-                    for tricks in (False, True) if w > h else (False,):
+                    for tricks in ((False, True) if w > h else (False,)) + (('wenden',) if sport == 'kite' else ()):
                         o = page.evaluate(FREI, tricks)
-                        if o: errors.append(f"Anzeige {w}x{h} {sport} {bar}{' mit Tricks' if tricks else ''}: {', '.join(o)}")
+                        if o: errors.append(f"Anzeige {w}x{h} {sport} {bar}{' mit ' + ('Tricks' if tricks is True else 'Wenden') if tricks else ''}: {', '.join(o)}")
             page.evaluate("T.cfg.bar = 'einfach'"); page.set_viewport_size({"width": 390, "height": 780})
         if ARGS.teil in (None, "sturz"):
             for sport in ("surf", "wind", "kite", "wing", "sup"):

@@ -29,6 +29,21 @@ Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
+### Seitenwechsel beim Kiten
+
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+
+| Technik | Beginnt | Endet | Seite |
+| --- | --- | --- | --- |
+| Halse into switch | normal | switch | neu |
+| Halse aus switch | switch | normal | neu |
+| Fußwechsel into switch | normal | switch | gleich |
+| Fußwechsel aus switch | switch | normal | gleich |
+| Wende | normal | normal | neu |
+| Wende mit 180° Rotation | normal | switch | neu |
+
+Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
+
 ### Tricks
 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
@@ -56,15 +71,19 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
-| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe, Ton |
+| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Tonkurve, Himmel mit Wolken, Wasser, Landschaften |
+| `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
+| `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
+| `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
-| `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
+| `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
@@ -121,6 +140,12 @@ Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `
 
 Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 30 Schichten mit Licht von der Sonne. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
 
+Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtungen in eine Textur gemalt, mit Farbe, Normalen und Verdeckung. Im Spiel stehen dann flache Bilder da, die trotzdem richtig beleuchtet sind. Fenster, Türen, Putz und Ziegel rechnet `js/houses.js` aus der Lage auf der Wand in Metern, abends brennt in manchen Häusern Licht.
+
+`coast` in `js/life.js` sucht vom Startpunkt das nächste Ufer und folgt der Wasserlinie. Darauf verteilen sich die Leute in einem Fenster von 460 m rund um den Fahrer. Wie viele Leute und Möwen ein Revier hat, steht in `FOLK` und `BIRDS`. Bei Regen und Sturm sind es weniger. Bei hohen Sprüngen jubeln die Leute in der Nähe.
+
+Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen. `sound` in `js/game.js` meldet ihm Wind, Fahrt, Abstand und Richtung zum Ufer.
+
 ### Kitephysik
 
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
@@ -147,7 +172,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

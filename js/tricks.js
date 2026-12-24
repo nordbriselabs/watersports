@@ -27,6 +27,13 @@ export const TRICKS = {
     { id: 'g', n: 'Grab', pts: 110, min: 0.45, pose: 'grab', key: 'U' }, { id: 'b', n: 'Backflip', pts: 450, min: 0.8, rot: [-1, 0, 0], key: 'D' },
   ],
 };
+// Seitenwechsel beim Kiten nach https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/
+// sw: beginnt im switch (Zug auf den Zehen), t: was dabei passiert
+export const TURNS = [
+  { id: 'hi', n: 'Halse into switch', pts: 80, sw: false, t: 'Kite früh umlenken, über die Zehen carven' }, { id: 'ho', n: 'Halse aus switch', pts: 80, sw: true, t: 'Kite früh umlenken, Gewicht auf die Fersen' },
+  { id: 'fi', n: 'Fußwechsel into switch', pts: 50, sw: false, t: 'Kite auf 12:30, vordere Hand los, Füße tauschen' }, { id: 'fo', n: 'Fußwechsel aus switch', pts: 50, sw: true, t: 'Kite auf 11 oder 1 Uhr, Füße tauschen' },
+  { id: 'w', n: 'Wende', pts: 120, sw: false, t: 'Kite auf 12 Uhr, ankanten, dann umspringen' }, { id: 'wr', n: 'Wende mit 180° Rotation', pts: 200, sw: false, t: 'Kräftig anluven, der Kite hebt dich durch den Wind' },
+];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, bump = p => ss(0, 0.32, p) * (1 - ss(0.66, 1, p)), TAU = Math.PI * 2;
 export const trick = (sport, id) => TRICKS[sport].find(t => t.id === id);
 
