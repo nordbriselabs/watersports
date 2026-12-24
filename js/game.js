@@ -29,7 +29,7 @@ const save = () => { try { localStorage.setItem('luv-cfg', JSON.stringify(cfg));
 // ---------- Szene ----------
 await Promise.all([loadBody(), ...(location.hash === '#test' ? Object.keys(REAL) : [cfg.spot]).map(k => loadSpot(k).catch(() => { cfg.spot = 'meer'; }))]);
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
-R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270, phone ? 256 : 512);
 const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
@@ -37,7 +37,22 @@ const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, fa
 // Gischt
 const NP = 1100, sp = { p: new Float32Array(NP * 3), a: new Float32Array(NP * 2), v: new Float32Array(NP * 3), l: new Float32Array(NP), m: new Float32Array(NP), i: 0 };
 const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp.p, 3)); sg.setAttribute('a', new THREE.BufferAttribute(sp.a, 2));
-const spray = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 800 }, c: { value: new THREE.Color(1, 1, 1) } }, vertexShader: 'attribute vec2 a;varying float o;uniform float h;void main(){vec4 m=viewMatrix*vec4(position,1.);o=a.y*smoothstep(1.5,5.,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=min(a.x*h/max(.4,-m.z),90.);}', fragmentShader: 'varying float o;uniform vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.1,r)*o;if(a<.01)discard;gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray);
+// Vier unregelmäßige Fetzen aus Schleier und Tropfen. Jedes Teilchen nimmt eines davon, gedreht
+const sprayTex = (() => {
+  const S = 256, H = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; const q = Math.random;
+  const dot = (x, y, r, a, k) => { const e = g.createRadialGradient(x, y, 0, x, y, r); e.addColorStop(0, `rgba(${k},${a})`); e.addColorStop(0.5, `rgba(${k},${a * 0.55})`); e.addColorStop(1, `rgba(${k},0)`); g.fillStyle = e; g.fillRect(x - r, y - r, 2 * r, 2 * r); }, R = '255,0,0', G = '0,255,0'; // Rot: Schleier, Grün: Tropfen
+  for (let t = 0; t < 4; t++) { const ox = (t % 2) * H, oy = (t >> 1) * H; g.save(); g.beginPath(); g.rect(ox, oy, H, H); g.clip();
+    for (let i = 0; i < 26; i++) { const w = q() * 6.283, l = Math.sqrt(q()) * H * 0.24; dot(ox + H / 2 + Math.cos(w) * l, oy + H / 2 + Math.sin(w) * l, H * (0.08 + q() * 0.16), 0.16, R); }
+    for (let n = 0; n < 7; n++) { const bx = H * (0.5 + (q() - 0.5) * 0.5), by = H * (0.5 + (q() - 0.5) * 0.5), s = H * (0.05 + q() * 0.13); for (let i = 0; i < 26; i++) { const w = q() * 6.283, l = q() * s * 1.6; dot(ox + bx + Math.cos(w) * l, oy + by + Math.sin(w) * l, 0.8 + q() * q() * 1.9, 0.4 + q() * 0.6, G); } } g.restore(); }
+  const x = new THREE.CanvasTexture(c); return x;
+})();
+const spray = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 800 }, c: { value: new THREE.Color(1, 1, 1) }, tx: { value: sprayTex }, sun: sky.u.uSun, sc: sky.u.uSunC }, vertexShader: `attribute vec2 a; varying float o; varying vec2 cs,tl; varying float fw; uniform float h; uniform vec3 sun;
+  void main(){ vec4 m=viewMatrix*vec4(position,1.); o=a.y*smoothstep(.8,3.,-m.z); float r=fract(sin(float(gl_VertexID)*12.9898)*43758.5453); cs=vec2(cos(r*6.283),sin(r*6.283)); float t=floor(fract(r*7.31)*4.); tl=vec2(mod(t,2.),floor(t*.5))*.5; fw=pow(max(dot(normalize(position-cameraPosition),sun),0.),4.); gl_Position=projectionMatrix*m; gl_PointSize=min(a.x*2.5*h/max(.4,-m.z),260.); }`,
+  fragmentShader: `varying float o; varying vec2 cs,tl; varying float fw; uniform vec3 c,sc; uniform sampler2D tx;
+  void main(){ vec2 p=gl_PointCoord-.5; p=vec2(p.x*cs.x-p.y*cs.y,p.x*cs.y+p.y*cs.x); if(max(abs(p.x),abs(p.y))>.49) discard; vec2 t=texture2D(tx,(p+.5)*.5+tl).rg; float a=t.r*min(1.,o*1.7)*.62+smoothstep(.8-o*1.5,1.15-o*1.5,t.g)*min(.9,o*2.4); if(a<.01) discard; gl_FragColor=vec4(c+sc*fw*.7,a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }` })); spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray);
 function puff(x, y, z, vx, vy, vz, s, l) { const i = sp.i = (sp.i + 1) % NP; sp.p.set([x, y, z], i * 3); sp.v.set([vx, vy, vz], i * 3); sp.a[i * 2] = s; sp.l[i] = sp.m[i] = l; }
 const rr = a => (Math.random() * 2 - 1) * a;
 // Leinen und Boje
@@ -75,11 +90,13 @@ function setup() {
   if (oceanSurf()) { const [H, c] = { 12: [1.5, 6.3], 18: [2.3, 7.1], 25: [3.1, 7.8], 33: [3.8, 8.4] }[cfg.wind]; const h = H * D.wave; waves.setSwell({ H: h, c, L: 13.4 * c, bz: -340, vp: c * 0.79, wf: 1.4 * h, wb: 4 * h, mode: 1 }); }
   else if (D.wave) waves.setSwell({ H: D.wave * { 12: 0.6, 18: 1.2, 25: 1.9, 33: 2.6 }[cfg.wind] * (cfg.sport === 'sup' ? 0.6 : 1), c: 6.5, L: 62, bz: -105, vp: 9, wf: 4.4 + f, wb: 8 + 2 * f, mode: 1 });
   else if (river()) waves.setSwell({ H: 1.0, c: 0, L: 1e5, bz: 0, vp: 0, wf: 2.5, wb: 2.3, mode: 2 }); else waves.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 });
-  sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1)); const L = sky.L; u.uDeep.value.setRGB(...w.deep); u.uShal.value.setRGB(...w.shal); u.uSand.value.setRGB(...w.sand); waves.setGround(land.userData.map, land.userData.tex); { const Hs = waves.u.uHs.value; waves.u.uSh.value.set(river() ? 0 : 0.05 + 0.24 * Math.min(Hs, 1.5), D.calm ? 2.2 : 1.0, 12, 0); landU.uSw.value = waves.u.uSh.value.x * 0.65; } u.uWind.value.set(wdir.x, wdir.z); u.uFlow.value = river() ? 5 : 0; u.uRough.value = river() ? 0.7 : { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (D.calm ? 0.85 : 1); u.uAmb.value = L.amb || 1; u.uFog.value = L.fog || 0.00028; rain.visible = cfg.light === 'regen'; u.uCap.value = river() ? 0 : { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (D.calm ? 0.75 : 1);
+  sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1)); const L = sky.L; u.uDeep.value.setRGB(...grey(w.deep, 0.14, 1.1)); u.uShal.value.setRGB(...grey(w.shal, 0.22, 1)); u.uSand.value.setRGB(...w.sand); waves.setGround(land.userData.map, land.userData.tex); { const Hs = waves.u.uHs.value; waves.u.uSh.value.set(river() ? 0 : 0.05 + 0.24 * Math.min(Hs, 1.5), D.calm ? 2.2 : 1.0, 12, 0); landU.uSw.value = waves.u.uSh.value.x * 0.65; } u.uWind.value.set(wdir.x, wdir.z); u.uFlow.value = river() ? 5 : 0; u.uRough.value = river() ? 0.7 : { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (D.calm ? 0.85 : 1); u.uAmb.value = L.amb || 1; u.uFog.value = L.fog || 0.00028; rain.visible = cfg.light === 'regen'; u.uCap.value = river() ? 0 : { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (D.calm ? 0.75 : 1);
   waves.setWind(wdir.x, wdir.z, wms, river() ? 0 : { 12: 0.7, 18: 0.85, 25: 1, 33: 1 }[cfg.wind]); u.uShadow.value = L.si < 2 ? 0.4 : 1; const k = u.uAmb.value; spray.material.uniforms.c.value.setRGB(0.92, 0.95, 0.97).multiplyScalar(k * 0.85);
   if (craft) { craftG.remove(craft.g); if (craft.kite) scene.remove(craft.kite.g); } craft = buildCraft(cfg.sport); craftG.add(craft.g, rider.g); if (craft.kite) scene.add(craft.kite.g); lines.visible = !!craft.kite; rider.first = true;
   needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); water.foam.clear(); respawn(true); crew();
 }
+// Farbe entsättigen und abdunkeln: echtes Wasser ist trüber als Badeschaum
+function grey(c, k, f) { const l = 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]; return c.map(v => (v + (l - v) * k) * f); }
 function respawn(first) {
   const b = Math.atan2(wdir.x, wdir.z); let x = 0, z = 0, yaw = 0, u = 0;
   if (oceanSurf()) { const s = waves.s; // Welle so takten, dass die nächste gleich anrollt
@@ -437,7 +454,7 @@ function draw(dt) {
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   for (let i = 0; i < NP; i++) { if (sp.l[i] <= 0) { sp.a[i * 2 + 1] = 0; continue; } sp.l[i] -= dt; const j = i * 3; sp.v[j + 1] -= 8 * dt; sp.v[j] += (W.x * 0.5 - sp.v[j]) * dt * 0.8; sp.v[j + 2] += (W.z * 0.5 - sp.v[j + 2]) * dt * 0.8; for (let q = 0; q < 3; q++) sp.p[j + q] += sp.v[j + q] * dt; sp.a[i * 2] *= 1 + dt * 1.1; sp.a[i * 2 + 1] = clamp(sp.l[i] / sp.m[i], 0, 1) * 0.5; } sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true; spray.material.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
   for (const o of land.userData.live || []) { if (o.userData.spin) o.rotation.z += dt * o.userData.spin; else { o.position.y = waves.height(o.position.x, o.position.z); o.rotation.z = 0.12 * Math.sin(time * 1.4 + o.position.x); } }
-  sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false;
+  const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
   R.render(scene, cam);
 }
 // Trick-Menü: erscheint beim Aufladen und in der Luft. Was nicht mehr passt, wird blass

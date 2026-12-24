@@ -5,6 +5,16 @@ import { Body } from './body.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t;
 const std = (c, r = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
 const m4 = new THREE.Matrix4(), E1 = new THREE.Euler();
+// Dünner Stoff: Sonne und Himmel scheinen von der Rückseite durch
+const thin = (m, k = 0.55, old = m.onBeforeCompile) => { m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 tc=material.diffuseColor*mix(material.diffuseColor,vec3(1.),.35)*float(${k})*RECIPROCAL_PI;
+  #if NUM_DIR_LIGHTS > 0
+    reflectedLight.directDiffuse+=tc*directionalLights[0].color*max(-dot(geometryNormal,directionalLights[0].direction),0.);
+  #endif
+  #ifdef USE_ENVMAP
+    reflectedLight.indirectDiffuse+=tc*getIBLIrradiance(-geometryNormal);
+  #endif
+  }`); }; m.customProgramCacheKey = () => `stoff-${k}-${old.toString().length}`; return m; };
 const shadow = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); return o; };
 
 export class Rider {
@@ -60,7 +70,7 @@ export function buildCraft(sport) {
     const car = std(0x101316, 0.25, { metalness: 0.3 }), foil = new THREE.Group(), mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 14), car); mast.scale.x = 0.14; mast.position.set(0, -0.46, -0.28); const fus = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.66, 4, 10), car); fus.rotation.x = Math.PI / 2; fus.position.set(0, -0.89, -0.36);
     const wg = (s, c, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10), car); m.scale.set(s / 2, 0.012, c / 2); m.position.set(0, -0.89, z); return m; }; foil.add(mast, fus, wg(0.98, 0.19, -0.06), wg(0.42, 0.09, -0.7)); g.add(foil); o.wing = buildWing(); g.add(o.wing);
   }
-  o.bd = new THREE.Group(); o.bd.add(...g.children.filter(c => ![o.bar, o.paddle, o.wing, o.sail?.g].includes(c))); g.add(o.bd);
+  o.size = { surf: [1.88, 0.5, 0.09], sup: [3.6, 0.8, 0.14], wind: [2.38, 0.6, 0.12], kite: [1.4, 0.42, 0.05] }[sport] || [1.72, 0.64, 0.12]; o.bd = new THREE.Group(); o.bd.add(...g.children.filter(c => ![o.bar, o.paddle, o.wing, o.sail?.g].includes(c))); g.add(o.bd);
   shadow(g); if (o.kite) shadow(o.kite.g); return o;
 }
 
@@ -76,7 +86,7 @@ function buildSail() {
     c.strokeStyle = 'rgba(20,30,36,.28)'; c.lineWidth = 1; for (let i = 0; i < 40; i++) { c.beginPath(); c.moveTo(0, i * 34 - 200); c.lineTo(W, i * 34 + 60); c.stroke(); c.beginPath(); c.moveTo(0, i * 34 + 60); c.lineTo(W, i * 34 - 200); c.stroke(); } c.strokeStyle = 'rgba(12,16,20,.9)'; c.lineWidth = 7; for (const y of [0.1, 0.24, 0.39, 0.55, 0.7, 0.87]) { c.beginPath(); c.moveTo(0, Ht * y + 18); c.lineTo(W, Ht * y); c.stroke(); }
     c.fillStyle = 'rgba(18,50,63,.95)'; c.font = '700 120px sans-serif'; c.fillText('L 27', W * 0.3, Ht * 0.65);
   });
-  const sm = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tx, transparent: true, roughness: 0.35, side: THREE.DoubleSide, depthWrite: true, clearcoat: 0.4 })); sm.renderOrder = 3; sm.frustumCulled = false; g.add(sm);
+  const sm = new THREE.Mesh(geo, thin(new THREE.MeshPhysicalMaterial({ map: tx, transparent: true, roughness: 0.35, side: THREE.DoubleSide, depthWrite: true, clearcoat: 0.4 }), 0.7)); sm.renderOrder = 3; sm.frustumCulled = false; g.add(sm);
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => V(0, i / 8 * H, mast(i / 8)))); g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.024, 8), std(0x14171a, 0.35)));
   const by = 1.36, bm = std(0x1a1e22, 0.4); for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V(0, by, 0.06), V(s * 0.17, by, -0.18), V(s * 0.23, by, -0.8), V(s * 0.15, by, -1.55), V(0, by, -2.0)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.0155, 8), bm)); }
   const set = camber => { let k = 0; for (let j = 0; j <= nv; j++) { const v = j / nv, c = chord(v), tw = 0.25 * v * v; for (let i = 0; i <= nu; i++) { const u = i / nu; pos[k++] = -camber * (Math.sin(Math.PI * Math.pow(u, 0.62)) * 0.125 * c * (1 - 0.35 * v) + u * c * tw); pos[k++] = v * H + u * (v < 0.3 ? (1 - v / 0.3) * -0.02 : 0.02); pos[k++] = mast(v) - u * c; } } geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); };
@@ -88,9 +98,9 @@ function buildKite() {
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j; ix.push(a, a + nv + 1, a + 1, a + 1, a + nv + 1, a + nv + 2); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ix); geo.computeVertexNormals();
   const tx = canvas(1024, 256, (c, W, H) => { c.fillStyle = '#e2572b'; c.fillRect(0, 0, W, H); c.fillStyle = '#12323f'; c.fillRect(0, 0, W * 0.2, H); c.fillRect(W * 0.8, 0, W * 0.2, H); c.fillStyle = '#f3f0e7'; c.beginPath(); c.moveTo(W * 0.4, 0); c.lineTo(W * 0.62, 0); c.lineTo(W * 0.56, H); c.lineTo(W * 0.34, H); c.fill(); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 2; for (let i = 0; i < 26; i++) { c.beginPath(); c.moveTo(i / 25 * W, 0); c.lineTo(i / 25 * W, H); c.stroke(); } });
-  const u = { t: { value: 0 }, f: { value: 0.3 } }, cm = new THREE.MeshStandardMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.6, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.13 });
+  const u = { t: { value: 0 }, f: { value: 0.3 } }, cm = new THREE.MeshStandardMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.6 });
   cm.onBeforeCompile = s => { s.uniforms.kt = u.t; s.uniforms.kf = u.f; s.vertexShader = 'uniform float kt,kf;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat te=1.-uv.y;transformed+=normal*kf*te*te*(.075*sin(uv.x*70.+kt*34.)+.05*sin(uv.x*31.-kt*23.+te*5.));'); };
-  g.add(new THREE.Mesh(geo, cm));
+  g.add(new THREE.Mesh(geo, thin(cm)));
   const tub = std(0x12323f, 0.5), pts = []; for (let i = 0; i <= 24; i++) { const a = i / 12 - 1, [x, y] = span(a); pts.push(V(x, y, le(a))); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.115, 10), tub));
   for (const a of [-0.72, -0.37, 0, 0.37, 0.72]) { const [x, y] = span(a), nx = Math.sin(a * 1.28), ny = Math.cos(a * 1.28), q = []; for (let i = 0; i < 6; i++) { const v = i / 5 * 0.95, b = 0.24 * Math.sin(Math.PI * Math.pow(v, 0.6)) - 0.06; q.push(V(x + nx * b, y + ny * b, le(a) - v * ch(a))); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 12, 0.055, 8), tub)); }
   const [tx1, ty1] = span(1); return { g, u, tip: [tx1, ty1, le(1) - 0.2], mid: span(0.45).concat(le(0.45)) };
@@ -101,7 +111,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j; ix.push(a, a + 1, a + nv + 1, a + 1, a + nv + 2, a + nv + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ix); geo.computeVertexNormals();
   const tx = canvas(512, 256, (c, W, H) => { c.fillStyle = '#f0b429'; c.fillRect(0, 0, W, H); c.fillStyle = '#12323f'; c.fillRect(0, 0, W * 0.16, H); c.fillRect(W * 0.84, 0, W * 0.16, H); c.fillStyle = 'rgba(243,240,231,1)'; c.fillRect(W * 0.41, 0, W * 0.18, H); c.fillStyle = 'rgba(190,220,228,1)'; c.fillRect(W * 0.24, H * 0.4, W * 0.12, H * 0.3); c.fillRect(W * 0.64, H * 0.4, W * 0.12, H * 0.3); });
-  g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.55, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.1 })));
+  g.add(new THREE.Mesh(geo, thin(new THREE.MeshStandardMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.55 }))));
   const tub = std(0x12323f, 0.5), q = []; for (let i = 0; i <= 20; i++) { const a = i / 10 - 1; q.push(V(dh(a) + 0.02, a * sp, le(a))); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 50, 0.075, 10), tub));
   const st = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 1.05, 4, 10), tub); st.rotation.x = Math.PI / 2; st.position.set(0.05, 0, 0); g.add(st); const hd = std(0x15181b, 0.6); for (const z of [0.22, -0.28]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 12, Math.PI), hd); h.rotation.set(0, Math.PI / 2, -Math.PI / 2); h.position.set(0.09, 0, z); g.add(h); } return g;
 }
