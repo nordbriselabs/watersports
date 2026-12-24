@@ -59,7 +59,7 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
 - Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
 - Auf dem SUP paddelst du mit gehaltenem Knopf ruhig und kräftig. Für den Sprint tippst du schnell auf den Knopf oder die Leertaste: Je schneller du tippst, desto höher die Schlagzahl, bis etwa 10 km/h. Der Ring um den Knopf zeigt deine Puste.
-- Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser, und der Fahrer fliegt kopfüber nach vorn.
+- Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
 - Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
