@@ -29,6 +29,21 @@ Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
 
+### Seitenwechsel beim Kiten
+
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+
+| Technik | Beginnt | Endet | Seite |
+| --- | --- | --- | --- |
+| Halse into switch | normal | switch | neu |
+| Halse aus switch | switch | normal | neu |
+| Fußwechsel into switch | normal | switch | gleich |
+| Fußwechsel aus switch | switch | normal | gleich |
+| Wende | normal | normal | neu |
+| Wende mit 180° Rotation | normal | switch | neu |
+
+Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
+
 ### Tricks
 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
@@ -68,7 +83,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
-| `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
+| `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
@@ -157,7 +172,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
