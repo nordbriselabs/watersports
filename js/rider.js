@@ -1,5 +1,6 @@
 // Haltung des Fahrers je Sportart und Material: Boards, Segel, Kite, Wing, Paddel
 import * as THREE from 'three';
+import { jibePose, feet, facing } from './jibe.js';
 import { canvas } from './world.js';
 import { Body } from './body.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -119,7 +120,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
 export function poseRider(o, R, st, dt) {
-  const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air, lean = 0, fly = 0, load = 0 } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
+  const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air, lean = 0, fly = 0, load = 0 } = st, d = o.deck, T = {}, grip = {}, jib = st.jq > 0; let fast = 14;
   if (sport === 'surf') {
     if (prone > 0.5) {
       const a = t * 4.2, p = i => vec(i * 0.3, 0.1 + 0.26 * Math.max(0, Math.sin(a + (i > 0 ? 0 : Math.PI))) - 0.1, 0.35 + 0.42 * Math.cos(a + (i > 0 ? 0 : Math.PI)));
@@ -133,6 +134,7 @@ export function poseRider(o, R, st, dt) {
     if (!st.pad) { blade.set(ps * 0.58, -0.02, -0.25); top.set(ps * 0.12, d + 1.36, 0.36); }
     const kp = 1 - Math.exp(-dt * (12 + 14 * Math.max(0, (st.cad || 0) - 0.9))); st._b = (st._b || blade.clone()).lerp(blade, kp); st._p = (st._p || top.clone()).lerp(top, kp); const dir = V().subVectors(st._b, st._p).normalize(); grip[ps > 0 ? 'L' : 'R'] = dir.clone().negate(); o.paddle.position.copy(st._p); o.paddle.quaternion.setFromUnitVectors(V(0, -1, 0), dir); const low = st._p.clone().addScaledVector(dir, 0.78), f = st.pad ? (0.08 + 0.1 * Math.cos(q)) * (1 + 0.6 * Math.max(0, (st.cad || 0) - 0.9)) : 0; fast = 40; grip[ps > 0 ? 'R' : 'L'] = V(1, 0, 0).applyQuaternion(o.paddle.quaternion);
     Object.assign(T, { pel: vec(-ps * 0.02 + lean * 0.2, d + 0.9 - k, -0.12), che: vec(ps * 0.05 + lean * 0.45, d + 1.36 - k * 1.3 - f * 0.35, 0.06 + f), fL: vec(0.17, d, 0.02), fR: vec(-0.17, d, 0.02), hL: ps > 0 ? low : st._p.clone(), hR: ps > 0 ? st._p.clone() : low, ax: vec(1, 0, -ps * 0.35 * Math.cos(q) * (st.pad ? 1 : 0)), look: vec(turn * -0.3, -0.12, 1), kn: vec(0, 0, 1), el: vec(0, -0.8, -0.3) });
+  } else if (jib) { const j = jibePose(o, st, d, dt); Object.assign(T, j.T); Object.assign(grip, j.grip); fast = 30;
   } else if (sport === 'wind') {
     const S = o.sail.g, b = st.boom; S.rotation.set(0, 0, 0); S.quaternion.setFromEuler(new THREE.Euler(-0.1 - 0.06 * h - 0.16 * fly, s * b, -s * (0.08 + 0.2 * h + 0.1 * fly), 'ZXY')); /* im Trapez zieht der Fahrer das Rigg nach Luv, im Flug hängt er darunter */ S.position.set(0, 0.07, 0.12).applyEuler(E1.set(st.bp || 0, 0, st.br || 0)); S.position.y += 0.15 * fly; if (Math.abs(st._c - s) > 0.02 || st._c === undefined) { st._c = s; o.sail.set(s); } S.updateMatrix();
     const g = z => vec(s * 0.2, o.sail.by, z).applyMatrix4(S.matrix), h1 = g(-0.42), h2 = g(-0.95), k = c * 0.15, m = h1.clone().add(h2).multiplyScalar(0.5);
@@ -153,10 +155,10 @@ export function poseRider(o, R, st, dt) {
     o.bd.position.set(-s * 0.34 * off, 0.6 * off, -0.8 * off); o.bd.rotation.set(0.5 * off, 0, s * 1.35 * off);
   } else {
     const pu = st.pump || 0, pc = pu * Math.cos(st.pq || 0), ps = pu * Math.sin(st.pq || 0) /* Zug: der Wing schwingt von vorn oben nach hinten unten, der Fahrer federt mit */, k = c * 0.18 + 0.07 * (pu - pc), b = st.boom + 0.32 * Math.max(0, ps), C = vec(-s * Math.sin(b), 0, -Math.cos(b)), lat = vec(s * Math.cos(b), 0, -Math.sin(b)), sp = vec(0, 0.72 - 0.4 * fly, 0).addScaledVector(lat, 0.69 + 0.25 * fly).normalize(), F = s > 0, W = o.wing, pel = vec(s * (0.06 + 0.32 * h) + lean * 0.1, d + 0.88 - 0.05 * h - k, -0.12), che = vec(s * (0.1 + 0.46 * h) + lean * 0.22, d + 1.35 - 0.1 * h - k * 1.1, 0.02 + 0.09 * pc), cen = vec(che.x - s * (0.44 - 0.2 * fly), d + 1.62 - 0.06 * h - k + 0.36 * fly + 0.16 * pc, 0.2 + 0.27 * pc);
-    const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
+    const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); if (st.wj) { W.quaternion.copy(q); st.wj = 0; } else W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
     Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(W.quaternion);
   }
-  const swap = (...k) => { [T['f' + k[0]], T['f' + k[1]]] = [T['f' + k[1]], T['f' + k[0]]]; [T['h' + k[0]], T['h' + k[1]]] = [T['h' + k[1]], T['h' + k[0]]]; [grip[k[0]], grip[k[1]]] = [grip[k[1]], grip[k[0]]]; T.ax.negate(); }, mir = sport === 'wind' || sport === 'wing' || sport === 'surf' && prone < 0.5;
+  const swap = (...k) => { [T['f' + k[0]], T['f' + k[1]]] = [T['f' + k[1]], T['f' + k[0]]]; [T['h' + k[0]], T['h' + k[1]]] = [T['h' + k[1]], T['h' + k[0]]]; [grip[k[0]], grip[k[1]]] = [grip[k[1]], grip[k[0]]]; T.ax.negate(); }, mir = !jib && (sport === 'wind' || sport === 'wing') || sport === 'surf' && prone < 0.5;
   const w1 = st.grab || 0, w2 = st.one || 0, w3 = st.shove || 0; // Tricks ohne Kite
   if (sport !== 'kite' && prone < 0.5) {
     const hb = sport === 'surf' ? 'hR' : sport === 'sup' ? (st.pside > 0 ? 'hL' : 'hR') : s > 0 ? 'hL' : 'hR', r = sport === 'surf' ? 1 : sport === 'sup' ? Math.sign(st.pside) || 1 : -s;
@@ -164,5 +166,5 @@ export function poseRider(o, R, st, dt) {
     if (w2 > 0.01) T[hb].lerp(T.che.clone().add(vec(s * 0.5, 0.42, -0.42)), w2); if (w1 > 0.3 || w2 > 0.2) grip[hb[1]] = null;
     if (w3 > 0.01) { for (const k of ['fL', 'fR']) T[k].y += 0.3 * w3; T.pel.y += 0.12 * w3; T.che.y += 0.1 * w3; } o.bd.position.y = -0.14 * w3 + 0.15 * fly; o.bd.rotation.set(st.bp || 0, st.spinB || 0, st.br || 0, 'XZY'); E1.set(st.bp || 0, 0, st.br || 0); for (const k of ['fL', 'fR']) { T[k].applyEuler(E1); T[k].y += 0.15 * fly; } // in der Luft bewegen die Beine das Brett unter dem Körper
   }
-  if (mir) swap('L', 'R'); /* oben ist die Haltung spiegelverkehrt notiert: Brust und Zehen zeigen in dieselbe Richtung */ R.body.harness.visible = sport === 'kite' || sport === 'wind'; R.pose(T, dt, fast, sport === 'kite' ? 24 : 10, grip, { prone: sport === 'surf' && prone > 0.5 });
+  if (mir) swap('L', 'R'); /* oben ist die Haltung spiegelverkehrt notiert: Brust und Zehen zeigen in dieselbe Richtung */ if (sport === 'wing' && !jib && !air && st.fs && (st.fp > 0 || st.fs * s < 0)) { feet(T, sport, d, st.fs, st.fp); const e = st.fs * s < 0 ? st.fp : 1; facing(T, -s * lerp(0.5, 1.04, e)); T.kn = V(-s * 0.8 * e, 0, 0.6 + 0.4 * (1 - e)); } /* nach der Halse steht er noch verkehrt herum, dann wechseln die Füße */ R.body.harness.visible = sport === 'kite' || sport === 'wind'; R.pose(T, dt, fast, sport === 'kite' ? 24 : 10, grip, { prone: sport === 'surf' && prone > 0.5 });
 }
