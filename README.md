@@ -89,8 +89,9 @@ Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Men�
 - Bis zur Wahl läuft die Zeit kurz langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
-- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
-- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig und kräftig. Für den Sprint tippst du schnell auf den Knopf oder die Leertaste: Je schneller du tippst, desto höher die Schlagzahl, bis etwa 10 km/h. Der Ring um den Knopf zeigt deine Puste.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste J.
+- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig mit 7 bis 8 km/h. „Vollgas“ oder die Taste X zieht mit aller Kraft, solange du hältst: anfangs rund 13 km/h, nach etwa 40 Sekunden ist die Puste weg und du hältst rund 9 km/h. Der Ring um den Knopf zeigt deine Puste. Schnelles Tippen auf „Paddeln“ sprintet auch, dabei kommst du ohne Pause ins Kippeln.
+- Beim SUP wählst du im Menü das Board. Das SUP-Foil hebt mit Vollgas ab etwa 11 km/h ab. Oben wird aus „Vollgas“ der Knopf „Pumpen“ und aus „Paddeln“ der „Sprung“. Pumpen kostet Puste, ohne Pumpen sinkst du nach ein paar Sekunden. Läufst du mit einer Welle, zieht sie dich ganz ohne Pumpen: am Brouwersdam mit 25 bis 30 km/h bis kurz vor den Strand, auf den Seen helfen die Windwellen bei Wind von hinten. Pumpst du zu hastig, kommt das Foil raus. Pivots und Boardflips gehen mit Foil nicht.
 - Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
 - Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
@@ -224,6 +225,8 @@ Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht ü
 Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschritt `P.jb.q`, `js/jibe.js` macht daraus die Haltung. Bis vor den Wind folgt sie dem Kurs und lässt sich abbrechen. Etwa 25° dahinter schiftet der Fahrer. Das Windsurfsegel steht dann mit dem Schothorn voraus, die Füße wechseln, und der Baum schwingt über den Bug auf die neue Seite. Den Wing hebt er über den Kopf und greift um, fährt etwa eine Sekunde verkehrt herum weiter und wechselt erst dann die Füße. In der Mitte fehlt kurz der Druck, darum kostet eine Halse Fahrt.
 
 Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
+
+Das SUP-Foil rechnet `supFoil` und nutzt sonst die Höhenregelung des Wingfoils (`swim`, `tooFast`). Das Foil ist größer und trägt schon ab `LO` (3 m/s). Auf der Vorderseite einer Welle treibt die Schwerkraft das Board an. Anhaltspunkte: Abheben bei etwa 10 bis 11 km/h, Fahrt zwischen 12 und 30 km/h, Sprint auf dem normalen SUP bis rund 15 km/h ([Danny Ching, 200 m](https://supracer.com/danny-ching-world-record/)). Die Werte zum Abheben stammen aus [Forenbeiträgen](https://gale.seabreeze.com.au/forums/Stand-Up-Paddle/Foiling/At-what-speed-does-your-foil-let-you-get-up-). Den Test startet `--teil supfoil`.
 
 ## Testen
 

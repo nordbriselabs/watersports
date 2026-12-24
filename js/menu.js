@@ -7,19 +7,20 @@ export const toDeg = w => (Math.atan2(-Math.cos(w), Math.sin(w)) * 180 / Math.PI
 export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(deg * Math.PI / 180));
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
-const SPORT = { surf: 'Nordseewellen oder stehende Welle im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Ruhig paddeln oder Dünung reiten' };
+const SPORT = { surf: 'Nordseewellen oder stehende Welle im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Mit Foil über die Wellen oder klassisch paddeln' };
 const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
+const SUP = { foil: ['SUP-Foil', 'Vollgas paddeln, abheben, pumpen und auf Wellen gleiten'], normal: ['Normales SUP', 'Lang und stabil: Touren, Sprints und Tricks auf dem Board'] };
 const START = { strand: ['Strandstart', 'Helfer auf der Landzunge, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
 const THUMBS = ['lauterbourg', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
 /* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen, buch } */
 export function createMenu(g) {
   const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.KITES[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
-  const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['kite'] : []), 'ende'];
+  const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['kite'] : cfg.sport === 'sup' ? ['sup'] : []), 'ende'];
   let step = 'sport', back = false, want = '', busy = null; // back: aus der Übersicht geöffnet, danach dorthin zurück
 
   const dreh = () => g.SPOTS[cfg.spot].dreh || 0, typical = () => toDeg(g.SPOTS[cfg.spot].wind + dreh()), degree = () => cfg.dir ?? typical();
@@ -27,8 +28,8 @@ export function createMenu(g) {
     const a = toAng(deg) - dreh(), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
     return d > 0.9 ? 'Auflandig: Der Wind drückt dich zum Strand.' : d > 0.35 ? 'Schräg auflandig: gut zum Üben, du treibst zurück zum Strand.' : d > -0.35 ? 'Seitlich: Du fährst raus und wieder rein.' : d > -0.9 ? 'Schräg ablandig: Du treibst langsam vom Strand weg.' : 'Ablandig: Der Wind trägt dich hinaus. In echt gefährlich.';
   }
-  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
-  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', kite: 'Kite' };
+  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
+  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', kite: 'Kite', sup: 'Board' };
 
   function set(k, v) { if (k === 'sport' && g.spotFor(v, cfg.spot) !== cfg.spot) { cfg.spot = g.spotFor(v, cfg.spot); cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; g.apply(); }
   async function pick(k, v, b) { // Sportart oder Revier wählen, das Gelände dazu vorher laden
@@ -50,6 +51,7 @@ export function createMenu(g) {
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${g.KITES[v][1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
+    sup: () => ['Welches Board?', grid('', list('sup', Object.entries(SUP).map(([v, [n, s]]) => [v, n, s])))],
     kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Welcher Kite?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; })), stand(true)],
     tricks: () => {
@@ -89,7 +91,7 @@ export function createMenu(g) {
   function show(s) {
     const all = steps(), buch = s === 'tricks'; if (!all.includes(s) && !buch) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
     $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = !buch; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
-    $('hint').textContent = end ? (g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
+    $('hint').textContent = end ? ((cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
     $('wback').hidden = !i || buch; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
   }
   $('wback').onclick = () => { const s = steps(); show(back ? 'ende' : s[Math.max(0, s.indexOf(step) - 1)]); };
