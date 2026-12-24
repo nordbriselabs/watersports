@@ -12,7 +12,7 @@ export const KITE = {
     form: { ar: 4.5, spitze: 0.33, p: 2.5, pfeil: 1.5, q: 1.9, bogen: 1.45, rund: 0.7, wolb: 0.25, rohr: [0.145, 0.055], latten: [-0.56, 0, 0.56], bauch: 0.12, waage: [0.2, 0.5] }, farbe: { tuch: '#1f8f96', feld: '#f0b429', spitze: '#f3f0e7', kante: '#12323f', rohr: 0xdfe3e2, naht: 0x12323f, ende: 0xf0b429 } },
   c: { n: 'C-Kite', d: 'direkt, harter Loop, viel Pop', m: { 12: [14, 17, 19], 18: [10, 12, 14], 25: [7, 9, 11], 33: [5, 6, 7] }, E: 0.95, C: 1, T: 1.16, R: 0.88, Z: 1.24, H: 0.88, B: 1.12, D: 0.75, S: 0.85, hoch: -0.04, takt: 0.92,
     form: { ar: 5, spitze: 0.52, p: 3.4, pfeil: 0.72, q: 2.4, bogen: 1.74, rund: 0.86, wolb: 0.26, rohr: [0.14, 0.075], latten: [-0.8, -0.42, 0, 0.42, 0.8], bauch: 0.07, waage: null }, farbe: { tuch: '#f0b429', feld: '#14303c', spitze: '#e2572b', kante: '#f3f0e7', rohr: 0x20262c, naht: 0xe2572b, ende: 0xf3f0e7 } },
-  matte: { n: 'Matte', d: 'gleitet weit, stark bei wenig Wind', m: { 12: [15, 18, 21], 18: [10, 12, 15], 25: [6, 8, 10], 33: [4, 5, 6] }, E: 1.22, C: 1.15, T: 0.72, R: 1.34, Z: 0.8, H: 1, B: 0.72, D: 0.7, S: 0.75, hoch: 0.07, takt: 1.3,
+  matte: { n: 'Matte', d: 'gleitet weit, stark bei wenig Wind', m: { 12: [15, 18, 21], 18: [10, 12, 15], 25: [6, 8, 10], 33: [4, 5, 6] }, E: 1.22, C: 1.15, T: 0.72, R: 1.34, Z: 0.8, H: 1, B: 0.72, D: 0.7, S: 0.75, hoch: 0.095, takt: 1.3,
     form: { ar: 5.6, spitze: 0.36, p: 2.35, pfeil: 0.98, q: 2.3, ecke: 0.3, bogen: 1.3, rund: 0.72, wolb: 0.045, dick: 0.17, zellen: 31, bauch: 0.062 }, farbe: { tuch: '#cc2f47', feld: '#e6ecec', spitze: '#1f3744', kante: '#f0b429' } },
 };
 const FL = 18.75; // Tuchfläche des Modells, damit der Maßstab in draw für jede Bauart stimmt
