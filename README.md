@@ -58,7 +58,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe, Ton |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
-| `js/board.js` | Kiteboard als schwimmender Körper, Fahrer auf federnden Beinen |
+| `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Himmel, Wasser, Landschaften |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
@@ -117,6 +117,8 @@ Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapz
 
 `BoardBody` in `js/board.js` tastet das Wasser unter Heck, Mitte und Nase ab. Auftrieb wächst mit dem Quadrat der Fahrt, die eingegrabene Kante hält das Board unten, und die Beine federn. Ohne Wasserkontakt gibt es weder Halt noch Widerstand. Über einen Kamm kann das Board deshalb abheben. Alle Beiwerte sind geschätzt und stehen am Anfang der Datei.
 
+Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `js/game.js` setzt `swim` Trimm und Auftrieb je Sportart, beim Wingfoil auch den Auftrieb des Foils: Er wächst mit dem Quadrat der Fahrt und reißt nahe der Oberfläche ab. Kurven auf Surfbrett und Foil entstehen aus der Schräglage. `airStep` fliegt die Sprünge: Der Bug steigt, das Rigg trägt mit, das Heck landet zuerst. `turns` erkennt Bögen auf der Welle.
+
 ### Kitephysik
 
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
@@ -143,7 +145,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

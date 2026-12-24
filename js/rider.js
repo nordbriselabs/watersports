@@ -4,7 +4,7 @@ import { canvas } from './world.js';
 import { Body } from './body.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t;
 const std = (c, r = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
-const m4 = new THREE.Matrix4();
+const m4 = new THREE.Matrix4(), E1 = new THREE.Euler();
 const shadow = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); return o; };
 
 export class Rider {
@@ -109,24 +109,24 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
 export function poseRider(o, R, st, dt) {
-  const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
+  const { sport, side: s, hike: h, crouch: c, turn, t, prone = 0, air, lean = 0, fly = 0, load = 0 } = st, d = o.deck, T = {}, grip = {}; let fast = 14;
   if (sport === 'surf') {
     if (prone > 0.5) {
       const a = t * 4.2, p = i => vec(i * 0.3, 0.1 + 0.26 * Math.max(0, Math.sin(a + (i > 0 ? 0 : Math.PI))) - 0.1, 0.35 + 0.42 * Math.cos(a + (i > 0 ? 0 : Math.PI)));
       Object.assign(T, { pel: vec(0, d + 0.13, -0.28), che: vec(0, d + 0.27, 0.2), fL: vec(0.09, d + 0.02, -1.16), fR: vec(-0.09, d + 0.02, -1.16), hL: st.pad ? p(1) : vec(0.24, d, 0.3), hR: st.pad ? p(-1) : vec(-0.24, d, 0.3), ax: vec(1, 0, 0), look: vec(0, 0.12, 1), kn: vec(0, -1, 0.01), el: vec(0, 0.6, -0.4) });
     } else {
-      const k = 0.24 + c * 0.2, l = turn * 0.12;
-      Object.assign(T, { pel: vec(-0.1 + l, d + 0.86 - k, -0.14), che: vec(0.06 + l * 1.8, d + 1.29 - k * 1.15, 0.08), fL: vec(0.0, d, 0.33), fR: vec(-0.02, d, -0.52), hL: vec(0.3 + l, d + 1.12 - k * 0.6 + turn * 0.15, 0.62), hR: vec(0.1 + l * 2, d + 1.3 - k - turn * 0.2, -0.62), ax: vec(0.45, 0, 0.9), look: vec(-turn * 0.5, -0.1, 1), kn: vec(0.86, 0, 0.5), el: vec(0.1, -0.7, 0) });
+      const k = 0.18 + c * 0.22, l = lean, fr = Math.max(0, l), ba = Math.max(0, -l), w = 0.05 * Math.sin(t * 2.3); // fr: Bogen über die Zehen, die hintere Hand sucht das Wasser. ba: über die Fersen, der Fahrer setzt sich hinein
+      Object.assign(T, { pel: vec(-0.1 + l * 0.2 - ba * 0.12, d + 0.88 - k - ba * 0.06, -0.14 - load * 0.06), che: vec(0.08 + l * 0.42, d + 1.32 - k * 1.2 - fr * 0.16, 0.08 + load * 0.05), fL: vec(0.0, d, 0.33), fR: vec(-0.02, d, -0.52), hL: vec(0.36 + l * 0.42, d + 1.08 - k * 0.7 + w + ba * 0.2 + fly * 0.25, 0.66), hR: vec(0.14 + fr * 0.75 - ba * 0.35, d + 1.24 - k - fr * 0.62 + ba * 0.12 - w + fly * 0.35, -0.6 + fr * 0.35), ax: vec(0.45 - l * 0.35, -fr * 0.25, 0.9), look: vec(l * 0.8, -0.1, 1), kn: vec(0.86, 0, 0.5), el: vec(0.1, -0.7, 0) });
     }
   } else if (sport === 'sup') {
     const q = st.stroke, ps = st.pside, k = 0.09 + c * 0.2, z = 0.72 * Math.cos(q), lift = Math.max(0, -Math.sin(q)), blade = vec(ps * (0.5 + lift * 0.18), -0.32 + lift * 0.42, z * 0.85 + 0.18), top = vec(ps * (0.16 - lift * 0.05), d + 1.42 + lift * 0.1, 0.34 + z * 0.1);
     if (!st.pad) { blade.set(ps * 0.58, -0.02, -0.25); top.set(ps * 0.12, d + 1.36, 0.36); }
     st._b = (st._b || blade.clone()).lerp(blade, 1 - Math.exp(-dt * 12)); st._p = (st._p || top.clone()).lerp(top, 1 - Math.exp(-dt * 12)); const dir = V().subVectors(st._b, st._p).normalize(); grip[ps > 0 ? 'L' : 'R'] = dir.clone().negate(); o.paddle.position.copy(st._p); o.paddle.quaternion.setFromUnitVectors(V(0, -1, 0), dir); const low = st._p.clone().addScaledVector(dir, 0.78), f = st.pad ? 0.08 + 0.1 * Math.cos(q) : 0; fast = 40; grip[ps > 0 ? 'R' : 'L'] = V(1, 0, 0).applyQuaternion(o.paddle.quaternion);
-    Object.assign(T, { pel: vec(-ps * 0.02, d + 0.9 - k, -0.12), che: vec(ps * 0.05, d + 1.36 - k * 1.3 - f * 0.35, 0.06 + f), fL: vec(0.17, d, 0.02), fR: vec(-0.17, d, 0.02), hL: ps > 0 ? low : st._p.clone(), hR: ps > 0 ? st._p.clone() : low, ax: vec(1, 0, -ps * 0.35 * Math.cos(q) * (st.pad ? 1 : 0)), look: vec(turn * -0.3, -0.12, 1), kn: vec(0, 0, 1), el: vec(0, -0.8, -0.3) });
+    Object.assign(T, { pel: vec(-ps * 0.02 + lean * 0.2, d + 0.9 - k, -0.12), che: vec(ps * 0.05 + lean * 0.45, d + 1.36 - k * 1.3 - f * 0.35, 0.06 + f), fL: vec(0.17, d, 0.02), fR: vec(-0.17, d, 0.02), hL: ps > 0 ? low : st._p.clone(), hR: ps > 0 ? st._p.clone() : low, ax: vec(1, 0, -ps * 0.35 * Math.cos(q) * (st.pad ? 1 : 0)), look: vec(turn * -0.3, -0.12, 1), kn: vec(0, 0, 1), el: vec(0, -0.8, -0.3) });
   } else if (sport === 'wind') {
-    const S = o.sail.g, b = st.boom; S.rotation.set(0, 0, 0); S.quaternion.setFromEuler(new THREE.Euler(-0.1 - 0.05 * h, s * b, -s * (0.1 + 0.17 * h), 'ZXY')); if (Math.abs(st._c - s) > 0.02 || st._c === undefined) { st._c = s; o.sail.set(s); } S.updateMatrix();
-    const g = z => vec(s * 0.2, o.sail.by, z).applyMatrix4(S.matrix), h1 = g(-0.42), h2 = g(-0.95), k = c * 0.16, m = h1.clone().add(h2).multiplyScalar(0.5);
-    const che = vec(m.x + s * (0.44 + 0.06 * h), d + 1.36 - 0.12 * h - k, m.z - 0.02), pel = vec(s * (0.28 + 0.36 * h), d + 0.92 - 0.12 * h - k, m.z - 0.02); che.x = lerp(che.x, pel.x + s * 0.12, 0.35); const F = s > 0;
+    const S = o.sail.g, b = st.boom; S.rotation.set(0, 0, 0); S.quaternion.setFromEuler(new THREE.Euler(-0.1 - 0.06 * h - 0.16 * fly, s * b, -s * (0.08 + 0.2 * h + 0.1 * fly), 'ZXY')); /* im Trapez zieht der Fahrer das Rigg nach Luv, im Flug hängt er darunter */ S.position.set(0, 0.07, 0.12).applyEuler(E1.set(st.bp || 0, 0, st.br || 0)); S.position.y += 0.15 * fly; if (Math.abs(st._c - s) > 0.02 || st._c === undefined) { st._c = s; o.sail.set(s); } S.updateMatrix();
+    const g = z => vec(s * 0.2, o.sail.by, z).applyMatrix4(S.matrix), h1 = g(-0.42), h2 = g(-0.95), k = c * 0.15, m = h1.clone().add(h2).multiplyScalar(0.5);
+    const che = vec(m.x + s * (0.4 + 0.14 * h), d + 1.4 - 0.3 * h - k * 0.9, m.z - 0.02), pel = vec(lerp(s * 0.16, che.x, 0.74 + 0.1 * h), d + 0.94 - 0.24 * h - k, m.z - 0.02 - 0.06 * h); const F = s > 0;
     Object.assign(T, { pel, che, fL: vec(s * 0.16, d, F ? -0.78 : -0.36), fR: vec(s * 0.16, d, F ? -0.36 : -0.78), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.12 * s, 0, F ? -1 : 1), look: vec(-s * 0.55, 0, 0.9), kn: vec(-s, 0, 0.25), el: vec(s * 0.2, -0.9, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(S.quaternion);
   } else if (sport === 'kite') {
     const k = c * 0.2, a = air ? 0.3 : 0, pel = vec(s * (0.12 + 0.5 * h), d + 0.86 - 0.24 * h - k - a * 0.6, -0.03), che = vec(s * (0.2 + 0.78 * h), d + 1.33 - 0.33 * h - k * 1.1 - a * 0.4, 0.0), L = st.lineDir, bc = che.clone().addScaledVector(L, 0.53 - 0.14 * st.sheet).add(vec(0, -0.12, 0)); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar, F = s > 0, bx = V().crossVectors(L, vec(s, 0.2, 0)).normalize(); if (bx.z < 0) bx.negate(); bx.applyAxisAngle(L, st.steer * 0.5 * s); o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(UP, bx); st.barAxis = bx;
@@ -137,7 +137,7 @@ export function poseRider(o, R, st, dt) {
     if (off > 0.01) { const H = vec(-s * 0.12, d + 0.78, -0.72); T[hb].lerp(H, off); T.fL.lerp(vec(-s * 0.05, d + 0.02, F ? -0.12 : 0.1), off); T.fR.lerp(vec(-s * 0.05, d + 0.02, F ? 0.1 : -0.12), off); T.pel.y += 0.1 * off; T.che.y += 0.1 * off; T[hf].copy(B); }
     o.bd.position.set(-s * 0.34 * off, 0.6 * off, -0.8 * off); o.bd.rotation.set(0.5 * off, 0, s * 1.35 * off);
   } else {
-    const k = c * 0.18, b = st.boom, C = vec(-s * Math.sin(b), 0, -Math.cos(b)), lat = vec(s * Math.cos(b), 0, -Math.sin(b)), sp = vec(0, 0.72, 0).addScaledVector(lat, 0.69).normalize(), F = s > 0, W = o.wing, pel = vec(s * (0.06 + 0.24 * h), d + 0.86 - k, -0.1), che = vec(s * (0.1 + 0.3 * h), d + 1.33 - k * 1.1, 0.02), cen = vec(che.x - s * 0.44, d + 1.62 - k, 0.2);
+    const k = c * 0.18, b = st.boom, C = vec(-s * Math.sin(b), 0, -Math.cos(b)), lat = vec(s * Math.cos(b), 0, -Math.sin(b)), sp = vec(0, 0.72 - 0.4 * fly, 0).addScaledVector(lat, 0.69 + 0.25 * fly).normalize(), F = s > 0, W = o.wing, pel = vec(s * (0.06 + 0.32 * h) + lean * 0.1, d + 0.88 - 0.05 * h - k, -0.12), che = vec(s * (0.1 + 0.46 * h) + lean * 0.22, d + 1.35 - 0.1 * h - k * 1.1, 0.02), cen = vec(che.x - s * (0.44 - 0.2 * fly), d + 1.62 - 0.06 * h - k + 0.36 * fly, 0.2);
     const zz = C.clone().negate(), yy = sp, xx = V().crossVectors(yy, zz); W.scale.x = xx.dot(lat) > 0 ? 1 : -1; m4.makeBasis(xx, yy, zz); const q = new THREE.Quaternion().setFromRotationMatrix(m4); W.quaternion.slerp(q, 1 - Math.exp(-dt * 9)); W.position.lerp(cen, 1 - Math.exp(-dt * 12)); W.updateMatrix(); const g = z => vec(0.16, 0, z).applyMatrix4(W.matrix), h1 = g(0.22), h2 = g(-0.28);
     Object.assign(T, { pel, che, fL: vec(s * 0.03, d, F ? -0.42 : 0.24), fR: vec(s * 0.03, d, F ? 0.24 : -0.42), hL: F ? h2 : h1, hR: F ? h1 : h2, ax: vec(0.5, 0, F ? -0.85 : 0.85), look: vec(-s * 0.2, -0.05, 1), kn: vec(-s * 0.8, 0, 0.6), el: vec(0, -1, 0) }); fast = 30; grip.L = grip.R = V(0, 0, 1).applyQuaternion(W.quaternion);
   }
@@ -146,7 +146,7 @@ export function poseRider(o, R, st, dt) {
     const hb = sport === 'surf' ? 'hR' : sport === 'sup' ? (st.pside > 0 ? 'hL' : 'hR') : s > 0 ? 'hL' : 'hR', r = sport === 'surf' ? 1 : sport === 'sup' ? Math.sign(st.pside) || 1 : -s;
     if (w1 > 0.01) { T.pel.lerp(vec(-r * 0.16, d + 0.5, -0.1), w1); T.che.lerp(vec(r * 0.06, d + 0.86, -0.02), w1); T[hb].lerp(vec(r * (sport === 'sup' ? 0.38 : 0.25), d + 0.02, -0.08), w1); }
     if (w2 > 0.01) T[hb].lerp(T.che.clone().add(vec(s * 0.5, 0.42, -0.42)), w2); if (w1 > 0.3 || w2 > 0.2) grip[hb[1]] = null;
-    if (w3 > 0.01) { for (const k of ['fL', 'fR']) T[k].y += 0.3 * w3; T.pel.y += 0.12 * w3; T.che.y += 0.1 * w3; } o.bd.position.y = -0.14 * w3; o.bd.rotation.y = st.spinB || 0;
+    if (w3 > 0.01) { for (const k of ['fL', 'fR']) T[k].y += 0.3 * w3; T.pel.y += 0.12 * w3; T.che.y += 0.1 * w3; } o.bd.position.y = -0.14 * w3 + 0.15 * fly; o.bd.rotation.set(st.bp || 0, st.spinB || 0, st.br || 0, 'XZY'); E1.set(st.bp || 0, 0, st.br || 0); for (const k of ['fL', 'fR']) { T[k].applyEuler(E1); T[k].y += 0.15 * fly; } // in der Luft bewegen die Beine das Brett unter dem Körper
   }
   R.body.harness.visible = sport === 'kite' || sport === 'wind'; R.pose(T, dt, fast, sport === 'kite' ? 24 : 10, grip, { prone: sport === 'surf' && prone > 0.5 });
 }
