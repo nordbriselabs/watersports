@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Vier Reviere folgen echtem Gelände: Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Dazu kommen eine erfundene Nordseeküste, ein Bergsee und eine Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere folgen echtem Gelände: Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und der Baggersee von Lauterbourg. Dazu kommen eine erfundene Nordseeküste, ein Bergsee und eine Flusswelle.
 
 ## Starten
 
@@ -92,8 +92,13 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Reschensee | Tal und Gipfel, Lage und Höhe des Kirchturms | Fassade des Turms, Häuser, Straße |
 | Ellenbogen | Lage von List-Ost und Uthörn, Farben und Höhe des Turms | Lage von List-West, Küste im Königshafen (dort sind die Höhendaten falsch) |
 | Gold | Maße und Lage der Fehmarnsundbrücke, Lage und Aussehen des Leuchtturms Flügge | Winkel der Brücke, Deich, Windräder, Turm an der Strukkamphuk |
+| Lauterbourg | Umriss des Sees, Bodenfarben und Wald (Satellitenbild vom 11.08.2025), Lage und Grundriss von 1776 Gebäuden | Tiefe, Steg, Boote, Kieswerke, Bagger, Dachformen und viele Gebäudehöhen |
 
 Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `SEA` (`js/waves.js`) und in `OPT.spot` (`js/game.js`).
+
+Lauterbourg baut `tools/build_lauterbourg.py`. Dort liefern Satellitenbild und Karte zusätzlich eine Farbkarte (`lauterbourg.jpg`), ein Raster der Landarten und die Gebäude, beides hinten in `lauterbourg.bin`. In echt ist Kiten auf dem See laut Spotführern nur im Schulungsbetrieb erlaubt.
+
+Lauterbourg enthält veränderte Copernicus-Sentinel-Daten 2025 und Gebäude aus [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus.
 
@@ -107,7 +112,7 @@ Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapz
 
 ### Kitephysik
 
-Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst.
+Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 

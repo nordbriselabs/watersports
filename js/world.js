@@ -320,7 +320,7 @@ function ground(key) {
       float rip=sin(dot(vW.xz,vec2(.8,3.1))*2.2+n4.r*9.+n3.r*14.)*.5+.5; vec3 sa=mix(vec3(.56,.46,.31),vec3(.70,.60,.43),n2.r+rip*.12*near)*(.78+.42*n4.g);
       vec3 ge=mix(vec3(.13,.17,.06),vec3(.33,.31,.15),n3.g*.7+n2.r*.4)*(.6+.8*n4.g); ge=mix(ge,mix(vec3(.10,.19,.04),vec3(.19,.27,.07),n2.r*1.3-.2)*(.65+.7*n4.g),${gn}); vec3 c=mix(sa,ge,gv*.9);
       float wt=smoothstep(uSw+.13,uSw-.05,vW.y+a*.08); c*=mix(vec3(1.),vec3(.46,.44,.43),wt); float kel=smoothstep(.07,.0,abs(vW.y-uSw-.42-a*.3))*smoothstep(.5,.62,n4.r); c=mix(c,vec3(.07,.06,.035),kel*.8);
-      bump=mix(.5,.9,gv)*(1.-.8*wt)+rip*.0; rgh=mix(.95,.2,wt);`,
+      ${S.photo ? 'c=mix(c,mix(vec3(dot(vC,vec3(.3,.5,.2))),vC,1.15)*(.62+.8*n4.g)*(.8+.45*n3.r),smoothstep(.12,.75,vW.y)*.9);' : ''} bump=mix(.5,.9,gv)*(1.-.8*wt)+rip*.0; rgh=mix(.95,.2,wt);`,
     fluss: `vec3 c=mix(vec3(.085,.15,.03),vec3(.19,.23,.07),n2.r*.8+n3.g*.4-.2)*(.55+.9*n4.g); float path=smoothstep(1.6,1.1,abs(abs(vW.x)-13.5-n1.r*2.)); c=mix(c,vec3(.36,.32,.26)*(.6+.7*n4.g),path);
       c*=1.-.55*smoothstep(.5,.66,n2.g*.4+n1.r*.7)*(1.-path*.3); bump=.6; rgh=.95;`,
   }[S.alp ? 'see' : S.real ? 'meer' : key];
@@ -344,7 +344,7 @@ export function buildLand(key) {
   else { nx = 80; nz = 90; at = (i, j) => { const u = i / nx * 2 - 1, s = u < 0 ? -1 : 1; return [s * (7.4 + 330 * Math.abs(u) ** 2), -240 + j / nz * 480]; }; }
   
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const [x, z] = at(i, j), h = S.h(x, z); pos.push(x, h, z); uv.push(0, 0); col.push(key === 'see' ? forest(x, z, h) : S.alp ? S.wood(x, z, h) : 0, 0, 0);
+    const [x, z] = at(i, j), h = S.h(x, z); pos.push(x, h, z); uv.push(0, 0); col.push(key === 'see' ? forest(x, z, h) : S.alp ? S.wood(x, z, h) : 0, 0, 0); if (S.photo) col.splice(-3, 3, ...S.tint(x, z));
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (key === 'fluss' && i === nx / 2 - 1) continue; const a = j * (nx + 1) + i, b = a + nx + 1; if (S.real && Math.max(pos[a * 3 + 1], pos[a * 3 + 4], pos[b * 3 + 1], pos[b * 3 + 4]) < -5) continue; if (key === 'see') ix.push(a, a + 1, b, a + 1, b + 1, b); else ix.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(ix); geo.computeVertexNormals();

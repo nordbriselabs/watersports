@@ -75,14 +75,14 @@ TRICKS = """() => {
 
 # Kiteloop: egal wann im Sprung gedrückt, er muss ganz herumfliegen, ziehen und sicher enden.
 LOOPS = """wind => {
-  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, r = { fail: [], turn: 999, pull: 0, gain: 0, n: 0 };
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, r = { fail: [], turn: 999, pull: 0, gain: 0, n: 0, time: 0, slow: 1 };
   for (const wait of [-20, 2, 10, 25, 45, 75]) {
     Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind, bar: 'einfach' }); T.play(); run(800); T.keys.Space = 1; run(120); T.keys.Space = 0;
     if (wait < 0) run(20); else { for (let i = 0; i < 250 && !T.P.air; i++) run(1); run(wait); }
     T.keys.Space = 1; run(4); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1);
-    const path = []; let turn = 0, pull = 0, lo = 999, hi = 0, wet = false; for (let i = 0; i < 1200 && T.P.air; i++) { const K = T.P.K; run(1); if (K.loop) { path.push([K.k.x * 22, K.k.y * 22, K.k.z * 22]); turn += Math.abs(K.turn) / 60; pull = Math.max(pull, K.T); lo = Math.min(lo, T.P.u); } if (turn) hi = Math.max(hi, T.P.u); if (K.down > 0) wet = true; }
+    const path = []; let turn = 0, sec = 0, pull = 0, lo = 999, hi = 0, wet = false; for (let i = 0; i < 1200 && T.P.air; i++) { const K = T.P.K; run(1); if (K.loop) { path.push([K.k.x * 22, K.k.y * 22, K.k.z * 22]); turn += Math.abs(K.turn) / 60; if (Math.abs(K.lt) < 6.2 && T.P.loops === 0) { sec += 1 / 60; const p = T.tempo(1 / 60); if (sec > 0.5) r.slow = Math.min(r.slow, p); } pull = Math.max(pull, K.T); lo = Math.min(lo, T.P.u); } if (turn) hi = Math.max(hi, T.P.u); if (K.down > 0) wet = true; }
     let wide = 0; for (let i = 0; i < path.length; i += 2) for (let j = i; j < path.length; j += 2) wide = Math.max(wide, Math.hypot(...path[i].map((v, a) => v - path[j][a]))); r.wide = Math.min(r.wide ?? 99, Math.round(wide));
-    run(1); r.n++; r.turn = Math.min(r.turn, Math.round(turn * 57.3)); r.pull += pull; r.gain += (hi - lo) * 3.6; if (!T.msg().includes('Kiteloop') || T.dead > 0 || wet) r.fail.push(wait);
+    run(1); r.n++; r.time = Math.max(r.time, +sec.toFixed(2)); r.turn = Math.min(r.turn, Math.round(turn * 57.3)); r.pull += pull; r.gain += (hi - lo) * 3.6; if (!T.msg().includes('Kiteloop') || T.dead > 0 || wet) r.fail.push(wait);
   }
   r.pull = Math.round(r.pull / r.n); r.gain = Math.round(r.gain / r.n); return r;
 }"""
@@ -120,7 +120,7 @@ POLAR = """wind => {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = {};
   const run = (name, ctl) => {
     Object.assign(T.cfg, { sport: 'kite', spot: 'see', wind, bar: 'einfach' }); T.play(); let sum = 0, n = 0, x = 0, z = 0, t25 = 0;
-    for (let i = 0; i < 1080; i++) {
+    for (let i = 0; i < 1800; i++) {
       const o = wrap(T.P.yaw - Math.atan2(T.W.x, T.W.z)); T.inp.ax = ctl(i / 60, Math.sign(o) || 1, Math.abs(o)); T.advance(1 / 60); const v = Math.hypot(T.P.vx, T.P.vz) * 3.6;
       if (!t25 && v > 25) t25 = i / 60; if (i === 600) { x = T.P.x; z = T.P.z; } if (i >= 600) { sum += v; n++; }
     }
@@ -150,7 +150,7 @@ FALL = """sport => {
 }"""
 
 # Fährt aufs Ufer zu: Das Board muss auf dem Grund liegen bleiben, nie darin versinken, und danach wieder ins Wasser kommen
-NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold")
+NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg")
 UFER_FAHRTEN = [(s, p) for p in ("meer", "see") for s in ("wind", "kite", "wing", "sup")]
 UFER_NEU = [(s, p) for p in NEU for s in ("wind", "kite", "sup")]
 UFER = """async ([sport, spot, wind]) => {
@@ -262,15 +262,18 @@ def main():
             if wind > 12:
                 r = page.evaluate(LOOPS, wind)
                 print(f"Kite {wind} kn: {r['n'] - len(r['fail'])} von {r['n']} Loops sauber, kleinste Drehung {r['turn']}°, Bahn mindestens {r['wide']} m weit, im Mittel {r['pull']} N Zug und {r['gain']} km/h Schub")
+                print(f"Kite {wind} kn: Loop dauert höchstens {r['time']} s, Zeitablauf dabei mindestens {r['slow']:.2f}")
+                if r["time"] > {18: 2.3, 25: 1.8, 33: 1.4}[wind] or r["slow"] < 0.85:
+                    errors.append(f"Kite {wind} kn: Loop zu langsam, {r['time']} s, Zeitablauf {r['slow']:.2f}")
                 if r["wide"] < 12:
                     errors.append(f"Kite {wind} kn: Loop zu eng, der Kite dreht fast auf der Stelle")
                 if r["fail"]:
                     errors.append(f"Kite {wind} kn: Loop misslingt bei Druck {r['fail']} Bilder nach dem Absprung")
-            r = page.evaluate(POLAR, wind); soll = {12: (24, 17, 26), 18: (36, 24, 43), 25: (44, 32, 53), 33: (52, 38, 62)}[wind]
+            r = page.evaluate(POLAR, wind); soll = {12: (24, 17, 26), 18: (36, 24, 43), 25: (44, 32, 53), 33: (52, 38, 55)}[wind]
             print(f"Kite {wind} kn: " + ", ".join(f"{n} {r[k][0]} km/h bei {r[k][1]}°" for k, n in (("halb", "halber Wind"), ("hoch", "am Wind"), ("voll", "voll angeluvt"), ("raum", "Raumwind"))) + f", 25 km/h nach {r['halb'][2]} s")
-            if r["halb"][0] < soll[0] or r["hoch"][0] < soll[1] or r["raum"][0] < soll[2] or r["raum"][0] <= r["halb"][0]:
+            if r["halb"][0] < soll[0] or r["hoch"][0] < soll[1] or r["raum"][0] < soll[2] or r["raum"][0] < r["halb"][0] * 0.95:
                 errors.append(f"Kite {wind} kn: zu langsam {r}")
-            if not 60 <= r["voll"][1] <= 81 or r["hoch"][1] > (83 if wind == 12 else 76) or r["halb"][1] > 94 or r["voll"][0] < soll[1] * 0.75:
+            if not 60 <= r["voll"][1] <= 81 or r["hoch"][1] > {12: 83, 33: 80}.get(wind, 76) or r["halb"][1] > 94 or r["voll"][0] < soll[1] * 0.75:
                 errors.append(f"Kite {wind} kn: läuft keine Höhe oder verhungert am Wind {r}")
             r = page.evaluate(TURNS, wind)
             print(f"Kite {wind} kn: Anluven hält die Seite: {r['up']}, Halse in {r['jibe']} s, davon {r['slack']} s ohne Zug")

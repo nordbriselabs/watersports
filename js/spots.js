@@ -2,7 +2,7 @@
 // x zeigt nach Osten, z nach Süden (beim Brouwersdam gedreht: die Nordsee liegt bei -z). 0 ist der Wasserspiegel.
 import * as THREE from 'three';
 import { noise, fbm, ridged, ss, rnd, mat, mesh, house, scatter, grassTex, treeTex, forest } from './world.js';
-const N = 320, M = 160, data = {};
+const N = 320, M = 160, ART = 200, data = {}, extra = {};
 // Kubischer B-Spline über ein Raster von n x n Höhen mit den Kanten w, d
 function field(a, n, w, d, e) {
   const B = t => { const u = 1 - t; return [u * u * u / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * u * u * u - 6 * u * u + 4) / 6, t * t * t / 6]; }, c = i => (i < 0 ? 0 : i >= n ? n - 1 : i);
@@ -11,9 +11,20 @@ function field(a, n, w, d, e) {
 export async function loadSpot(key) {
   const S = REAL[key]; if (!S || data[key]) return; const r = await fetch(new URL(`../assets/spots/${key}.bin`, import.meta.url)); if (!r.ok) throw new Error(`Gelände ${key}: ${r.status}`); const b = await r.arrayBuffer();
   const near = field(new Int16Array(b, 0, N * N), N, S.near[0], S.near[1], S.unit), far = field(new Int16Array(b, N * N * 2, M * M), M, S.far, S.far, S.unit);
+  if (S.photo) { // Bodenfarben aus dem Satellitenbild, Landarten und Gebäude hinter den Höhen
+    const p = await fetch(new URL(`../assets/spots/${key}.jpg`, import.meta.url)); if (!p.ok) throw new Error(`Bild ${key}: ${p.status}`); const im = await createImageBitmap(await p.blob()), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const o = (N * N + M * M) * 2; extra[key] = { px: g.getImageData(0, 0, c.width, c.height).data, n: im.height, w: im.width, art: new Uint8Array(b, o, ART * ART), haus: new Int16Array(b, o + ART * ART) };
+  }
   data[key] = (x, z) => { const m = Math.min(S.near[0] / 2 - Math.abs(x), S.near[1] / 2 - Math.abs(z)); return m <= 0 ? far(x, z) : m > 160 ? near(x, z) : near(x, z) * ss(0, 160, m) + far(x, z) * (1 - ss(0, 160, m)); };
 }
 const at = (key, x, z) => { const f = data[key]; if (!f) throw new Error(`Gelände ${key} ist noch nicht geladen`); return f(x, z); };
+// Farbe des Bodens (linear) an einem Ort. Links im Bild liegt der Nahbereich, rechts das Umland
+function photo(key, x, z) {
+  const S = REAL[key], E = extra[key], n = E.n, near = Math.max(Math.abs(x), Math.abs(z)) < S.near[0] / 2 - 20, w = near ? S.near[0] : S.far, u = Math.min(n - 1.01, Math.max(0, (x / w + 0.5) * n - 0.5)), v = Math.min(n - 1.01, Math.max(0, (z / w + 0.5) * n - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, o = near ? 0 : n;
+  const c = [0, 1, 2].map(k => { const q = (p, r) => E.px[((j + r) * E.w + i + p + o) * 4 + k]; return ((q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b) / 255; }).map(v => 0.85 * v ** 1.3), e = Math.min(1, Math.max(0, (c[0] - 0.12) * 6)); c[0] = Math.max(c[0], c[1] * 0.62 * (1 - e)); c[2] = Math.min(c[2], c[1] * (0.42 + 0.4 * e)); return c; // Dunst und Wasserfarbe am Ufer herausnehmen
+}
+// Landart: 0 offen, 1 Wald, 2 Kies und Sand, 3 bebaut, 4 Wasser
+const land = (key, x, z) => { const w = REAL[key].near[0], i = Math.floor((x / w + 0.5) * ART), j = Math.floor((z / w + 0.5) * ART); return i < 0 || j < 0 || i >= ART || j >= ART ? 0 : extra[key].art[j * ART + i]; };
 // Dünen: Die Daten kennen nur die groben Rücken, die Kuppen dazwischen ergänzt Rauschen
 const dunes = (h, x, z, amp, lo = 1.2) => (h < lo ? h : h + ss(lo, lo + 2.2, h) * amp * (fbm(x / 34, z / 30) * (0.7 + 0.6 * noise(x / 120, z / 120)) - 0.28));
 
@@ -122,5 +133,44 @@ export const REAL = {
       for (let i = 0; i < 26; i++) { const x = 800 + rnd() * 1500, z = -1200 + rnd() * 2200; if (S.h(x, z) > 0.7) put(g, S, house(12, 16, 5, [0x9c4a35, 0x8a3f2e, 0xe9e2d2][i % 3], [0x4d4438, 0x6b3a2c][i % 2]), x, z, rnd() * 3, -0.5); }
       g.add(scatter(treeTex('laub'), 9, 11, 700, () => { const x = 560 + rnd() * 2400, z = (rnd() * 2 - 1) * 2300, h = S.h(x, z); return h > 0.8 && noise(x / 130, z / 130) > 0.6 && [x, h, z]; }), scatter(grassTex(), 1.2, 0.7, 6000, () => { const z = (rnd() + rnd() - 1) * 700, x = 330 + rnd() * 200, h = S.h(x, z); return h > 0.75 && [x, h, z]; }, 0.12));
     },
+  },
+  lauterbourg: {
+    hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt. Karte © OpenStreetMap, Bild Copernicus Sentinel.',
+    name: 'Lauterbourg', real: true, photo: true, wind: -0.7, near: [4000, 4000], far: 16000, unit: 0.02, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
+    bounds: [-900, -1000, 1800, 1950], lim: [-800, 720, -880, 860], start: [-70, -450], view: [420, 190], shore: [0, -690, Math.PI], mesh: [340, 1150, 6300, 1150, 6300], soil: [0.35, 0.95, 1],
+    h(x, z) { const h = at('lauterbourg', x, z); return h > 1 ? h + ss(1, 3, h) * 0.5 * (fbm(x / 45, z / 45) - 0.45) : h; },
+    tint(x, z) { return photo('lauterbourg', x, z); },
+    deco(g, S) {
+      const L = (x, z) => land('lauterbourg', x, z), H = extra.lauterbourg.haus, n = H.length / 6, up = new THREE.Vector3(0, 1, 0), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), c = new THREE.Color();
+      // 1776 echte Grundrisse: Häuser mit Satteldach, große Hallen und Wohnwagen mit flachem Dach
+      const wall = new THREE.BoxGeometry(1, 1, 1); wall.translate(0, 0.5, 0); const tri = new THREE.Shape(); tri.moveTo(-0.56, 0); tri.lineTo(0.56, 0); tri.lineTo(0, 1); const gab = new THREE.ExtrudeGeometry(tri, { depth: 1.06, bevelEnabled: false }); gab.translate(0, 0, -0.53);
+      const inst = (geo, m, k) => { const o = new THREE.InstancedMesh(geo, m, k); o.count = 0; o.frustumCulled = false; g.add(o); return o; }, add = (o, w, h, d, col) => { M4.compose(p, q, new THREE.Vector3(w, h, d)); o.setMatrixAt(o.count, M4); o.setColorAt(o.count++, c.setHex(col)); };
+      const A = inst(wall, mat(0xffffff, 0.85), n), B = inst(gab, mat(0xffffff, 0.9), n), F = inst(wall, mat(0xffffff, 0.7), n);
+      for (let i = 0; i < n; i++) { const [x, z, w, d, a, h] = [H[i * 6], H[i * 6 + 1], H[i * 6 + 2] / 10, H[i * 6 + 3] / 10, H[i * 6 + 4] / 1000, H[i * 6 + 5] / 10], big = w * d > 700, camp = w * d < 75 && z < -600 && z > -960 && x > -460 && x < 40, y = S.h(x, z); p.set(x, y - 0.6, z); q.setFromAxisAngle(up, a); const v = Math.floor(rnd() * 5);
+        add(A, w, h + 0.6, d, camp ? [0xf3f2ec, 0xe6e2d6, 0xf7f7f4, 0xd9dfe0, 0xece4d2][v] : big ? [0x9aa4a8, 0xb9bcb8, 0x7f8f96, 0xc9c6bb, 0xa9a49a][v] : [0xf0e6d2, 0xe9d9bd, 0xf4f0e6, 0xe2cfae, 0xdcd8cd][v]); p.y = y + h; if (big || camp) add(F, w + 0.5, 0.35, d + 0.5, camp ? 0xf5f5f2 : 0x6f777a); else add(B, w, w * 0.42, d, [0x9a4a35, 0x8a3f2e, 0xa85a40, 0x6e4a3c, 0x7a4334][v]); }
+      // Dreifaltigkeitskirche in der Stadt, auf der Terrasse über dem See
+      const [kx, kz] = S.kirche, ch = new THREE.Group(); ch.add(box(6.4, 27, 6.4, mat(0xe3cfae, 0.9), 0, 13.5, 0)); const sp = mesh(new THREE.ConeGeometry(4.9, 13, 8), mat(0x4a4f52, 0.6), 0, 33.5, 0); ch.add(sp, mesh(new THREE.SphereGeometry(2.6, 14, 10), mat(0x4a4f52, 0.6), 0, 28, 0)); put(g, S, ch, kx, kz, 0.2, -0.5);
+      // Bäume dort, wo das Satellitenbild Wald zeigt, am Ufer dichter
+      const wet = (x, z, r) => { for (let i = 0; i < 8; i++) if (S.h(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r) < 0 && L(x + Math.cos(i * 0.785) * r, z + Math.sin(i * 0.785) * r) === 4) return true; return false; };
+      const tree = (r, near) => () => { const x = (rnd() * 2 - 1) * r, z = (rnd() * 2 - 1) * r - (near ? 20 : 0); if (L(x, z) !== 1) return; const h = S.h(x, z); if (h < 0.7 || near && !wet(x, z, 60)) return; return [x, h, z, 0.75 + rnd() * 0.5]; };
+      g.add(scatter(treeTex('laub'), 10, 14, 3200, tree(850, true), 0.18, 0.95), scatter(treeTex('laub'), 12, 17, 4200, tree(1100), 0.12, 0.9), scatter(treeTex('laub'), 14, 18, 3800, tree(1980), 0, 0.85));
+      g.add(scatter(treeTex('laub'), 5.5, 4.6, 3600, () => { const x = (rnd() * 2 - 1) * 800, z = (rnd() * 2 - 1) * 850 - 20; if (L(x, z) !== 1) return; const h = S.h(x, z); return h > 0.45 && wet(x, z, 32) && [x, h - 0.9, z]; }, 0.2, 0.85)); // Gebüsch am Ufer
+      g.add(scatter(treeTex('laub'), 9, 11, 150, () => { const x = -430 + rnd() * 640, z = -970 + rnd() * 330, h = S.h(x, z); return h > 1.4 && L(x, z) !== 1 && !wet(x, z, 34) && [x, h, z]; }, 0.18, 1)); // Liegewiese und Camping
+      const tw = (x, z, dx, dz) => { for (let i = 0; i < 260 && S.h(x, z) > 0.05; i++) { x += dx; z += dz; } return [x, z]; }; // vom Land zur Wasserlinie
+      g.add(scatter(grassTex(), 1.6, 1.5, 3200, () => { let x = (rnd() * 2 - 1) * 700, z = (rnd() * 2 - 1) * 800 - 20, k = 0; if (S.h(x, z) > 0) return; const a = rnd() * 6.283; while (S.h(x, z) < -0.05 && k++ < 90) { x += Math.sin(a) * 7; z += Math.cos(a) * 7; } x += Math.sin(a) * rnd() * 3; z += Math.cos(a) * rnd() * 3; const h = S.h(x, z); return h > -0.3 && h < 1.2 && L(x, z) !== 2 && !(z < -520 && x < 170) && noise(x / 22, z / 22) > 0.4 && [x, h, z]; }, 0.18, 1.3)); // Schilf
+      // Badestrand mit Sonnenschirmen und Leuten, dahinter die Liegewiese
+      const beach = u => tw(-255 + u * 385, -700 - 150 * u ** 0.6, 0.35, 1.3); for (let i = 0; i < 34; i++) { const u = 0.08 + rnd() * 0.88, [x, z] = beach(u), k = 2 + rnd() * 22; put(g, S, person(i), x - k * 0.3, z - k, rnd() * 6); } for (let i = 0; i < 12; i++) { const [x, z] = beach(0.12 + i * 0.072), u = new THREE.Group(); u.add(cyl(0.03, 0.03, 2.2, mat(0xe8e6de), 0, 1.1, 0, 6), mesh(new THREE.ConeGeometry(1.3, 0.5, 10), mat([0xe2572b, 0xf0b429, 0x1f7fb5, 0xf4f1e8][i % 4], 0.8), 0, 2.3, 0)); put(g, S, u, x - 3, z - 9 - rnd() * 6, 0); }
+      for (let i = 0; i < 12; i++) { const x = -40 + i * 9; put(g, S, van(i * 5 + 1), x, -905 + (i % 2), 0.1, 0.1); }
+      // Segelbasis: Haus, Steg, Jollen und Katamarane, Schulkites auf der Wiese
+      const [bx, bz] = tw(-330, -560, 1.3, 0.1), wood = mat(0x8a7257, 0.9), hull = mat(0xf2f0ea, 0.4), sail = [0xf4f1e8, 0xe2572b, 0x1f7fb5, 0xf0b429]; put(g, S, house(9, 18, 3.4, 0xe9e2d2, 0x6b4a3c), bx - 38, bz - 6, 0.5, -0.4);
+      g.add(box(34, 0.25, 2.4, wood, bx + 15, 0.45, bz - 8)); for (let i = 0; i < 6; i++) g.add(cyl(0.14, 0.14, 4, wood, bx + 2 + i * 6, -0.9, bz - 9.3, 8));
+      const boat = (i, cat) => { const o = new THREE.Group(), s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, 6.2); s.quadraticCurveTo(-1.6, 3, -2.3, 0); for (const x of cat ? [-1.1, 1.1] : [0]) { const b = mesh(new THREE.SphereGeometry(1, 14, 8), hull, x, 0.25, 0); b.scale.set(cat ? 0.24 : 0.7, 0.32, 2.3); o.add(b); } if (cat) o.add(box(2.3, 0.08, 1.7, mat(0x2a2e32), 0, 0.5, 0)); o.add(cyl(0.04, 0.05, 7, mat(0xc9ccce, 0.4), 0, 3.9, 0.5, 6)); if (i % 3 !== 1) { const t = mesh(new THREE.ShapeGeometry(s), mat(sail[i % 4], 0.8, { side: THREE.DoubleSide }), 0, 0.9, 0.42); t.rotation.y = -Math.PI / 2 + 0.25; o.add(t); } return o; };
+      for (let i = 0; i < 9; i++) put(g, S, boat(i, i % 2), bx - 9 - (i % 3) * 5, bz + 6 + Math.floor(i / 3) * 7, 0.7 + rnd() * 0.3); for (let i = 0; i < 4; i++) { const o = boat(i, i % 2); o.position.set(bx + 8 + i * 6.5, 0.05, bz - 12.5); o.userData.float = true; g.add(o); } for (let i = 0; i < 3; i++) put(g, S, parked(i), bx - 14, bz + 34 + i * 14, 1.2 + rnd()); for (let i = 0; i < 9; i++) put(g, S, person(i), bx - 6 - rnd() * 16, bz - 4 + rnd() * 50, rnd() * 6); put(g, S, flag(0x1f7fb5), bx - 12, bz - 3, 0.6);
+      // Kieswerke: Halden, Förderbänder, Silo. Der Schwimmbagger liegt vor dem Ostufer
+      const kies = mat(0xcfc4a8, 1), st = mat(0x5f7f8c, 0.7), rust = mat(0xb06a35, 0.8), band = (x, z, a, l) => { const o = new THREE.Group(), b = box(1.5, 0.5, l, st, 0, l * 0.17 + 1, 0); b.rotation.x = -0.34; o.add(b); for (const k of [-0.2, 0.15, 0.42]) { const y = 1 + l * (0.17 + k * 0.335); o.add(cyl(0.12, 0.12, y + 1, st, -0.6, y / 2 - 0.5, k * l * 0.94, 6), cyl(0.12, 0.12, y + 1, st, 0.6, y / 2 - 0.5, k * l * 0.94, 6)); } put(g, S, o, x, z, a); };
+      for (const [x, z, k] of [[420, 520, 7], [-120, 745, 5], [560, -235, 4]]) { for (let i = 0; i < k; i++) { const a = i * 2.4, r = 18 + i * 9, hx = x + Math.cos(a) * r, hz = z + Math.sin(a) * r, R = 7 + rnd() * 7; if (S.h(hx, hz) < 0.6) continue; put(g, S, mesh(new THREE.ConeGeometry(R, R * 0.62, 22), kies), hx, hz, 0, R * 0.29); band(hx + R * 0.7, hz + 13, Math.PI + 0.4, 26); } const w = new THREE.Group(); w.add(box(9, 13, 8, st, 0, 6.5, 0), box(9.6, 0.5, 8.6, mat(0x3d4a50), 0, 13.2, 0), cyl(2.4, 2.4, 11, mat(0xb9c0c2, 0.5, { metalness: 0.3 }), 8, 5.5, 0, 18)); put(g, S, w, x + 8, z + 4, 0.4, -0.3); }
+      const bg = new THREE.Group(); bg.add(box(11, 1.5, 24, rust, 0, 0.45, 0), box(5, 4, 7, mat(0xe8e4d8, 0.7), 0, 3.2, 7), box(0.8, 11, 0.8, st, -3.6, 6, -7), box(0.8, 11, 0.8, st, 3.6, 6, -7), box(8.4, 0.9, 0.9, st, 0, 11.4, -7)); const arm = box(1.1, 0.9, 17, st, 0, 6.3, -13); arm.rotation.x = 0.62; bg.add(arm); bg.position.set(500, 0, 285); bg.rotation.y = 0.5; bg.userData.float = true; g.add(bg); for (let i = 0; i < 9; i++) { const b = cyl(0.8, 0.8, 5.4, rust, 507 + i * 5.2, 0.15, 296 + i * 8.6, 12); b.rotation.set(Math.PI / 2, 0, -0.54); g.add(b); }
+    },
+    kirche: [731, -1340],
   },
 };
