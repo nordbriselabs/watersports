@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -260,6 +260,18 @@ FOAM = """() => {
 }"""
 
 
+# Leben am Ufer: Leute stehen auf Land und gehen, Möwen fliegen und fliehen, bei Regen ist weniger los.
+LEBEN = """spot => { const L = T.life, P = T.P, S = T.SPOTS[spot], run = n => { for (let i = 0; i < n; i++) L.step(1 / 30, P, T.W, i / 30); }, go = light => { Object.assign(T.cfg, { sport: 'sup', spot, wind: 12, light, dir: null }); T.play(); run(20); };
+  go('regen'); const rain = L.men.length; go('tag'); const on = L.men.filter(m => L.folk.instanceMatrix.array[m.i * 16 + 5] > 0), walk = on.filter(m => m.md === 1), a = walk.map(m => [m.x, m.z]), g = L.birds.map(b => b.p.clone()); run(90);
+  const way = walk.map((m, i) => Math.hypot(m.x - a[i][0], m.z - a[i][1])).sort((x, y) => x - y), fly = L.birds.filter((b, i) => !b.sit && b.p.distanceTo(g[i]) > 0.5).length, low = L.birds.filter(b => b.p.y < S.h(b.p.x, b.p.z)).length, sit = L.birds.find(b => b.sit);
+  let up = null; if (sit) { const o = [P.x, P.z]; P.x = sit.p.x; P.z = sit.p.z; run(1); up = !sit.sit; run(200); up = up && sit.p.y > S.h(sit.p.x, sit.p.z) + 3; [P.x, P.z] = o; }
+  const wet = on.filter(m => m.y < 0.05 || Math.abs(m.y - S.h(m.x, m.z)) > 0.02).length, nan = [...L.folk.instanceMatrix.array, ...L.gulls.instanceMatrix.array, ...L.dogs.instanceMatrix.array].some(v => !isFinite(v)); return { men: L.men.length, on: on.length, walk: walk.length, way: way.length ? +way[way.length >> 1].toFixed(2) : 0, rain, birds: L.birds.length, fly, low, up, wet, nan, dogs: L.dogs.count, innen: [L.folk, L.dogs].map(m => { const g = m.geometry, a = g.attributes.position.array, n = g.attributes.normal.array, x = g.index.array; let bad = 0; for (let i = 0; i < x.length; i += 3) { const [p, q, r] = [x[i] * 3, x[i + 1] * 3, x[i + 2] * 3], u = [0, 1, 2].map(k => a[q + k] - a[p + k]), v = [0, 1, 2].map(k => a[r + k] - a[p + k]), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (c[0] * (n[p] + n[q] + n[r]) + c[1] * (n[p + 1] + n[q + 1] + n[r + 1]) + c[2] * (n[p + 2] + n[q + 2] + n[r + 2]) < -1e-7) bad++; } return +(bad / (x.length / 3)).toFixed(3); }) }; }"""
+
+# Ton: rechnet je Lage acht Sekunden ohne Lautsprecher und misst Lautheit und Spitze.
+TON = """async () => { const { Sound } = await import('./js/sound.js'), out = {}, base = { aw: 9, v: 8, fly: false, foil: false, line: 0.3, river: false, wave: true, Hs: 0.8, shore: 60, pan: 0.5, trees: false, alp: false, rain: false, gulls: [[20, 0.4], [60, -0.6]] };
+  for (const [k, o] of Object.entries({ flaute: { aw: 1.5, v: 0.5, wave: false, Hs: 0.1, shore: 400, gulls: null }, strand: {}, sturm: { aw: 24, v: 14, rain: true, Hs: 1.4 }, berg: { alp: true, trees: true, wave: false }, fluss: { river: true, gulls: [] } })) { const x = new OfflineAudioContext(2, 22050 * 8, 22050), s = new Sound(); s.start(x); const q = { ...base, ...o }; for (let t = 0.1; t < 8; t += 0.1) x.suspend(t).then(() => { s.tick(0.1, q); if (k === 'strand' && Math.abs(t - 4) < 0.04) { s.splash(1); s.whoosh(); s.gull(0.1, 0); s.bell(0.02, 0); } x.resume(); });
+    const b = await x.startRendering(); let e = 0, m = 0, bad = !s.on; for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) { e += v * v; m = Math.max(m, Math.abs(v)); if (!isFinite(v)) bad = true; } out[k] = { laut: +Math.sqrt(e / b.length / 2).toFixed(4), spitze: +m.toFixed(3), bad }; } return out; }"""
+
 def browser(p):
     return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 
@@ -314,6 +326,15 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "leben"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for spot in ("meer", "see") + NEU:
+                r = page.evaluate(LEBEN, spot); good = r["on"] > 8 and r["walk"] > 1 and r["way"] > 2 and r["rain"] < r["men"] * 0.6 and r["fly"] > 1 and not r["low"] and r["up"] is not False and not r["wet"] and not r["nan"] and max(r["innen"]) < 0.02
+                print(f"Ufer {spot:12} {'ok' if good else 'FEHLER'}  {r['on']} von {r['men']} Leuten in Sicht, {r['walk']} gehen ({r['way']} m in 3 s), bei Regen {r['rain']}, {r['birds']} Möwen, {r['fly']} fliegen, aufgescheucht {r['up']}, {r['dogs']} Hunde")
+                if not good: errors.append(f"Leben am Ufer {spot}: {r}")
+            r = page.evaluate(TON); print("Ton:", ", ".join(f"{k} {v['laut']} (Spitze {v['spitze']})" for k, v in r.items()))
+            if any(v["bad"] or v["laut"] < 0.001 or v["spitze"] > 1 for v in r.values()) or not r["flaute"]["laut"] < r["strand"]["laut"] < r["sturm"]["laut"]:
+                errors.append(f"Ton stimmt nicht: {r}")
         if ARGS.teil in (None, "bretter"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for sport, spot, wind, h, lo, hi, vmax in (("surf", "meer", 18, .031, -6, 1.5, 48), ("surf", "see", 18, .031, -6, 1.5, 40), ("wind", "see", 18, .052, -8, 0, 45), ("wind", "meer", 25, .052, -8, 2, 65), ("wing", "see", 18, .055, 35, 65, 42), ("wing", "meer", 33, .055, 30, 70, 62), ("sup", "see", 12, .065, -9, -2, 10)):

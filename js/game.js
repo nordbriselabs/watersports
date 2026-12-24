@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { Waves, SEA } from './waves.js';
 import { Sky, Water, SPOTS, buildLand, landU, bake } from './world.js';
 import { loadSpot, REAL, person } from './spots.js';
+import { bakeTrees } from './trees.js';
+import { Life } from './life.js';
+import { Sound } from './sound.js';
 import { createMenu, toAng, WEATHER } from './menu.js';
 import { Rider, buildCraft, poseRider } from './rider.js';
 import { BoardBody, HULLS } from './board.js';
@@ -32,7 +35,7 @@ const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPrefer
 R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270, phone ? 256 : 512);
-const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
+bakeTrees(R); const life = new Life(scene); const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 // Gischt
 const NP = 1100, sp = { p: new Float32Array(NP * 3), a: new Float32Array(NP * 2), v: new Float32Array(NP * 3), l: new Float32Array(NP), m: new Float32Array(NP), i: 0 };
@@ -93,7 +96,7 @@ function setup() {
   sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1)); const L = sky.L; u.uDeep.value.setRGB(...grey(w.deep, 0.14, 1.1)); u.uShal.value.setRGB(...grey(w.shal, 0.22, 1)); u.uSand.value.setRGB(...w.sand); waves.setGround(land.userData.map, land.userData.tex); { const Hs = waves.u.uHs.value; waves.u.uSh.value.set(river() ? 0 : 0.05 + 0.24 * Math.min(Hs, 1.5), D.calm ? 2.2 : 1.0, 12, 0); landU.uSw.value = waves.u.uSh.value.x * 0.65; } u.uWind.value.set(wdir.x, wdir.z); u.uFlow.value = river() ? 5 : 0; u.uRough.value = river() ? 0.7 : { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (D.calm ? 0.85 : 1); u.uAmb.value = L.amb || 1; u.uFog.value = L.fog || 0.00028; rain.visible = cfg.light === 'regen'; u.uCap.value = river() ? 0 : { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (D.calm ? 0.75 : 1);
   waves.setWind(wdir.x, wdir.z, wms, river() ? 0 : { 12: 0.7, 18: 0.85, 25: 1, 33: 1 }[cfg.wind]); u.uShadow.value = L.si < 2 ? 0.4 : 1; const k = u.uAmb.value; spray.material.uniforms.c.value.setRGB(0.92, 0.95, 0.97).multiplyScalar(k * 0.85);
   if (craft) { craftG.remove(craft.g); if (craft.kite) scene.remove(craft.kite.g); } craft = buildCraft(cfg.sport); craftG.add(craft.g, rider.g); if (craft.kite) scene.add(craft.kite.g); lines.visible = !!craft.kite; rider.first = true;
-  needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); water.foam.clear(); respawn(true); crew();
+  needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); water.foam.clear(); respawn(true); crew(); life.place(spotKey, SPOTS[spotKey], (x, z) => waves.ground(x, z), cfg.wind, cfg.light);
 }
 // Farbe entsättigen und abdunkeln: echtes Wasser ist trüber als Badeschaum
 function grey(c, k, f) { const l = 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]; return c.map(v => (v + (l - v) * k) * f); }
@@ -384,7 +387,7 @@ function tricks(dt, ix, iy) {
 // Wertung nach der Landung
 function landed(H, T, seq) {
   if (mode !== 'play') return; const hm = Math.round(H * 10) / 10, dez = v => String(v).replace('.', ','); if (!seq.length && !(H > 1.1)) return;
-  const r = rate(cfg.sport, seq, H > 7 ? 'Riesensprung' : 'Sprung'), rc = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + r.pts), r.name, `${dez(hm.toFixed(1))} m, ${dez(T.toFixed(1))} s Luft${r.mul > 1 ? `, Kombi ×${dez(r.mul)}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save();
+  if (hm > 3.5) life.cheer(); const r = rate(cfg.sport, seq, H > 7 ? 'Riesensprung' : 'Sprung'), rc = rec('hoehe', hm); add(Math.round(H * 30 + T * 20 + r.pts), r.name, `${dez(hm.toFixed(1))} m, ${dez(T.toFixed(1))} s Luft${r.mul > 1 ? `, Kombi ×${dez(r.mul)}` : ''}${rc && hm > 2 ? ' (Rekord)' : ''}`); rec('punkte', score); save();
 }
 const calm = () => { st.grab = st.off = st.one = st.hang = st.shove = st.spinB = 0; };
 // Kiteloop: Der Kite fliegt einen Kreis mit festem Radius, der zur Kitegröße passt. Die Nase zeigt immer entlang der Bahn.
@@ -470,7 +473,7 @@ function draw(dt) {
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   for (let i = 0; i < NP; i++) { if (sp.l[i] <= 0) { sp.a[i * 2 + 1] = 0; continue; } sp.l[i] -= dt; const j = i * 3; sp.v[j + 1] -= 8 * dt; sp.v[j] += (W.x * 0.5 - sp.v[j]) * dt * 0.8; sp.v[j + 2] += (W.z * 0.5 - sp.v[j + 2]) * dt * 0.8; for (let q = 0; q < 3; q++) sp.p[j + q] += sp.v[j + q] * dt; sp.a[i * 2] *= 1 + dt * 1.1; sp.a[i * 2 + 1] = clamp(sp.l[i] / sp.m[i], 0, 1) * 0.5; } sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true; spray.material.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
   for (const o of land.userData.live || []) { if (o.userData.spin) o.rotation.z += dt * o.userData.spin; else { o.position.y = waves.height(o.position.x, o.position.z); o.rotation.z = 0.12 * Math.sin(time * 1.4 + o.position.x); } }
-  const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
+  life.step(dt, P, W, time); const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, life.g, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
   R.render(scene, cam);
 }
 // Trick-Menü: erscheint beim Aufladen und in der Luft. Was nicht mehr passt, wird blass
@@ -520,7 +523,11 @@ const rain = (() => { const n = phone ? 1600 : 2400, p = [], c = [], ix = [], g 
       a=vec2(corner.y,smoothstep(9.,5.,l)*smoothstep(1.,2.5,l)*(1.-.75*corner.x)); gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+q-d*corner.x+s*corner.y*(.003+.0012*l),1.); }`, fragmentShader: 'varying vec2 a; void main(){ gl_FragColor=vec4(.80,.86,.90,a.y*(1.-a.x*a.x)*.7); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return m; })();
 
 // ---------- Ton ----------
-const snd = { on: false, start() { if (this.on) { this.x.resume?.(); return; } try { const x = this.x = new (window.AudioContext || window.webkitAudioContext)(), n = x.createBuffer(1, x.sampleRate * 3, x.sampleRate), d = n.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = (l + 0.04 * w) / 1.04; d[i] = w * 0.35 + l * 4; } this.b = n; this.m = x.createGain(); this.m.gain.value = muted ? 0 : 0.6; this.m.connect(x.destination); const ch = (type, f, q) => { const s = x.createBufferSource(), F = x.createBiquadFilter(), g = x.createGain(); s.buffer = n; s.loop = true; F.type = type; F.frequency.value = f; F.Q.value = q; g.gain.value = 0; s.connect(F).connect(g).connect(this.m); s.start(0, Math.random() * 2); return { F, g }; }; this.wind = ch('bandpass', 420, 0.8); this.wat = ch('highpass', 1100, 0.3); this.surf = ch('lowpass', 420, 0.4); this.rain = ch('highpass', 2600, 0.3); this.on = true; } catch { } }, tick() { if (!this.on) return; const t = this.x.currentTime, aw = Math.hypot(W.x - P.vx, W.z - P.vz), s = (g, v) => g.setTargetAtTime(v, t, 0.15); s(this.wind.g.gain, clamp(aw / 34, 0, 0.6)); s(this.wind.F.frequency, 260 + aw * 28); s(this.wat.g.gain, P.air || dead > 0 ? 0 : clamp(P.u / 50, 0, 0.3) * (P.foil > 0.5 ? 0.3 : 1) + (river() ? 0.12 : 0)); s(this.wat.F.frequency, 1300 - 45 * Math.min(P.u, 16)); s(this.rain.g.gain, rain.visible ? 0.09 : 0); s(this.surf.g.gain, river() ? 0.4 : SPOTS[spotKey].wave ? 0.22 + clamp(waves.swell(P.x, P.z, so).H * 0.1, 0, 0.35) : 0.04); }, whoosh() { if (!this.on) return; const x = this.x, s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(), t = x.currentTime; s.buffer = this.b; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(1500, t + 0.55); f.frequency.exponentialRampToValueAtTime(320, t + 1.3); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(1.3, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4); s.connect(f).connect(g).connect(this.m); s.start(t, Math.random() * 1.2, 1.5); }, splash(v) { if (!this.on) return; const x = this.x, s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(), t = x.currentTime; s.buffer = this.b; f.type = 'lowpass'; f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(350, t + 0.7); g.gain.setValueAtTime(v * 0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8); s.connect(f).connect(g).connect(this.m); s.start(t, Math.random() * 2, 0.85); } };
+const snd = new Sound(), ear = {}; snd.muted = muted;
+function sound(dt) { // was gerade zu hören ist, kommt aus Fahrt, Wind, Ufer und Kamera
+  if (!snd.on) return; const e = cam.matrixWorld.elements, side = (x, z) => { const dx = x - P.x, dz = z - P.z, l = Math.hypot(dx, dz) || 1; return (dx * e[0] + dz * e[2]) / l * 0.8; }, q = life.L?.[Math.round((life.s0 || 0) / 4)], S0 = SPOTS[spotKey], RV = river();
+  ear.aw = Math.hypot(W.x - P.vx, W.z - P.vz); ear.v = P.u; ear.fly = P.air || dead > 0; ear.foil = P.foil > 0.5; ear.line = craft.kite ? clamp((P.K?.T || 0) / 1100 - 0.4, 0, 1.6) : 0; ear.river = RV; ear.wave = !!S0.wave; ear.Hs = RV ? 0 : waves.swell(P.x, P.z, so).H; ear.shore = q ? life.dist ?? 1e3 : 1e3; ear.pan = q ? side(q[0], q[1]) : 0; ear.trees = spotKey === 'see' || spotKey === 'lauterbourg' || spotKey === 'reschensee'; ear.alp = spotKey === 'reschensee' || spotKey === 'see'; ear.rain = rain.visible; ear.gulls = mode === 'play' ? life.birds.map(b => [Math.hypot(b.p.x - P.x, b.p.y, b.p.z - P.z), side(b.p.x, b.p.z)]) : null; snd.tick(dt, ear);
+}
 
 // ---------- Eingabe ----------
 const keys = {}; const readKeys = () => { const k = (...a) => (a.some(c => keys[c]) ? 1 : 0), two = craft.kite && self(), x = k('ArrowRight', two ? '' : 'KeyD') - k('ArrowLeft', two ? '' : 'KeyA'), y = k('ArrowUp', two ? '' : 'KeyW') - k('ArrowDown', two ? '' : 'KeyS'); inp.x = clamp(inp.ax + x, -1, 1); inp.y = clamp(inp.ay + y, -1, 1); if (craft.kite && mode === 'play' && !self() && !P.air) inp.y = 0; inp.a = !!(keys.Space || inp.btn); inp.bx = two ? clamp(inp.tx + k('KeyD') - k('KeyA'), -1, 1) : 0; inp.by = two ? clamp(inp.ty + k('KeyS') - k('KeyW'), -1, 1) : 0; };
@@ -539,7 +546,7 @@ act.addEventListener('pointerdown', e => { e.preventDefault(); aid = e.pointerId
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === aid) press(false); }); act.addEventListener('lostpointercapture', e => { if (e.pointerId === aid) press(false); });
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (aid !== null && ![...e.touches].some(t => t.target === act)) press(false); }); // auch wenn der andere Finger liegen bleibt
 addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (mode === 'play') e.preventDefault(); }, { passive: false });
-$('hop').onpointerdown = e => { e.preventDefault(); inp.hop = true; }; $('bm').onclick = () => menu(); $('bc').onclick = () => { camN = (camN + 1) % 3; }; $('bs').onclick = () => { muted = !muted; $('sw').style.opacity = muted ? 0 : 1; if (snd.on) snd.m.gain.value = muted ? 0 : 0.6; };
+$('hop').onpointerdown = e => { e.preventDefault(); inp.hop = true; }; $('bm').onclick = () => menu(); $('bc').onclick = () => { camN = (camN + 1) % 3; }; $('bs').onclick = () => { muted = !muted; $('sw').style.opacity = muted ? 0 : 1; snd.mute(muted); };
 
 // ---------- Menü ----------
 const records = () => { const b = best[cfg.sport] || {}, r = [b.kmh && `${b.kmh} km/h`, b.hoehe && `${String(b.hoehe).replace('.', ',')} m hoch`, b.welle && `${b.welle} s auf der Welle`, b.punkte && `${b.punkte} Punkte`].filter(Boolean); return r.length ? ` Deine Rekorde: ${r.join(', ')}.` : ''; };
@@ -553,7 +560,7 @@ function advance(dt) {
   readKeys(); let r = dt; while (r > 1e-5) { const h = Math.min(r, 1 / 60); time += h; waves.tick(h); step(h); r -= h; } if (lid === null) lookOff = damp(lookOff, 0, 1.2, dt);
   if (mode === 'play' && buoy.visible) { bt += dt; const d = Math.hypot(P.x - buoy.position.x, P.z - buoy.position.z); if (d < 9) { nB++; add(100 + Math.max(0, Math.round(150 - bt * 3)), `Boje ${nB}`, `${Math.round(bt)} s`); placeBuoy(); } }
 }
-function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; const dp = dt * tempo(dt); advance(dp); draw(dp); if (mode === 'play') hud(dt); snd.tick();
+function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden) return; const dp = dt * tempo(dt); advance(dp); draw(dp); if (mode === 'play') hud(dt); sound(dt);
   if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
 setTimeout(() => { setup(); $('menu').hidden = false; wizard.show('sport'); const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
-  if (location.hash === '#test') window.T = { tempo, SPOTS, mapView, buoy, mates, scene, water, rider, get craft() { return craft; }, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, setup, wizard, chart, records, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);
+  if (location.hash === '#test') window.T = { tempo, life, snd, sound, SPOTS, mapView, buoy, mates, scene, water, rider, get craft() { return craft; }, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, setup, wizard, chart, records, cfg, inp, waves, keys, cam, R, get P() { return P; }, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); }, 30);

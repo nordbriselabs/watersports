@@ -56,11 +56,15 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
-| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe, Ton |
+| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Tonkurve, Himmel mit Wolken, Wasser, Landschaften |
+| `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
+| `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
+| `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
@@ -121,6 +125,12 @@ Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `
 
 Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 30 Schichten mit Licht von der Sonne. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
 
+Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtungen in eine Textur gemalt, mit Farbe, Normalen und Verdeckung. Im Spiel stehen dann flache Bilder da, die trotzdem richtig beleuchtet sind. Fenster, Türen, Putz und Ziegel rechnet `js/houses.js` aus der Lage auf der Wand in Metern, abends brennt in manchen Häusern Licht.
+
+`coast` in `js/life.js` sucht vom Startpunkt das nächste Ufer und folgt der Wasserlinie. Darauf verteilen sich die Leute in einem Fenster von 460 m rund um den Fahrer. Wie viele Leute und Möwen ein Revier hat, steht in `FOLK` und `BIRDS`. Bei Regen und Sturm sind es weniger. Bei hohen Sprüngen jubeln die Leute in der Nähe.
+
+Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen. `sound` in `js/game.js` meldet ihm Wind, Fahrt, Abstand und Richtung zum Ufer.
+
 ### Kitephysik
 
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
@@ -147,7 +157,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
