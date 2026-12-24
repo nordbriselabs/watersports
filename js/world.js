@@ -12,6 +12,9 @@ vec3 CustomToneMapping( vec3 c ){ c=max(c*toneMappingExposure,0.); float l=dot(c
   const float m=.2,k=.42,a=1.12; vec3 t=m*pow(c/m,vec3(1.36)), n=m+a*(c-m); float s0=m+k*.8/a, S0=m+a*(s0-m), C=a/(1.-S0);
   vec3 s=1.-(1.-S0)*exp(-C*(c-s0)); vec3 w0=1.-smoothstep(vec3(0.),vec3(m),c), w2=step(vec3(s0),c); return clamp(t*w0+n*(1.-w0-w2)+s*w2,0.,1.); }`);
 
+// Dunst wächst überall gleich, auf dem Wasser wie an Land: schon ein paar hundert Meter machen die Luft sichtbar
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = 1.0 - exp( - pow( vFogDepth * fogDensity, 1.3 ) );');
+
 // ---------- Rauschen ----------
 const ih = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
 export function noise(x, y) {
@@ -96,6 +99,8 @@ export class Sky {
     scene.add(this.sun, this.sun.target);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.fill); // Streulicht: oben vom Himmel, unten vom Wasser zurückgeworfen
     this.pm = new THREE.PMREMGenerator(renderer);
+    // Blätter und Gras blenden ihre Kanten über die Deckkraft weich. Die darf nicht im fertigen Bild stehen bleiben, sonst scheint die Seite dahinter durch und ferne Bäume bekommen dunkle Punkte
+    const gl = renderer.getContext(); scene.onAfterRender = () => { if (renderer.getRenderTarget()) return; gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); };
   }
   set(name, storm = 0) {
     const key = `${name} ${storm.toFixed(2)}`; if (key === this.key) return; this.key = key; // gleicher Himmel, nichts neu zu malen
