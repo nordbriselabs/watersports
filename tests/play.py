@@ -172,6 +172,15 @@ LAGE = """([sport, spot, wind, h]) => {
     T.advance(1 / 60); if (i < 300 || i % 4 || T.P.air || T.dead > 0 || sport === 'surf' && !T.P.on) continue; T.draw(1 / 60); const g = T.rider.g.parent.parent; g.updateMatrixWorld(); const q = new C(0, -0.75 - h, 0).applyMatrix4(g.matrixWorld); gap.push((q.y - T.waves.height(q.x, q.z)) * 100); v.push(T.P.u * 3.6); }
   T.inp.btn = false; T.inp.ax = 0; T.R.render = zeichne; gap.sort((a, b) => a - b); v.sort((a, b) => a - b); return { n: gap.length, cm: +gap[gap.length >> 1].toFixed(1), v: Math.round(v[v.length >> 1]), max: Math.round(v[v.length - 1]) };
 }"""
+# Wingfoil: Start mit dem Foil ganz im Wasser, Pumpen, Abheben, zu schnell fahren. Foiltiefe in cm unter Wasser (negativ: in der Luft)
+PUMPEN = """([spot, wind, knopf, stick]) => {
+  const zeichne = T.R.render, C = T.cam.position.constructor; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'wing', spot, wind, bar: 'einfach', light: 'tag', dir: null }); T.play();
+  const tief = y => { T.draw(1 / 60); const g = T.rider.g.parent.parent; g.updateMatrixWorld(); const q = new C(0, -0.75 + y, 0).applyMatrix4(g.matrixWorld); return (T.waves.height(q.x, q.z) - q.y) * 100; };
+  let v0 = 0, start = 0, board = 0, fly = 0, vfly = 0, max = 0, luft = 99, warn = 0, sturz = '', t = 0, zug = 0, hub = [9, -9], bremst = false;
+  for (let i = 0; i < 1500 && !sturz; i++) { const P = T.P; T.inp.btn = knopf && !fly; if (/Zu schnell!/.test(document.getElementById('tip').textContent) && P.hot > 0.12) { warn ||= i / 60; bremst = stick === 'klug'; } if (P.hot < 0.02) bremst = false; T.inp.ay = bremst ? -1 : stick ? 1 : 0; T.advance(1 / 60); t = i / 60;
+    if (T.dead > 0) { sturz = T.msg(); break; } if (i === 30) { start = tief(-0.89); board = -tief(-0.055); v0 = T.P.u * 3.6; } if (!fly && i < 200) { T.draw(1 / 60); const w = T.craft.wing.position.y; if (i > 40) hub = [Math.min(hub[0], w), Math.max(hub[1], w)]; } if (!fly && T.P.foil > 0.8) { fly = t; vfly = T.P.u * 3.6; } max = Math.max(max, T.P.u * 3.6); if (T.P.hot > 0.5) luft = Math.min(luft, tief(-0.89)); }
+  T.inp.btn = false; T.inp.ay = 0; T.R.render = zeichne; const r = x => +x.toFixed(1); return { v0: r(v0), start: r(start), board: r(board), fly: r(fly), vfly: r(vfly), max: r(max), luft: r(luft), hub: r((hub[1] - hub[0]) * 100), warn: r(warn), sturz, t: r(t) };
+}"""
 # Sprung: Bug steigt, Rigg und Fahrer bewegen sich, Landung ohne Sturz
 SPRUNG = """([sport, spot, wind]) => {
   const zeichne = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport, spot, wind, bar: 'einfach', light: 'tag', dir: null }); T.play(); for (let i = 0; i < 600; i++) T.advance(1 / 60);
@@ -317,6 +326,16 @@ def main():
                 print(f"Sprung {sport} {spot} {wind} kn: {r['h']} m hoch, {r['t']} s, Bug bis {r['nose']}°, bei der Landung {r['end']}°, Absprung nach {r['wait']} s")
                 if r["fall"] or not 0.4 <= r["h"] < 6 or r["nose"] < 15 or r["end"] > r["nose"] * 0.8 or r["wait"] > 0.32 or r["swing"] < 0.1:
                     errors.append(f"Sprung {sport} {spot} {wind} kn: {r}")
+            for spot, wind in (("see", 12), ("see", 18), ("meer", 18), ("meer", 25)):
+                ohne, mit = (page.evaluate(PUMPEN, [spot, wind, k, ""]) for k in (False, True))
+                print(f"Wing {spot} {wind} kn: beim Start Foil {mit['start']} cm unter Wasser, mit Pumpen nach {mit['fly']} s bei {mit['vfly']} km/h auf dem Foil, ohne Knopf {'nach ' + str(ohne['fly']) + ' s' if ohne['fly'] else 'gar nicht'}, Wing schwingt {mit['hub']} cm")
+                if mit["start"] < 60 or mit["board"] > 6 or mit["v0"] > 12 or not 1.5 < mit["fly"] < 12 or not 13 < mit["vfly"] < 26 or mit["hub"] < 12 or mit["sturz"] or ohne["sturz"] or wind == 12 and 0 < ohne["fly"] < mit["fly"] + 2:
+                    errors.append(f"Wing {spot} {wind} kn: Start passt nicht {mit} {ohne}")
+            for spot, wind in (("see", 25), ("meer", 25), ("see", 33), ("meer", 33)):
+                voll, klug = (page.evaluate(PUMPEN, [spot, wind, False, k]) for k in ("voll", "klug"))
+                print(f"Wing {spot} {wind} kn mit voller Kraft: {voll['max']} km/h, Warnung nach {voll['warn']} s, nach {voll['t']} s {voll['sturz'] or 'kein Sturz'}, Foil {-voll['luft']} cm in der Luft. Mit Stick zurück: {klug['sturz'] or 'kein Sturz'}")
+                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > -5 or not 0 < voll["warn"] < voll["t"] - 1.5 or klug["sturz"]:
+                    errors.append(f"Wing {spot} {wind} kn: Aushebeln passt nicht {voll} {klug}")
             r = page.evaluate(WELLE)
             print(f"SUP auf der Welle: {r['sup'][0]} km/h, {r['sup'][1]} s. Surfen: {r['lean']}° Schräglage, erkannt: {', '.join(r['turns'])}")
             if r["sup"][0] < 18 or r["sup"][1] < 4 or r["lean"] < 25 or not r["turns"]:
