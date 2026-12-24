@@ -74,7 +74,7 @@ export function createMenu(g) {
   function show(s) {
     const all = steps(); if (!all.includes(s)) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
     $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
-    $('hint').textContent = end ? (g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() : '';
+    $('hint').textContent = end ? (g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
     $('wback').hidden = !i; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
   }
   $('wback').onclick = () => { const s = steps(); show(back ? 'ende' : s[Math.max(0, s.indexOf(step) - 1)]); };

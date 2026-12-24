@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -165,6 +165,20 @@ RICHTUNG = """([sport, spot, dir]) => {
 }"""
 
 
+# Handy quer: Fahrer und Kite gemeinsam im Bild, bei Sprung und Loop. Gerechnet wird nur die Kamera, nicht das Bild.
+QUER = """([wind, bar]) => {
+  const zeichne = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind, bar, light: 'tag', size: 'passt', dir: null }); T.play();
+  const V = T.P.K.k.clone(), n = { fahrt: 0, luft: 0 }, kite = { fahrt: 0, luft: 0 }, px = []; let mann = 0, loops = 0, was = 0;
+  for (let i = 0; i < 1800; i++) { const p = T.P; T.inp.btn = i % 420 > 240 && i % 420 < 310 || (i > 900 && p.air && p.vy < 3 && p.vy > 1); T.advance(1 / 60); T.draw(1 / 60); if (T.P.K.loop && !was) loops++; was = T.P.K.loop; if (i < 150 || i % 3) continue;
+    const q = T.P, k = q.air ? 'luft' : 'fahrt'; n[k]++; V.copy(q.K.k).multiplyScalar(22); V.x += q.x; V.y += q.y + 1; V.z += q.z; V.project(T.cam); if (V.z < 1 && Math.max(Math.abs(V.x), Math.abs(V.y)) < 1) kite[k]++;
+    V.set(q.x, q.y + 1.8, q.z).project(T.cam); const y = V.y; V.set(q.x, q.y, q.z).project(T.cam); if (Math.abs(V.x) < 0.7 && V.y > -1 && y < 1) mann++; px.push((y - V.y) / 2 * innerHeight); }
+  T.inp.btn = false; T.R.render = zeichne; T.cfg.bar = 'einfach'; const r = (a, b) => b ? Math.round(a / b * 100) : 100; px.sort((a, b) => a - b); return { fahrt: r(kite.fahrt, n.fahrt), luft: r(kite.luft, n.luft), mann: r(mann, n.fahrt + n.luft), px: Math.round(px[px.length >> 1]), loops };
+}"""
+# Anzeigen dürfen sich nicht überdecken
+FREI = """tricks => { T.hud(1); const tm = document.getElementById('tm'); tm.style.transition = 'none'; tm.classList.toggle('show', tricks); const R = ['v', 'sub', 'map', 'rose', 'kw', 'ics', 'stick', 'bar', 'act', 'hop', 'tm'].map(i => document.getElementById(i)).filter(e => e.offsetParent !== null && !e.hidden && (e.id !== 'tm' || tricks) && (e.id !== 'hop' || !tricks)).map(e => [e.id, e.getBoundingClientRect()]), o = [];
+  for (const [a, p] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q] of R) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } tm.classList.remove('show'); tm.style.transition = ''; return o; }"""
+
+
 def wizard(page, errors):
     """Klickt sich wie ein Mensch durch die Auswahl."""
     step = lambda: page.evaluate("T.wizard.step")
@@ -272,6 +286,23 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "quer"):
+            page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()")
+            page.set_viewport_size({"width": 750, "height": 342})
+            page.wait_for_function("T.cam.aspect > 2")
+            for wind, bar in ((12, "einfach"), (18, "einfach"), (25, "einfach"), (33, "einfach"), (18, "profi")):
+                r = page.evaluate(QUER, [wind, bar])
+                print(f"Quer {wind} kn {bar}: Kite im Bild {r['fahrt']} % der Fahrt und {r['luft']} % der Sprünge, Fahrer {r['mann']} %, {r['px']} Pixel groß, {r['loops']} Loops")
+                if r["fahrt"] < 90 or r["luft"] < 85 or r["mann"] < 99 or r["px"] < 45:
+                    errors.append(f"Quer {wind} kn {bar}: Fahrer oder Kite nicht im Bild {r}")
+            for w, h in ((568, 320), (667, 331), (750, 342), (844, 390), (390, 664), (375, 553)):
+                page.set_viewport_size({"width": w, "height": h}); page.wait_for_function("a => Math.abs(T.cam.aspect - a) < 0.01", arg=w / h)
+                for sport, bar in (("kite", "einfach"), ("kite", "profi"), ("wind", "einfach"), ("sup", "einfach")):
+                    page.evaluate("([sport, bar]) => { Object.assign(T.cfg, { sport, bar, spot: 'lauterbourg' }); T.play(); }", [sport, bar])
+                    for tricks in (False, True) if w > h else (False,):
+                        o = page.evaluate(FREI, tricks)
+                        if o: errors.append(f"Anzeige {w}x{h} {sport} {bar}{' mit Tricks' if tricks else ''}: {', '.join(o)}")
+            page.evaluate("T.cfg.bar = 'einfach'"); page.set_viewport_size({"width": 390, "height": 780})
         if ARGS.teil in (None, "sturz"):
             for sport in ("surf", "wind", "kite", "wing", "sup"):
                 r = page.evaluate(FALL, sport)
