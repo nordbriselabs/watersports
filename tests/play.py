@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -228,6 +228,15 @@ SUP = """([wind, kurs, tipp, sec, pause, still]) => {
   T.inp.btn = false; T.inp.ax = 0; document.getElementById('tip').textContent = ''; if (fall) { for (let i = 0; i < 300; i++) T.advance(1 / 60); r.back = !T.dead && T.P.tip === 0; } return r;
 }"""
 
+# Antritt, Drehen und Kamera beim Windsurfen und Wingen, danach vier Minuten Fahrt mit Sprüngen: Höhe und Tempo bleiben glaubwürdig
+ANTRITT = """([sport, spot, wind]) => {
+  const malen = T.R.render, D = 1 / 60, cl = x => Math.max(-1, Math.min(1, x)), off = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.atan2(Math.sin(a), Math.cos(a)); }, wing = sport === 'wing'; T.R.render = () => {}; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', bar: 'einfach', dir: null }); T.play();
+  const x0 = T.P.x, z0 = T.P.z, kurs = z => { T.inp.ax = cl((Math.abs(off()) - z) * 3) * Math.sign(off()); T.inp.btn = wing && T.P.foil < 0.5; }; let t35 = 0, dreh = 0, hoch = 0, top = 0, n = 0, la = 0; const nah = () => Math.hypot(T.cam.position.x - T.P.x, T.cam.position.z - T.P.z);
+  for (let i = 0; i < 900; i++) { kurs(1.57); T.advance(D); T.draw(D); if (!t35 && T.P.u * 3.6 > 35) t35 = i * D; } const kam = [nah(), T.cam.fov], s = Math.sign(off()); for (let i = 0; i < 60; i++) { T.inp.ax = s; T.advance(D); dreh = Math.max(dreh, Math.abs(T.P.yr) * 57.3); }
+  for (let i = 0; i < 60 * 240; i++) { if (i % 1200 === 0 && !T.P.air) { T.P.x = x0; T.P.z = z0; } kurs([1.57, 1.05, 1.3, 1.8][Math.floor(i / 1200) % 4]); if (i % 420 < 35) T.inp.btn = true; T.advance(D); if (T.P.air) { hoch = Math.max(hoch, T.P.maxh); if (!la) n++; } la = T.P.air; if (!(T.dead > 0)) top = Math.max(top, T.P.u * 3.6); }
+  T.inp.ax = 0; T.inp.btn = false; T.R.render = malen; const r = x => +x.toFixed(1); return { t35: r(t35), dreh: Math.round(dreh), hoch: r(hoch), top: Math.round(top), n, nah: r(kam[0]), fov: Math.round(kam[1]) };
+}"""
+
 # Halse beim Windsurfen und Wingen in beide Richtungen: Ablauf, Reichweite der Hände, Füße, Tempo. Danach eine abgebrochene Halse
 HALSE = """([sport, spot, wind]) => {
   const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), D = 1 / 60, foil = sport === 'wing', rig = () => foil ? T.craft.wing : T.craft.sail.g; T.R.setPixelRatio(1); T.R.setSize(64, 36, false);
@@ -432,6 +441,11 @@ def main():
             print(f"SUP Sprint: {kurz['v']} km/h bei {kurz['rate']} Schlägen/min. Mit Pausen {'Sturz' if klug['fall'] else 'kein Sturz'}, ohne Pause Warnung nach {voll['warn']} s und nach {voll['fall']} s „{voll['msg']}“, danach wieder auf dem Brett: {voll.get('back')}")
             if kurz["fall"] or klug["fall"] or kurz["v"] < ruhig["v"] * 1.4 or kurz["rate"] < 95 or voll["msg"] != "Vom Brett gefallen" or not 8 < voll["fall"] < 20 or not 0 < voll["warn"] < voll["fall"] - 1 or not voll.get("back"):
                 errors.append(f"SUP Sprint: {kurz} {klug} {voll}")
+        if ARGS.teil in (None, "antritt"):
+            for sport, spot, wind, t in (("wind", "see", 25, 4.5), ("wind", "meer", 33, 4.5), ("wing", "see", 25, 5), ("wing", "meer", 33, 5)):
+                r = page.evaluate(ANTRITT, [sport, spot, wind])
+                print(f"Antritt {sport} {spot} {wind} kn: 35 km/h nach {r['t35']} s, dreht {r['dreh']}°/s, Kamera {r['nah']} m dahinter bei {r['fov']}° Bildwinkel, {r['n']} Sprünge bis {r['hoch']} m, höchstens {r['top']} km/h")
+                if not 0 < r["t35"] < t or r["dreh"] < 50 or r["n"] < 10 or not 1.5 < r["hoch"] < 9 or r["top"] > 78 or r["nah"] > 7: errors.append(f"Antritt {sport} {spot} {wind} kn: {r}")
         for teil in ("halsen", "halsen2"):
             if ARGS.teil not in (None, teil): continue
             for sport, spot, wind in ((("wind", "see", 18), ("wind", "see", 25), ("wind", "gold", 25)) if teil == "halsen" else (("wing", "see", 12), ("wing", "see", 18), ("wing", "gold", 25))):
