@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP an der Nordsee, auf einem Bergsee und auf einer Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere folgen echtem Gelände: Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und der Baggersee von Lauterbourg. Dazu kommen eine erfundene Nordseeküste, ein Bergsee und eine Flusswelle.
 
 ## Starten
 
@@ -23,34 +23,120 @@ Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Int
 
 ### Kiten
 
-- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt.
+- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
 
-Tricks in der Luft (linker Stick oder Pfeile): links Backroll, rechts Frontroll, hoch Grab, runter Board-off, Knopf Kiteloop (gehalten folgt der nächste). Halten hängt weitere Rollen an, verschiedene Tricks in einem Sprung erhöhen den Punktefaktor. Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
+Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 - **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
+
+### Tricks
+
+Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
+
+Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
+
+Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
+
+Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
+
+- Bis zur Wahl läuft die Zeit kurz langsamer.
+- Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
+- Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste X.
+
+Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
+
+### Am Ufer
+
+Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt aufsetzen. Langsam rutschst du auf den Sand und bleibst stehen, bei Tempo hakt die Finne oder das Foil ein. Mit dem Knopf „Ins Wasser“ (Leertaste) startest du von dort neu.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
+| `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe, Ton |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
+| `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
+| `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Himmel, Wasser, Landschaften |
-| `js/rider.js` | Fahrer (inverse Kinematik) und Material |
+| `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/rider.js` | Haltung des Fahrers je Sportart, Material |
+| `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
+| `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
+| `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
+| `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
+| `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
+| `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
+| `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
-Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt.
+Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
+
+Das Wasser bewegt sich auch waagerecht: am Kamm nach vorn, im Tal zurück. `waves.surface(x, z)` liefert Höhe, Neigung und Strömung an einem Ort. Bisher spürt nur das Kiteboard die Strömung.
+
+Wie viel der Fläche je Windstärke bricht, steht in `BREAK` in `js/waves.js`.
 
 Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
 
 Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
 
+### Fahrer
+
+`poseRider` in `js/rider.js` gibt nur Ziele vor: Becken, Brust, Hände, Füße, Blick und je Hand eine Griffachse. `Body` macht daraus eine Haltung, in der Knochenlängen und Griffe stimmen. Die Beine federn Schläge ab. Bei einem Sturz übernimmt `Ragdoll`, und das Board treibt für sich weiter.
+
+Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Haare und Texturen entstehen in `tools/build_rider.py`.
+
+### Reviere
+
+`tools/build_spots.py` holt Höhenkacheln und schreibt je Revier zwei Raster: den Nahbereich (etwa 3 km, 8 bis 14 m Punktabstand) und das Umland (16 km). `js/spots.js` legt Dünen- und Felsdetails darüber und stellt die Wahrzeichen auf.
+
+| | Echt | Geschätzt |
+|---|---|---|
+| Alle | Küstenlinie, Höhen, Lage zueinander | Wassertiefe, Strandneigung, Farben, Seegang, Autos, Leute, Bewuchs |
+| Brouwersdam | Verlauf des Damms | Lage von Straße, Pavillons, Kitezone und Port Zélande |
+| Reschensee | Tal und Gipfel, Lage und Höhe des Kirchturms | Fassade des Turms, Häuser, Straße |
+| Ellenbogen | Lage von List-Ost und Uthörn, Farben und Höhe des Turms | Lage von List-West, Küste im Königshafen (dort sind die Höhendaten falsch) |
+| Gold | Maße und Lage der Fehmarnsundbrücke, Lage und Aussehen des Leuchtturms Flügge | Winkel der Brücke, Deich, Windräder, Turm an der Strukkamphuk |
+| Lauterbourg | Umriss des Sees, Bodenfarben und Wald (Satellitenbild vom 11.08.2025), Lage und Grundriss von 1776 Gebäuden | Tiefe, Steg, Boote, Kieswerke, Bagger, Dachformen und viele Gebäudehöhen |
+
+Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
+
+Lauterbourg baut `tools/build_lauterbourg.py`. Dort liefern Satellitenbild und Karte zusätzlich eine Farbkarte (`lauterbourg.jpg`), ein Raster der Landarten und die Gebäude, beides hinten in `lauterbourg.bin`. In echt ist Kiten auf dem See laut Spotführern nur im Schulungsbetrieb erlaubt.
+
+Lauterbourg enthält veränderte Copernicus-Sentinel-Daten 2025 und Gebäude aus [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/).
+
+Höhendaten: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus.
+
+### Ufer
+
+`waves.ground(x, z)` liefert den Grund, `waves.shore(x, z)` die auslaufenden Wellen. Beide stehen auch im Shader. `shoal` in `js/game.js` bremst das Board auf dem Grund, der Tiefgang je Sportart steht in `DRAFT`.
+
+### Kiteboard
+
+`BoardBody` in `js/board.js` tastet das Wasser unter Heck, Mitte und Nase ab. Auftrieb wächst mit dem Quadrat der Fahrt, die eingegrabene Kante hält das Board unten, und die Beine federn. Ohne Wasserkontakt gibt es weder Halt noch Widerstand. Über einen Kamm kann das Board deshalb abheben. Alle Beiwerte sind geschätzt und stehen am Anfang der Datei.
+
+Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `js/game.js` setzt `swim` Trimm und Auftrieb je Sportart, beim Wingfoil auch den Auftrieb des Foils: Er wächst mit dem Quadrat der Fahrt und reißt nahe der Oberfläche ab. Kurven auf Surfbrett und Foil entstehen aus der Schräglage. `airStep` fliegt die Sprünge: Der Bug steigt, das Rigg trägt mit, das Heck landet zuerst. `turns` erkennt Bögen auf der Welle.
+
 ### Kitephysik
 
-Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst.
+Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
+
+Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
+
+| Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
+|---|---|---|---|---|---|
+| 12 kn | 17 m² | 33 (91°) | 35 (111°) | 21 (74°) | 6 |
+| 18 kn | 12 m² | 44 (91°) | 51 (110°) | 27 (67°) | 10 |
+| 25 kn | 9 m² | 54 (90°) | 63 (111°) | 32 (69°) | 12 |
+| 33 kn | 6 m² | 63 (92°) | 76 (111°) | 37 (70°) | 12 |
+
+„Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
+
+Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
 
 ## Testen
 
@@ -59,6 +145,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
+python3 tests/play.py --teil 25   # nur ein Teil: fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
