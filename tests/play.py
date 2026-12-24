@@ -144,6 +144,12 @@ WENDEN = """([wind, bar, spot]) => {
 }"""
 WENDE_FAHRTEN = ((12, "einfach", "reschensee"), (25, "profi", "reschensee"), (18, "einfach", "reschensee"), (33, "einfach", "reschensee"), (25, "einfach", "gold"), (33, "einfach", "brouwersdam"))
 # Bedienung dazu: Knopf, Menü beim Abfallen, Tasten und Abbruch durch Neustart
+SICHT = """() => {
+  const zeichne = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'surf', spot: 'brouwersdam', wind: 18, light: 'tag', bar: 'einfach', dir: null }); T.play(); let zu = 0, n = 0, lauf = 0, lang = 0, v = 0, y = 0;
+  for (let i = 0; i < 1500; i++) { const P = T.P, c = T.cam.position; T.inp.btn = !P.on; T.inp.ax = Math.max(-1, Math.min(1, ((P.on ? 1.05 + 0.25 * Math.sin(i / 50) : 0.1) - P.yaw) * -2.5)); T.advance(1 / 60); T.draw(1 / 60); if (T.dead > 0 || i < 60) { y = c.y; continue; }
+    let k = false; for (let t = 0.05; t < 0.95; t += 0.03) k ||= T.waves.height(c.x + (P.x - c.x) * t, c.z + (P.z - c.z) * t) + 0.25 > c.y + (P.y + 0.4 - c.y) * t; n++; if (k) { zu++; lang = Math.max(lang, ++lauf); } else lauf = 0; v = Math.max(v, Math.abs(c.y - y) * 60); y = c.y; }
+  T.inp.btn = false; T.inp.ax = 0; T.R.render = zeichne; return { zu: +(zu / n * 100).toFixed(1), lang: +(lang / 60).toFixed(1), v: +v.toFixed(1), n };
+}"""
 WENDEKNOPF = """() => {
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); T.turnMenu(0.01); }, wm = document.getElementById('wm'), wk = document.getElementById('wk'), e = { preventDefault() {} }, key = code => dispatchEvent(new KeyboardEvent('keydown', { code })), lee = () => Math.sign(Math.sin(T.P.yaw - Math.atan2(T.W.x, T.W.z)));
   const start = sport => { Object.assign(T.cfg, { sport, spot: 'reschensee', wind: 18, bar: 'einfach' }); T.play(); T.inp.ax = 0; run(600); }, open = () => wm.classList.contains('show'), ids = () => [...wm.children].map(b => b.dataset.id).join(), out = {};
@@ -915,6 +921,9 @@ def main():
                 if r["bad"] or not r["ok"] or not r["back"] or not -0.2 < r["head"] < 0.7:
                     errors.append(f"Sturz {sport}: ungültige Haltung, kein Auftauchen oder kein Neustart")
         if ARGS.teil in (None, "wasser"):
+            r = page.evaluate(SICHT)
+            print(f"Surfer hinter der Welle verdeckt: {r['zu']} % der Fahrt, höchstens {r['lang']} s am Stück, Kamera steigt mit höchstens {r['v']} m/s")
+            if r["zu"] > 1 or r["lang"] > 0.3 or r["v"] > 6 or r["n"] < 900: errors.append(f"Surfer verdeckt oder Kamera ruckelt: {r}")
             for wind in (18, 33):
                 r = page.evaluate(SHADER, wind)
                 print(f"Wellen {wind} kn: Shader und JavaScript weichen höchstens {r} mm ab")

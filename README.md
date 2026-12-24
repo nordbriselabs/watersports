@@ -148,7 +148,7 @@ Beim Shove-it dreht sich das Board flach unter den Füßen, beim Kickflip um die
 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
-Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
+Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`). Steht beim Surfen und Paddeln ein Wellenkamm zwischen Kamera und Fahrer, hebt sich die Kamera darüber (`kamm` in `draw`).
 
 Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
 
