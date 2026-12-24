@@ -32,10 +32,10 @@ export function landPose(o, R, st, dt) {
   const bc = T.che.clone().addScaledVector(L, 0.42).add(V(0, -0.2, 0)), bx = T.ax.clone().addScaledVector(L, -T.ax.dot(L)); if (bx.lengthSq() < 0.02) bx.copy(st.barAxis || T.ax); bx.normalize(); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar; o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(V(0, 1, 0), bx); st.barAxis = bx;
   T.hL = B.clone().addScaledVector(bx, 0.15); const frei = B.clone().addScaledVector(bx, -0.15); grip.L = bx; T.hR = frei; const c = sm(l.trag) * (1 - q), m = sm(l.daumen); if (c < 0.3 && m < 0.3) grip.R = bx; T.hR.lerp(o.direct ? V(-0.4, 0.66, 0.1) : V(-0.4, 0.72, 0.1), c).lerp(V(-0.42, 1.72, 0.38), m);
   /* Board: liegt neben ihm, klemmt dann unter dem rechten Arm und sitzt im Wasser an den Füßen */ const b = o.bd; b.position.set(-0.85, 0.05, 0.2).lerp(V(o.direct ? -0.27 : -0.33, 0.93, 0.05), c).lerp(V(0, 0, 0), q); b.rotation.set(-0.12 * c, 0.5 * (1 - c) * (1 - q), 1.48 * c);
-  R.body.harness.visible = true; R.pose(T, dt, 16, 12, grip, o.direct && c > 0.3 ? { elR: V(-0.9, -0.5, -0.4) } : {}); /* das breitere Brett liegt innen am Arm */
+  R.body.harness.visible = true; R.body.vest.visible = o.bar ? true : false; R.pose(T, dt, 16, 12, grip, o.direct && c > 0.3 ? { elR: V(-0.9, -0.5, -0.4) } : {}); /* das breitere Brett liegt innen am Arm */
 }
 // Helfer: hält die Vorderkante, zeigt dann den Daumen und tritt zurück. p: Griffpunkt an der Vorderkante in seinem Raum oder null
 export function helferPose(R, l, p, ach, dt) {
   const T = schritt(l.g, l.v), n = sm(l.halt), m = sm(l.daumen), grip = {}; if (p && n > 0) { T.hL.lerp(p.clone().addScaledVector(ach, 0.2), n); T.hR.lerp(p.clone().addScaledVector(ach, -0.24), n); T.che.z += 0.06 * n; T.el.lerp(V(0, -1, 0), n); } if (m > 0) T.hR.lerp(V(-0.36, 1.74, 0.36), m); T.look.y += 0.14 * (1 - n);
-  R.body.harness.visible = false; R.pose(T, dt, 14, 10, grip, { fist: m > 0.5 ? 0.9 : 0.4 });
+  R.body.harness.visible = R.body.vest.visible = false; R.pose(T, dt, 14, 10, grip, { fist: m > 0.5 ? 0.9 : 0.4 });
 }
