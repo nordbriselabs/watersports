@@ -8,15 +8,15 @@ export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
 const SPORT = { surf: 'Nordseewellen oder stehende Welle im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Ruhig paddeln oder Dünung reiten' };
-const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee' };
+const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
 const START = { strand: ['Strandstart', 'Helfer auf der Landzunge, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
-const THUMBS = ['lauterbourg', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
+const THUMBS = ['lauterbourg', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
-/* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen } */
+/* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen, buch } */
 export function createMenu(g) {
   const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.KITES[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
   const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['kite'] : []), 'ende'];
@@ -51,8 +51,22 @@ export function createMenu(g) {
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
     kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Welcher Kite?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
-    ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; }))],
+    ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; })), ...(cfg.sport === 'kite' ? [stand(true)] : [])],
+    tricks: () => {
+      const B = g.buch, zahl = $('wz'), auf = el('button', 'tile'), auto = el('button', 'typ', 'Auswahl dem Spiel überlassen'), T = [];
+      const neu = () => { const S = B.slots().map(t => t.id); for (const [t, b] of T) b.setAttribute('aria-pressed', S.includes(t.id)); auto.disabled = !B.eigen; zahl.textContent = `${S.length} von 6 Plätzen im Sprungmenü belegt`; };
+      const tipp = t => { const S = B.slots().map(x => x.id), drin = S.includes(t.id); if (drin && S.length < 2) zahl.textContent = 'Ein Trick muss im Menü bleiben'; else if (!drin && S.length > 5) zahl.textContent = 'Alle 6 Plätze belegt, wähl erst einen ab'; else { B.wahl(drin ? S.filter(i => i !== t.id) : [...S, t.id]); neu(); } };
+      const teile = [...new Set(B.alle.map(t => t.cat))].flatMap(c => [el('h2', '', c), grid('two', B.alle.filter(t => t.cat === c).map(t => { const b = el('button', 'tile'), s = el('span'), f = B.frei(t); s.append(el('b', '', t.n), el('small', '', f ? t.t : `Ab Level ${t.lv}`)); b.append(s); b.dataset.t = t.id; b.disabled = !f; if (f) { b.onclick = () => tipp(t); T.push([t, b]); } return b; }))]);
+      const s = el('span'); s.append(el('b', '', 'Alle Tricks freischalten'), el('small', '', 'Zum Ausprobieren. Dein Level zählt weiter.')); auf.append(s); auf.dataset.t = 'alle'; auf.setAttribute('aria-pressed', B.offen); auf.onclick = () => { const y = $('menu').scrollTop; B.oeffnen(!B.offen); show('tricks'); $('menu').scrollTop = y; };
+      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return ['Deine Tricks', stand(), el('p', 'wahl', 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
+    },
   };
+
+  function stand(knopf) { // Level und Weg bis zum nächsten, in der Übersicht als Knopf zum Trickbuch
+    const p = g.buch.stand(), e = el(knopf ? 'button' : 'div', 'stand'), t = el('span'), i = el('i'), n = g.buch.alle.filter(g.buch.frei).length; i.style.setProperty('--x', `${p.teil * 100}%`);
+    t.append(el('b', '', `Level ${p.l}`), el('small', '', knopf ? `${n} von ${g.buch.alle.length} Tricks frei, ansehen und auswählen` : p.rest ? `Noch ${p.rest.toLocaleString('de-DE')} Erfahrung bis Level ${p.l + 1}. Fahren zählt, Tricks zählen mehr.` : 'Höchstes Level. Dir gehört das ganze Trickbuch.')); e.append(t, i);
+    if (knopf) { e.dataset.go = 'tricks'; e.onclick = () => { back = true; show('tricks'); }; } return e;
+  }
 
   function dial() { // Windrose auf der Karte des Reviers, ziehen oder Pfeiltasten
     const wrap = el('div', 'dial'), cv = el('canvas'), info = el('div'), name = el('b'), sub = el('p'), typ = el('button', 'typ', 'Typische Richtung'), c = cv.getContext('2d'), M = g.chart(), C = 260, RR = 206; cv.width = cv.height = C * 2; cv.tabIndex = 0; cv.setAttribute('role', 'slider'); cv.setAttribute('aria-label', 'Windrichtung'); cv.setAttribute('aria-valuemin', 0); cv.setAttribute('aria-valuemax', 359);
@@ -73,10 +87,10 @@ export function createMenu(g) {
   }
 
   function show(s) {
-    const all = steps(); if (!all.includes(s)) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
-    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
+    const all = steps(), buch = s === 'tricks' && cfg.sport === 'kite'; if (!all.includes(s) && !buch) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
+    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = !buch; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
     $('hint').textContent = end ? (g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
-    $('wback').hidden = !i; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
+    $('wback').hidden = !i || buch; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
   }
   $('wback').onclick = () => { const s = steps(); show(back ? 'ende' : s[Math.max(0, s.indexOf(step) - 1)]); };
   $('go').onclick = async () => {

@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: der Baggersee von Lauterbourg, Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Sechs Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
 
 ## Starten
 
@@ -62,6 +62,14 @@ Der Code steht in `sKurve` und `loopFly` (`js/game.js`). Der zusätzliche Zug be
 
 ### Tricks
 
+Beim Kiten gibt es 36 Tricks auf zwölf Leveln, vom Tail Grab bis zum Heart Attack. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es rund eine Minute bis Level 2, drei bis sieben Minuten bis zum Kiteloop auf Level 4 und gut eine Stunde bis Level 12.
+
+In der Übersicht öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
+
+Zu Kombinationen wie dem Backroll Kiteloop gehört ein voller Loop. Im einfachen Modus fliegt ihn der Kite von selbst, im Profi-Modus schlägst du die Bar voll ein. Fehlt der Loop, zählt der Trick nicht. Bei ausgehakten Tricks wie Raley, S-Bend oder 313 steht der Kite tief und die Haltung stimmt, ein echtes Aushaken mit anderem Zug rechnet das Spiel nicht.
+
+Namen und grobe Reihenfolge folgen dem Trickbaum von [kitesurfingofficial.com](https://kitesurfingofficial.com/tricks), der für diese Liste nur über Suchergebnisse einsehbar war. Die Verteilung auf Level ist eigen. Die Tricks stehen in `TRICKS.kite`, die Stufen in `STUFEN` (`js/tricks.js`), Freischaltung und Plätze in `frei` und `slots` (`js/game.js`), das Trickbuch in `js/menu.js`. Die Tests starten `--teil stufen` und `--teil stufen2`.
+
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
@@ -102,10 +110,11 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/foiler.js` | Die anderen Wingfoiler auf dem Epplesee: Bahnen, Halsen, Pumpen, Ausweichen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
-| `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/spots.js` | Die sechs echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
@@ -141,6 +150,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 |---|---|---|
 | Alle | Ufer, Höhen, Bodenfarben, Wald, Straßen, Lage und Grundriss der Häuser | Wassertiefe, Seegang, viele Gebäudehöhen, Dachformen, Autos, Leute, Schilf |
 | Lauterbourg | Luftbild und Höhen am Boden, Form der Landzunge, Parkreihen, Kieswerke | Jollen und Kites auf der Zunge, Stege, Vereinsflagge |
+| Epplesee | Luftbild und Höhen am Boden, Lage von Wiese, Parkplatz, Badestränden, Vereinsstegen, Schwimmbagger und Förderband | Wings und Boards auf der Wiese, Bojen, Aussehen von Bagger und Kieswerk. Die Wiese ist grüner als auf dem Bild vom August |
 | Brouwersdam | Luftbild und Höhen am Boden, Damm, Strand, Port Zélande | Aussehen der Pavillons, Boote im Hafen |
 | Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
@@ -150,11 +160,14 @@ Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/bui
 
 Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
+Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus.
+
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
 Die Daten sind bearbeitet und stammen aus diesen Quellen:
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+- Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
 - Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK. Höhen: AHN über PDOK
 - Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, Orthofoto 2023
 - Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
