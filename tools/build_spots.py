@@ -5,9 +5,9 @@ Aufruf: pip install numpy pillow scipy rasterio pyarrow shapely, dann
         python3 tools/build_spots.py <Ordner für Rohdaten> [Revier ...] [--schau]     (--schau schreibt Vorschaubilder in den Ordner)
 
 Quellen
-  Luftbilder:  Lauterbourg IGN BD ORTHO, Brouwersdam PDOK/Beeldmateriaal, Reschensee Provinz Bozen,
+  Luftbilder:  Lauterbourg IGN BD ORTHO, Brouwersdam PDOK/Beeldmateriaal, Reschensee Provinz Bozen, Epplesee LGL-BW,
                Sylt und Fehmarn sowie das Umland überall Copernicus Sentinel-2 (10 m)
-  Höhen:       Lauterbourg IGN RGE ALTI, Brouwersdam AHN, sonst und im Umland Terrain Tiles (Mapzen/Tilezen)
+  Höhen:       Lauterbourg IGN RGE ALTI, Brouwersdam AHN, Epplesee LGL-BW DGM1, sonst und im Umland Terrain Tiles (Mapzen/Tilezen)
   Karte:       Overture Maps (darin OpenStreetMap, ODbL): Ufer, Wald, Gebäude, Straßen
 Wassertiefen sind frei kaum zu bekommen. Sie entstehen aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes:
 Heller Grund liegt flach. Echte Peilungen sind das nicht.
@@ -35,6 +35,8 @@ ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 SPOTS = {
     "lauterbourg": dict(mitte=(48.963, 8.168), dreh=0, nah=(4000, 4000), fein=(470, -190), null=None, einheit=0.02, szene="32/U/MV/2025/8/S2B_32UMV_20250811_0_L2A/",
                         wms=("https://data.geopf.fr/wms-r/wms", "HR.ORTHOIMAGERY.ORTHOPHOTOS", "EPSG:4326")),
+    "epplesee": dict(mitte=(48.965, 8.324), dreh=0, nah=(3000, 3000), fein=(330, -130), null=108.32, einheit=0.02, szene="32/U/MV/2025/8/S2B_32UMV_20250811_0_L2A/",
+                     wms=("https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C", "IMAGES_DOP_20_RGB", "EPSG:4326")),
     "brouwersdam": dict(mitte=(51.76467, 3.84616), dreh=-42.6, nah=(3600, 3600), fein=(-330, 110), null=0.15, einheit=0.02, szene="31/U/ET/2024/8/S2B_31UET_20240812_0_L2A/",
                         wms=("https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0", "Actueel_ortho25", "EPSG:4326")),
     "reschensee": dict(mitte=(46.8080, 10.5320), dreh=0, nah=(3000, 4600), fein=(370, -230), null=1498.0, einheit=0.05, szene="32/T/PS/2025/9/S2C_32TPS_20250919_0_L2A/",
@@ -115,6 +117,19 @@ class Revier:
                 with ThreadPoolExecutor(4) as ex:
                     for (i, j), b in ex.map(hol, [(i, j) for j in range(0, H, T) for i in range(0, W, T)]): im[j:j + b.shape[0], i:i + b.shape[1]] = b
                 im[im < -50] = np.nan; q = [(So - s0) / r - 0.5, (E - e0) / r - 0.5]
+            elif self.key == "epplesee":  # DGM1 in Kacheln von 2 km, darin Textdateien von 1 km mit Rechtswert, Hochwert, Höhe
+                import pyarrow.csv as csv, zipfile
+                from rasterio.warp import transform
+                x, y = map(np.array, transform("EPSG:4326", "EPSG:25832", self.lo + np.ravel(E) / self.KX, self.la - np.ravel(So) / self.KZ)); x0, y1 = math.floor(x.min()) - 5, math.ceil(y.max()) + 5; W, H = math.ceil(x.max()) + 5 - x0, y1 - math.floor(y.min()) + 5; im = np.full((H, W), np.nan, np.float32); D = self.C.parent / "dgm1"; D.mkdir(exist_ok=True)
+                for kx in range((x0 // 1000 - 1) // 2 * 2 + 1, (x0 + W) // 1000 + 1, 2):
+                    for ky in range((y1 - H) // 1000 // 2 * 2, y1 // 1000 + 1, 2):
+                        p = D / f"dgm1_32_{kx}_{ky}_2_bw.zip"
+                        if not p.exists(): p.write_bytes(lade("https://opengeodata.lgl-bw.de/data/dgm/" + p.name))
+                        with zipfile.ZipFile(p) as z:
+                            for k in z.namelist():
+                                if not k.endswith(".xyz"): continue
+                                t = csv.read_csv(io.BytesIO(z.read(k)), read_options=csv.ReadOptions(column_names=["x", "y", "h"]), parse_options=csv.ParseOptions(delimiter=" ")); a, b, c = (t[i].to_numpy().astype(float) for i in "xyh"); i, j = np.floor(y1 - b).astype(int), np.floor(a - x0).astype(int); ok = (i >= 0) & (i < H) & (j >= 0) & (j < W); im[i[ok], j[ok]] = c[ok]
+                q = [(y1 - y - 0.5).reshape(X.shape), (x - x0 - 0.5).reshape(X.shape)]
             else:
                 import rasterio
                 from rasterio.warp import transform
@@ -153,6 +168,10 @@ class Revier:
         if k == "lauterbourg" or k == "reschensee":
             b = self.luftbild(w, d, cx, cz, n); b = np.stack([gaussian_filter(b[..., i], 2 / r) for i in range(3)], -1); R, G, B = b[..., 0], b[..., 1], b[..., 2]
             m = (B > R + (26 if k == "lauterbourg" else 12)) & (G > R + (20 if k == "lauterbourg" else 14)) & (B > 0.86 * G); m &= k != "reschensee" or self.kacheln(14, *grid(w, d, n, cx, cz)) < self.S["null"] + 5; m = auf(zu(m, max(1, round(3 / r))), max(1, round(2 / r))); l, _ = label(m); return (np.bincount(l.ravel())[l] * r * d / n > 4000) & m  # Schatten im Bergwald sind keine Seen
+        if k == "epplesee":  # Der Laser misst den Wasserspiegel auf wenige cm genau, die Karte grenzt den See grob ein
+            P = [q["g"] for q in self.karte("water") if q["g"].geom_type.endswith("Polygon")]; see = max(P, key=lambda g: g.area if g.bounds[0] < 0 < g.bounds[2] and g.bounds[1] < 0 < g.bounds[3] else 0); h = self.laser(w, d, cx, cz, n)
+            m = self.flaeche([see.buffer(40)], w, d, cx, cz, n) & (np.nan_to_num(h, nan=self.S["null"]) < self.S["null"] + 0.14); m |= self.flaeche([see], w, d, cx, cz, n) & (grid(w, d, n, cx, cz)[0] < -170)  # im Westen hat der Bagger seit dem Laserflug weiter gegraben
+            l, _ = label(auf(zu(m, max(1, round(4 / r))), max(1, round(2 / r)))); return ((np.bincount(l.ravel())[l] * r * d / n > 4000) & (l > 0)) | self.flaeche([g for g in P if g is not see and g.area > 600], w, d, cx, cz, n)
         if k == "brouwersdam":
             h = self.laser(w, d, cx, cz, n); land = np.isfinite(h) & (h > self.S["null"]); land = zu(land, max(1, round(3 / r))); l, m = label(~land); size = np.bincount(l.ravel()) * r * r; return (size[l] > 9000) & ~land
         if k == "gold": g, nir = self.sentinel("B03", w, d, cx, cz, n)[0], self.sentinel("B08", w, d, cx, cz, n)[0]; l, _ = label((g - nir) / (g + nir + 1) <= 0.02); return np.bincount(l.ravel())[l] * r * r * (l > 0) < 5000  # Boote sind keine Inseln
@@ -160,7 +179,7 @@ class Revier:
 
     def hoehe(self, w, d, cx, cz, n):
         F = 2; nn = n * F; X, Z = grid(w, d, nn, cx, cz); st = (d / nn, w / nn); r = min(st); k = self.key; null = self.S["null"]; wa = self.ufer(w, d, cx, cz, nn)
-        if k in ("lauterbourg", "brouwersdam"):
+        if k in ("lauterbourg", "brouwersdam", "epplesee"):
             h = self.laser(w, d, cx, cz, nn)
             if null is None: null = self.spiegel()
             weg = ~np.isfinite(h); h = np.where(weg, 0, h); i = distance_transform_edt(weg, return_distances=False, return_indices=True); h = gaussian_filter(h[tuple(i)], 1.5 / r) - null
@@ -170,6 +189,8 @@ class Revier:
         if k == "lauterbourg":
             strand = np.exp(-(((X - 20) / 330) ** 2 + ((Z + 740) / 190) ** 2) ** 2) + np.exp(-(((X - 595) / 45) ** 2 + ((Z + 205) / 45) ** 2) ** 2)  # Badestrand und Sandbucht: flach, sonst Kiesgrubenkante
             bett = -(strand * 0.055 * t + (1 - strand) * (0.13 * np.minimum(t, 9) + 0.34 * np.maximum(t - 9, 0))); hang, innen = 0.05 * strand + 0.2 * (1 - strand), ss(3, 11, a); mind = 0.35 + 0.35 * ss(6, 40, a)
+        elif k == "epplesee":  # Badestrände im Norden und an der Wiese laufen flach aus, dann fällt die Kiesgrube steil ab
+            strand = ss(20, -60, Z) * ss(-400, -330, X); bett = -(strand * (0.085 * np.minimum(t, 14) + 0.3 * np.maximum(t - 14, 0)) + (1 - strand) * (0.2 * np.minimum(t, 6) + 0.42 * np.maximum(t - 6, 0))); hang, innen = 0.08, ss(1, 6, a); mind = 0.08 + 0.6 * ss(6, 40, a)
         elif k == "brouwersdam":
             rot = self.tiefe(w, d, cx, cz, nn); see = self.meer(X, Z); sand = np.interp(rot, [72, 88, 105, 125, 150], [5.5, 3.2, 1.7, 1.15, 0.9]); bett = -np.where(see, np.minimum(sand, 0.03 * t + 0.000012 * t * t), 0.06 * t); hang, innen = 0.06, ss(2, 9, a); mind = 0.05 + 0.4 * ss(4, 30, a)
         elif k == "reschensee": bett = np.where((np.abs(X - 340) < 100) & (np.abs(Z + 290) < 170), -np.minimum(0.14 * t, 2.2), -np.minimum(0.12 * t, 16)); hang, innen = 0.16, ss(8, 40, a); mind = 1.0 + 0.6 * ss(6, 40, a)
@@ -177,7 +198,7 @@ class Revier:
             rot = self.tiefe(w, d, cx, cz, nn); innen_see = self.meer(X, Z); watt = np.interp(rot, [60, 80, 100, 125], [3.2, 2.0, 1.25, 1.05]); bett = -np.where(innen_see, np.minimum(watt, 0.016 * t), 0.045 * t); hang, innen = 0.05, ss(14, 50, a); mind = 0.5 + 0.8 * ss(10, 40, a)
         else: bett = -(0.013 * np.minimum(t, 75) + 0.0016 * np.maximum(t - 75, 0) + 0.006 * np.maximum(t - 420, 0)); hang, innen = 0.06, ss(10, 34, a); mind = 0.6 + 0.6 * ss(8, 60, a)
         H = np.where(sd > 0, hang * a * (1 - innen) + np.maximum(h, mind) * innen, np.minimum(bett, -0.02))
-        if k == "lauterbourg": see = self.see(X, Z); H = np.where(wa & ~see, 0.3, H)  # Rhein, Hafen und Nachbarseen liegen als flache Fläche da
+        if k in ("lauterbourg", "epplesee"): see = self.see(X, Z); H = np.where(wa & ~see, 0.3, H)  # Rhein, Hafen und Nachbarseen liegen als flache Fläche da
         H = np.maximum(H, -16); return H.reshape(n, F, n, F).mean((1, 3))
 
     def weit(self, X, Z, t, a):
@@ -188,7 +209,7 @@ class Revier:
 
     def see(self, X, Z):
         if not hasattr(self, "_see"):
-            w, d = self.S["nah"]; l, _ = label(self.ufer(w, d, 0, 0, 1024)); self._see = (l == l[int((-400 / d + 0.5) * 1024), int((60 / w + 0.5) * 1024)]).astype(float)
+            w, d = self.S["nah"]; l, _ = label(self.ufer(w, d, 0, 0, 1024)); sx, sz = (0, 0) if self.key == "epplesee" else (60, -400); self._see = (l == l[int((sz / d + 0.5) * 1024), int((sx / w + 0.5) * 1024)]).astype(float)
         w, d = self.S["nah"]; return map_coordinates(self._see, [(Z / d + 0.5) * 1024 - 0.5, (X / w + 0.5) * 1024 - 0.5], order=0, mode="nearest") > 0.5
 
     def tiefe(self, w, d, cx, cz, n):
@@ -210,6 +231,7 @@ class Revier:
         if w < FERN: wa = self.ufer(w, d, cx, cz, n)
         else: g, nir = self.sentinel("B03", w, d, cx, cz, n)[0], self.sentinel("B08", w, d, cx, cz, n)[0]; wa = gaussian_filter((g - nir) / (g + nir + 1), 0.7) > 0.02
         if not self.S["wms"] and w < FERN and strassen: b = self.male(b, w, d, cx, cz, n)
+        if self.key == "epplesee" and w < FERN: X, Z = grid(w, d, n, cx, cz); g = (ss(372, 380, X) * ss(480, 468, X) * ss(-212, -204, Z) * ss(-66, -74, Z))[..., None]; b = b * (1 - g + g * np.array([0.80, 0.91, 0.70]))  # Das Luftbild stammt aus einem trockenen August, die Wiese ist sonst grün
         r = w / n; tabu = distance_transform_edt(~wa) * r < max(4 if self.key == "reschensee" else 2.5, 0.35 * r)
         if (~tabu).any(): i = distance_transform_edt(tabu, return_distances=False, return_indices=True); f = b[tuple(i)]; f = np.stack([gaussian_filter(f[..., k], max(1, 3 / r)) for k in range(3)], -1); b = np.where(tabu[..., None], f, b)
         return b
@@ -268,7 +290,7 @@ class Revier:
         S = self.S; w, d = S["nah"]; fx, fz = S["fein"]; q = lambda a: np.clip(np.round(np.asarray(a, float)), -32768, 32767).astype("<i2").tobytes(); e = S["einheit"]
         Hn, Hf = self.hoehe(w, d, 0, 0, N), self.hoehe(FEIN, FEIN, fx, fz, NF); X, Z = grid(FERN, FERN, M)
         null = S["null"] if S["null"] is not None else self.spiegel(); U = gaussian_filter(self.kacheln(12, X, Z) - null, 0.6); g, nir = (self.sentinel(k, FERN, FERN, 0, 0, M * 2)[0] for k in ("B03", "B08")); wa = gaussian_filter((g - nir) / (g + nir + 1), 0.5).reshape(M, 2, M, 2).mean((1, 3)) > 0.05
-        U = np.where(wa, 0.3 if self.key == "lauterbourg" else -6, np.maximum(U, 1.5)) if self.key != "reschensee" else np.where(wa & (U < 12), -8, np.maximum(U, 2))
+        U = np.where(wa, 0.3 if self.key in ("lauterbourg", "epplesee") else -6, np.maximum(U, 1.5)) if self.key != "reschensee" else np.where(wa & (U < 12), -8, np.maximum(U, 2))
         bn, bf, bu = self.bild(w, d, 0, 0, 2048), self.bild(FEIN, FEIN, fx, fz, 1024), self.bild(FERN, FERN, 0, 0, 640); mitte = bu[int(320 - d / FERN * 320):int(320 + d / FERN * 320), int(320 - w / FERN * 320):int(320 + w / FERN * 320)]
         if S["wms"]: bu = np.clip((bu - mitte.mean((0, 1))) * np.minimum(1.4, bn.std((0, 1)) / np.maximum(mitte.std((0, 1)), 4)) + bn.mean((0, 1)), 0, 255)
         an, af = self.landart(w, d, AN), self.landart(FERN, FERN, AF); haus, weg = self.gebaeude(an, bn), self.strassen()

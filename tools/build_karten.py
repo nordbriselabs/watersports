@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import play  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-KARTEN = """() => { const N = 96, K = ['lauterbourg', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'], cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = N * K.length; cv.height = N;
+KARTEN = """() => { const N = 96, K = ['lauterbourg', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'], cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = N * K.length; cv.height = N;
   K.forEach((k, i) => { Object.assign(T.cfg, { sport: 'kite', spot: k, dir: null }); T.setup(); const M = T.chart(k), s = Math.min(M.side, 1900), [sx, sz] = M.zu(...T.SPOTS[k].start), at = (p, a, b) => Math.max(a, Math.min(p - s / 2, b - s)), x = at(sx, M.x0, M.x1), z = at(sz, M.z0, M.z1);
     c.save(); c.beginPath(); c.rect(i * N, 0, N, N); c.clip(); c.fillStyle = '#0c2a35'; c.fillRect(i * N, 0, N, N); c.drawImage(M.cv, i * N + (M.x0 - x) / s * N, (M.z0 - z) / s * N, (M.x1 - M.x0) / s * N, (M.z1 - M.z0) / s * N); c.restore(); });
   return cv.toDataURL('image/png').split(',')[1]; }"""

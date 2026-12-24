@@ -8,13 +8,13 @@ export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
 const SPORT = { surf: 'Nordseewellen oder stehende Welle im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Ruhig paddeln oder Dünung reiten' };
-const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee' };
+const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
 const START = { strand: ['Strandstart', 'Helfer auf der Landzunge, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
-const THUMBS = ['lauterbourg', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
+const THUMBS = ['lauterbourg', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
 /* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen } */
 export function createMenu(g) {

@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -341,7 +341,7 @@ FLUG = """([sport, spot, bar]) => {
   const nah = Math.hypot(c.x - T.P.x, c.y - T.P.y, c.z - T.P.z), v = T.P.u * 3.6, offen = !hud.classList.contains('fly') && document.getElementById('bar').hidden === (bar !== 'profi' || sport !== 'kite'); T.advance(1 / 30); T.draw(1 / 30); const ende = c.distanceTo(l); /* sanfter Übergang ins Spiel */
   T.play(true); T.advance(1 / 30); T.draw(1 / 30); document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); let m = 0; while (T.fly && m < 400) { T.advance(1 / 30); T.draw(1 / 30); m++; } T.play(); T.R.render = malen; return { t: +(n / 30).toFixed(1), tief: +tief.toFixed(2), ruck: +ruck.toFixed(2), dreh: +(dreh * 57.3).toFixed(1), nah: +nah.toFixed(1), ende: +ende.toFixed(2), v: Math.round(v), zu, offen, kurz: +(m / 30).toFixed(1), direkt: !T.fly };
 }"""
-NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg")
+NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee")
 UFER_FAHRTEN = [(s, p) for p in ("brouwersdam", "reschensee") for s in ("wind", "kite", "wing", "sup")]
 UFER_NEU = [(s, p) for p in NEU[2:] for s in ("wind", "kite", "sup")]
 UFER = """async ([sport, spot, wind]) => {
@@ -398,6 +398,12 @@ def serve(route):
 
 
 # Strandstart in Lauterbourg: Helfer und Fahrer stehen an Land, der Kite steigt am Fensterrand, am Ende fährt der Fahrer
+# Wingfoiler auf dem Epplesee: viele sind da, bei jeder Windrichtung. Sie bleiben auf tiefem Wasser, fahren glatt, halten Abstand zum Spieler und sind nach einem Wechsel weg.
+FOILER = """dirs => { const draw = T.R.render; T.R.render = () => {}; const S = T.SPOTS.epplesee, o = [], F = T.foiler;
+  for (const dir of dirs) { Object.assign(T.cfg, { sport: 'wing', spot: 'epplesee', wind: 18, dir, light: 'tag', bar: 'einfach' }); T.play(); let land = -99, tabu = 0, ruck = 0, foil = 0, n = 0, nah = 1e3, ms = 0, l = null; const P = { x: F.dabei[0].x, z: F.dabei[0].z };
+    for (let i = 0; i < 1800; i++) { const t = performance.now(); F.step(1 / 30, P, (x, z) => T.waves.height(x, z), () => {}); ms += performance.now() - t; const q = F.dabei.map(f => [f.g.position.x, f.g.position.z, f.g.position.y]); F.dabei.forEach((f, k) => { land = Math.max(land, S.h(q[k][0], q[k][1])); if (S.tabu(q[k][0], q[k][1]) && S.tabu(q[k][0] + 9, q[k][1] - 9) && S.tabu(q[k][0] + 9, q[k][1] + 9)) tabu++; foil += f.hoch > 0.6; n++; if (l) ruck = Math.max(ruck, Math.hypot(q[k][0] - l[k][0], q[k][1] - l[k][1]) * 30); if (!isFinite(q[k][0] + q[k][1] + q[k][2])) ruck = 1e9; if (i > 60) nah = Math.min(nah, Math.hypot(q[k][0] - P.x, q[k][1] - P.z)); }); l = q; }
+    o.push({ dir, n: F.dabei.length, land: +land.toFixed(1), tabu, v: +(ruck * 3.6).toFixed(0), foil: +(foil / n).toFixed(2), nah: +nah.toFixed(1), ms: +(ms / 1800).toFixed(2) }); }
+  T.cfg.dir = null; T.cfg.spot = 'gold'; T.play(); const weg = F.dabei.length; T.R.render = draw; return [o, weg]; }"""
 STRAND = """dirs => { const draw = T.R.render; T.R.render = () => {}; const o = [], D = T.SPOTS.lauterbourg;
   for (const dir of dirs) { Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind: 18, dir, light: 'tag', bar: 'einfach', start: 'strand' }); T.play(); const L = T.P.ss?.L; if (!L) { o.push({ dir, ok: 0 }); continue; }
     const r = { dir, ok: 1, land: D.h(...L.a), helfer: D.h(...L.k), tief: -D.h(...L.b), lang: Math.hypot(L.k[0] - L.a[0], L.k[1] - L.a[1]), nah: 99, sprung: 0, minKite: 99, steht: 0 }, x = T.P.x, z = T.P.z; let i = 0, ks = 0;
@@ -453,6 +459,12 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "foiler"):
+            liste, rest = page.evaluate(FOILER, [None, *range(0, 360, 45)])
+            for r in liste:
+                print("Wingfoiler:", r)
+                if r["n"] < 18 or r["land"] > -0.6 or r["tabu"] or r["v"] > 60 or r["foil"] < 0.6 or r["nah"] < 2.5: errors.append(f"Wingfoiler: {r}")
+            if rest: errors.append(f"Wingfoiler nach dem Wechsel noch da: {rest}")
         if ARGS.teil in (None, "strand"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for r in (page.evaluate(STRAND, [d])[0] for d in (None, *(i * 22.5 for i in range(16)))):

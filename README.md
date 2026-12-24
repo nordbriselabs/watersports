@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Fünf Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: der Baggersee von Lauterbourg, Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Sechs Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
 
 ## Starten
 
@@ -102,10 +102,11 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/foiler.js` | Die anderen Wingfoiler auf dem Epplesee: Bahnen, Halsen, Pumpen, Ausweichen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
-| `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/spots.js` | Die sechs echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
@@ -141,6 +142,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 |---|---|---|
 | Alle | Ufer, Höhen, Bodenfarben, Wald, Straßen, Lage und Grundriss der Häuser | Wassertiefe, Seegang, viele Gebäudehöhen, Dachformen, Autos, Leute, Schilf |
 | Lauterbourg | Luftbild und Höhen am Boden, Form der Landzunge, Parkreihen, Kieswerke | Jollen und Kites auf der Zunge, Stege, Vereinsflagge |
+| Epplesee | Luftbild und Höhen am Boden, Lage von Wiese, Parkplatz, Badestränden, Vereinsstegen, Schwimmbagger und Förderband | Wings und Boards auf der Wiese, Bojen, Aussehen von Bagger und Kieswerk. Die Wiese ist grüner als auf dem Bild vom August |
 | Brouwersdam | Luftbild und Höhen am Boden, Damm, Strand, Port Zélande | Aussehen der Pavillons, Boote im Hafen |
 | Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
@@ -150,11 +152,14 @@ Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/bui
 
 Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
+Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus.
+
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
 Die Daten sind bearbeitet und stammen aus diesen Quellen:
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+- Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
 - Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK. Höhen: AHN über PDOK
 - Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, Orthofoto 2023
 - Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
