@@ -9,8 +9,7 @@ const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); re
 const mix = (a, b, t) => a + (b - a) * t;
 export const N = 9;
 // Seegang je Windstärke (Knoten): signifikante Höhe in m, Länge der Hauptwelle in m
-export const SEA = { meer: { 12: [0.42, 13], 18: [0.95, 23], 25: [1.75, 37], 33: [2.7, 54] }, see: { 12: [0.1, 3.6], 18: [0.25, 6.2], 25: [0.5, 10], 33: [0.85, 15] },
-  brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28], 33: [1.9, 40] }, reschensee: { 12: [0.12, 4], 18: [0.28, 6.6], 25: [0.55, 10.5], 33: [0.9, 15] }, ellenbogen: { 12: [0.08, 3.2], 18: [0.17, 4.8], 25: [0.32, 7.5], 33: [0.5, 10] }, gold: { 12: [0.11, 3.8], 18: [0.24, 6], 25: [0.45, 9.5], 33: [0.7, 13] },
+export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28], 33: [1.9, 40] }, reschensee: { 12: [0.12, 4], 18: [0.28, 6.6], 25: [0.55, 10.5], 33: [0.9, 15] }, ellenbogen: { 12: [0.08, 3.2], 18: [0.17, 4.8], 25: [0.32, 7.5], 33: [0.5, 10] }, gold: { 12: [0.11, 3.8], 18: [0.24, 6], 25: [0.45, 9.5], 33: [0.7, 13] },
   lauterbourg: { 12: [0.07, 2.8], 18: [0.15, 4.4], 25: [0.28, 6.6], 33: [0.45, 9] } };
 // Umrechnung: eine Teilwelle mit Höhe 1 hat eine Streuung von 0,36, Hs ist das Vierfache der Streuung
 const NORM = 1 / (4 * 0.36 * 0.8);

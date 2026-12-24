@@ -7,33 +7,33 @@ export const toDeg = w => (Math.atan2(-Math.cos(w), Math.sin(w)) * 180 / Math.PI
 export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(deg * Math.PI / 180));
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
-const SPORT = { surf: 'Wellen an der Nordsee oder im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Ruhig paddeln oder Dünung reiten' };
-const PLACE = { meer: 'Brandung', see: 'Glattes Wasser', fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Baggersee im Elsass' };
+const SPORT = { surf: 'Nordseewellen oder stehende Welle im Fluss', wind: 'Gleiten, Halsen, Sprünge', kite: 'Große Sprünge und Kiteloops', wing: 'Auf dem Foil über dem Wasser', sup: 'Ruhig paddeln oder Dünung reiten' };
+const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
 const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
-const THUMBS = ['meer', 'see', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold', 'lauterbourg'];
+const THUMBS = ['lauterbourg', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
-/* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, apply(), play(), chart(), seen } */
+/* g: { cfg, SPORTS, SPOTS, KITES, records(), loadSpot, spotFor(), apply(), play(), chart(), seen } */
 export function createMenu(g) {
-  const { cfg } = g, river = () => cfg.sport === 'surf' && cfg.spot === 'see', place = v => (v === 'see' && cfg.sport === 'surf' ? 'fluss' : v), kiteSize = v => g.KITES[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
+  const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.KITES[cfg.wind][['klein', 'passt', 'gross'].indexOf(v)];
   const steps = () => ['sport', 'spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['kite'] : []), 'ende'];
   let step = 'sport', back = false, want = '', busy = null; // back: aus der Übersicht geöffnet, danach dorthin zurück
 
-  const typical = () => toDeg(g.SPOTS[place(cfg.spot)].wind), degree = () => cfg.dir ?? typical();
+  const dreh = () => g.SPOTS[cfg.spot].dreh || 0, typical = () => toDeg(g.SPOTS[cfg.spot].wind + dreh()), degree = () => cfg.dir ?? typical();
   function shoreText(deg) { // Wind gegen die Richtung zum Strand am Startplatz
-    const a = toAng(deg), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
+    const a = toAng(deg) - dreh(), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
     return d > 0.9 ? 'Auflandig: Der Wind drückt dich zum Strand.' : d > 0.35 ? 'Schräg auflandig: gut zum Üben, du treibst zurück zum Strand.' : d > -0.35 ? 'Seitlich: Du fährst raus und wieder rein.' : d > -0.9 ? 'Schräg ablandig: Du treibst langsam vom Strand weg.' : 'Ablandig: Der Wind trägt dich hinaus. In echt gefährlich.';
   }
-  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[place(cfg.spot)].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
+  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
   const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', kite: 'Kite' };
 
-  function set(k, v) { if (k === 'sport' && v === 'surf' && cfg.spot !== 'see' && !g.SPOTS[cfg.spot].wave) { cfg.spot = 'meer'; cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; g.apply(); }
-  async function pickSpot(v, b) {
-    want = v; b.classList.add('lädt'); $('hint').textContent = '';
-    try { await g.loadSpot(v); } catch { if (want === v) $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; return; } finally { b.classList.remove('lädt'); }
-    if (want !== v || step !== 'spot') return; /* inzwischen etwas anderes gewählt */ set('spot', v); next();
+  function set(k, v) { if (k === 'sport' && g.spotFor(v, cfg.spot) !== cfg.spot) { cfg.spot = g.spotFor(v, cfg.spot); cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; g.apply(); }
+  async function pick(k, v, b) { // Sportart oder Revier wählen, das Gelände dazu vorher laden
+    const from = step; want = v; b.classList.add('lädt'); $('hint').textContent = '';
+    try { await g.loadSpot(k === 'spot' ? v : g.spotFor(v, cfg.spot)); } catch { if (want === v) $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; return; } finally { b.classList.remove('lädt'); }
+    if (want !== v || step !== from) return; /* inzwischen etwas anderes gewählt */ set(k, v); next();
   }
   const next = () => { const s = steps(); show(back ? 'ende' : s[Math.min(s.indexOf(step) + 1, s.length - 1)]); };
 
@@ -44,8 +44,8 @@ export function createMenu(g) {
   const list = (k, items) => items.map(([v, name, sub]) => tile(k, v, name, sub, () => { set(k, v); next(); }));
 
   const BODY = {
-    sport: () => ['Was fährst du?', grid('', list('sport', Object.keys(SPORT).map(v => [v, g.SPORTS[v].n, SPORT[v]])))],
-    spot: () => ['Wohin geht es?', grid('two', THUMBS.filter(v => cfg.sport !== 'surf' || v === 'see' || g.SPOTS[v].wave).map(v => { const p = place(v), b = tile('spot', v, g.SPOTS[p].name, PLACE[p], b => { busy = pickSpot(v, b); }); if (p !== 'fluss') { const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); } return b; }))],
+    sport: () => ['Was fährst du?', grid('', Object.keys(SPORT).map(v => tile('sport', v, g.SPORTS[v].n, SPORT[v], b => { busy = pick('sport', v, b); })))],
+    spot: () => ['Wohin geht es?', grid('two', (cfg.sport === 'surf' ? ['fluss', ...THUMBS.filter(v => g.SPOTS[v].wave)] : THUMBS).map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); if (v !== 'fluss') { const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); } return b; }))],
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${g.KITES[v][1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
@@ -56,7 +56,7 @@ export function createMenu(g) {
   function dial() { // Windrose auf der Karte des Reviers, ziehen oder Pfeiltasten
     const wrap = el('div', 'dial'), cv = el('canvas'), info = el('div'), name = el('b'), sub = el('p'), typ = el('button', 'typ', 'Typische Richtung'), c = cv.getContext('2d'), M = g.chart(), C = 260, RR = 206; cv.width = cv.height = C * 2; cv.tabIndex = 0; cv.setAttribute('role', 'slider'); cv.setAttribute('aria-label', 'Windrichtung'); cv.setAttribute('aria-valuemin', 0); cv.setAttribute('aria-valuemax', 359);
     const draw = () => {
-      const d = degree(), a = d * Math.PI / 180, [sx, sz] = g.SPOTS[cfg.spot].start, s = RR * 2 / M.side, mid = (p, a, b) => Math.max(a + M.side / 2, Math.min(p, b - M.side / 2)), cx = mid(sx, M.x0, M.x1), cz = mid(sz, M.z0, M.z1);
+      const d = degree(), a = d * Math.PI / 180, [sx, sz] = M.zu(...g.SPOTS[cfg.spot].start), s = RR * 2 / M.side, mid = (p, a, b) => Math.max(a + M.side / 2, Math.min(p, b - M.side / 2)), cx = mid(sx, M.x0, M.x1), cz = mid(sz, M.z0, M.z1);
       c.clearRect(0, 0, C * 2, C * 2); c.fillStyle = 'rgba(8,36,48,.72)'; c.beginPath(); c.arc(C, C, C - 2, 0, 7); c.fill(); c.save(); c.beginPath(); c.arc(C, C, RR, 0, 7); c.clip(); c.drawImage(M.cv, C + (M.x0 - cx) * s, C + (M.z0 - cz) * s, (M.x1 - M.x0) * s, (M.z1 - M.z0) * s);
       c.translate(C, C); c.rotate(a); c.strokeStyle = 'rgba(246,243,234,.5)'; c.lineWidth = 5; c.lineCap = 'round'; for (let i = -2; i <= 2; i++) if (i) { c.beginPath(); c.moveTo(i * 62, -62); c.lineTo(i * 62, 62); c.moveTo(i * 62 - 13, 44); c.lineTo(i * 62, 62); c.lineTo(i * 62 + 13, 44); c.stroke(); } c.restore();
       c.fillStyle = '#e2572b'; c.strokeStyle = '#f6f3ea'; c.lineWidth = 5; c.beginPath(); c.arc(C + (sx - cx) * s, C + (sz - cz) * s, 10, 0, 7); c.fill(); c.stroke();
