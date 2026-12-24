@@ -52,7 +52,9 @@ Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera bei
 
 Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
 
-Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
+Der Wind weht nicht überall gleich. Hinter Wald, Häusern und Dünen liegt ein Windloch, das nach etwa 20 Baumhöhen verschwunden ist. Dort ist das Wasser glatt und der Wind böig und unstet. Bei Wind vom Wasser her bleibt er gleichmäßig. Die gewählte Windstärke gilt draußen auf dem freien Wasser, die Zahl unter dem Kompass zeigt den Wind am Fahrer. Der Kite fliegt weiter in Lee und höher und spürt deshalb seinen eigenen Wind. Das Feld rechnet `windfeld` in `js/wind.js` einmal je Spot und Richtung. Die Kurve hinter Hindernissen folgt Richtwerten für Windschutzhecken, Baumhöhen und Dichte sind geschätzt. Den Test startet `--teil wind`.
+
+Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Helle Flecken auf dem Wasser sind Windlöcher. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
 
 Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
 
@@ -84,6 +86,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
+| `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
@@ -126,7 +129,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
 | Gold | Ufer und Felder aus dem Satellitenbild (10 m), Maße der Fehmarnsundbrücke | Feine Formen am Strand, Aussehen der Windräder |
 
-Die Fahne auf der Landzunge folgt einem Foto der echten Vereinsfahne von Kitefun (`fahne` in `js/spots.js`).
+Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/build_kitefun.py` baut beide Bilder aus der Logodatei, die Fahne folgt im Aufbau einem Foto der echten.
 
 Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
