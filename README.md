@@ -48,7 +48,7 @@ Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Ma
 | Freeride | Tubekite mit fünf Latten, wenig gebogen | Ruhig, springt hoch, viel Zeit in der Luft |
 | Wave | Tubekite mit drei Latten, kleiner gefahren | Dreht schnell und eng, wenig Zug im Loop, springt niedriger |
 | C-Kite | Fünf Latten, stark gebogen | Direkt, enger Loop mit vollem Zug, läuft weniger Höhe |
-| Matte | Softkite mit 47 Zellen und Waageleinen | Viel Höhe am Wind, stark bei wenig Wind, gleitet lange, dreht langsam |
+| Matte | Softkite mit 31 Kammern, Waage und Bremsleinen | Viel Höhe am Wind, stark bei wenig Wind, gleitet lange, dreht langsam |
 
 Gemessen mit Twintip bei 18 Knoten, Sprünge vor dem Brouwersdam im Mittel:
 
