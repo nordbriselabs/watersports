@@ -1,0 +1,126 @@
+// Wasser: Fläche, Schaum darauf, Spiegelung und Kielwasser
+import * as THREE from 'three';
+import { WAVE_GLSL, SHORE_GLSL } from './waves.js';
+import { Foam, FOAM_M } from './foam.js';
+import { SKY_FN, ZURUECK } from './world.js';
+import { kraus, schaum } from './muster.js';
+
+export const WAKE = 256, WAKE_M = 64;
+export class Water {
+  constructor(scene, sky, waves, seg, foamSize) {
+    this.wake = new Uint8Array(WAKE * WAKE); this.wt = new THREE.DataTexture(this.wake, WAKE, WAKE, THREE.RedFormat);
+    this.wt.wrapS = this.wt.wrapT = THREE.RepeatWrapping; this.wt.magFilter = this.wt.minFilter = THREE.LinearFilter;
+    this.a = 0.03; this.R = 5000; this.seg = seg;
+    const g = new THREE.BufferGeometry(), n = seg + 1, p = new Float32Array(n * n * 3), ix = new Uint32Array(seg * seg * 6);
+    const f = i => { const u = i / seg * 2 - 1; return 1500 * this.a * u + (this.R - 1500 * this.a) * Math.pow(u, 5); };
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { p[k++] = f(i); p[k++] = 0; p[k++] = f(j); }
+    for (let j = 0, k = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * n + i; ix[k++] = a; ix[k++] = a + n; ix[k++] = a + 1; ix[k++] = a + 1; ix[k++] = a + n; ix[k++] = a + n + 1; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    this.snap = 1500 * this.a * 2 / seg;
+    this.u = {
+      ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
+      uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
+      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 },
+    };
+    this.foam = new Foam(this.u, foamSize, WAKE_M);
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: this.u, side: THREE.DoubleSide,
+      vertexShader: /* glsl */`${WAVE_GLSL}
+      uniform vec2 uC; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
+      void main(){ vec2 p=position.xz+uC; vQ=p; float dist=length(position.xz);
+        vec3 c,G; vec2 D; chop(p,dist,c,D,G); vec4 s=swell(p); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
+        float gx=(swell(p+vec2(e,0.)).x-s.x)/e, gz=(swell(p+vec2(0.,e)).x-swell(p-vec2(0.,e)).x)/(2.*e);
+        vec3 P=vec3(p.x+D.x,c.x+s.x,p.y+D.y+s.z); P.y-=s.z*s.z*.05;
+        P.y+=s.y*.22*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.);
+        vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
+        gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
+      fragmentShader: /* glsl */`${SKY_FN}
+      ${SHORE_GLSL}
+      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv; uniform sampler2D uSm; uniform mat4 uSx;
+      #include <packing>
+      // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
+      float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
+      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW;
+      void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW)); /* im Windschatten ist das Wasser glatt */
+        vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
+        vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
+        vec3 V=cameraPosition-vP; float dist=length(V); V/=dist; vec2 p=vQ; p.y+=uFlow*uT; // Muster haften am Wasser und schwingen mit
+        vec2 w=uWind*uT, wp=vec2(-uWind.y,uWind.x); float near=exp(-dist*.018), mid=exp(-dist*.0035);
+        // Kräuselwellen: fünf Lagen von zwei Zentimetern bis hundert Metern, jede läuft in eigener Richtung so schnell wie echte Wellen dieser Länge
+        mat2 wm=mat2(uWind,wp), ra=mat2(.94,.342,-.342,.94), rb=mat2(.906,-.423,.423,.906), rc=mat2(.77,.638,-.638,.77); vec2 q=p*wm;
+        vec2 nk=rc*(texture2D(uNt,q*rc*.83-vec2(uT*.31,0.)).xy-.5), n0=ra*(texture2D(uNt,q*ra*.37-vec2(uT*.21,0.)).xy-.5), n1=rb*(texture2D(uNt,q*rb*.127-vec2(uT*.12,0.)).xy-.5), n2=texture2D(uNt,q*.036-vec2(uT*.066,0.)).xy-.5, n3=ra*(texture2D(uNt,q*ra*.0097-vec2(uT*.034,0.)).xy-.5);
+        nk=wm*nk; n0=wm*n0; n1=wm*n1; n2=wm*n2; n3=wm*n3;
+        // Kräuseln sammeln sich in Flecken, dazwischen bleibt es blanker
+        float fl=.62+.75*vG+.9*(n2.x+n3.x);
+        vec2 dn=((nk*.85+n0*1.1)*near*fl+n1*1.6*mix(1.,fl,.5)*mid+n2*1.35+n3*.6)*ro;
+        // Brett: Abstand zur Kante, Bugwelle und Kontaktschatten
+        float bd=9.; if(uBs.x>0.&&dist<30.){ vec2 hb=uBs.yx*.5,bq=abs(bl.xz)-hb+hb.x*.96; bd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-hb.x*.96; bd=max(bd,0.)+max(bl.y-uBs.z,0.)*1.5+max(-bl.y-.12,0.)*3.; }
+        float bw=exp(-bd*7.); if(bw>.01){ vec3 bn=vec3(sign(bl.x)*(1.-smoothstep(.5,1.,bz)),0.,sign(bl.z)*smoothstep(.55,1.,bz))*mat3(uBd); dn-=bn.xz*bw*(.12+.5*uBv)*(.5+.9*n1.x+.8*n0.y); }
+        // Schaum: nahe am Fahrer aus der Karte, weiter weg aus der Wellenhöhe geschätzt. h ist die Rangliste: Wo sie hoch ist, hält sich Schaum am längsten
+        vec2 fe=abs(vQ-uC); float in1=1.-smoothstep(${(FOAM_M * 0.36).toFixed(1)},${(FOAM_M * 0.47).toFixed(1)},max(fe.x,fe.y)); vec2 fm=texture2D(uFm,vQ/${FOAM_M}.).rg*in1;
+        vec2 brk=texture2D(uFt,p*.011+w*.0016).ga; float bk=brk.x*.6+brk.y*.4, th=mix(.75,.3,uCap)-.1*vG;
+        float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,vF.z/uHs)*smoothstep(.62-.3*uCap,.82-.3*uCap,bk)*(1.-in1); float fr=max(fm.r,max(vF.x,cap)), la=max(fm.g,fr);
+        vec4 f1=texture2D(uFt,p*.117+n1*.05), f2=texture2D(uFt,rc*p*.31+n1*.09+n0*.03), f3=texture2D(uFt,p*1.9);
+        float h=f1.r*.52+f2.r*.40+f3.b*.12, am=max(fr*1.05,la*.66)+.25*(vG*uCap*.2), so=mix(.30,.045+.10*fr,near), sw=1.04-am*.98;
+        float ne=smoothstep(sw-so,sw+so,h)*smoothstep(.02,.16,la), thick=smoothstep(.30,.85,fr+(h-.5)*1.1);
+        float wind=smoothstep(.62,1.,uCap)*smoothstep(.50,.86,texture2D(uFt,vec2(dot(p,uWind)*.009-uT*.009,dot(p,wp)*.085)+n2*.06).r+.22*vG)*smoothstep(.35,.75,h)*.5*mid*smoothstep(.6,.9,vW);
+        // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
+        float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(1.1,.35,d0), smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.0-wash*.86-.05,1.0-wash*.86+.10,h)*step(.01,wash);
+        float bf=exp(-bd*bd*260.)*step(bd,8.)*smoothstep(.1,.5,uBv)*smoothstep(.55,.85,h+.25*uBv)*.8; // Wasser quillt an der Brettkante weiß auf
+        float fo=clamp(max(max(max(thick,ne*(.55+.4*fr)),max(shor,wind)),bf),0.,1.);
+        vec3 N=normalize(vN+vec3(dn.x,0.,dn.y)*(1.+.7*fm.r-.4*fo)); if(!gl_FrontFacing) N=-N;
+        float n0v=dot(N,V), nv=min(1.,.5*(n0v+sqrt(n0v*n0v+.035))); N=normalize(N+V*(nv-n0v)); /* abgewandte Hänge verdeckt in echt der Kamm davor, weich begrenzt statt abgeschnitten */ float sg=mix(.12,.03,near)*ro, F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); // raues Wasser spiegelt flach weniger als glattes
+        // Kleine Wellen verwischen die Spiegelung. Fern sieht man nur die Hänge, die einem zugewandt sind: Sie spiegeln höheren, dunkleren Himmel
+        vec3 R=reflect(-V,N); float re0=.012+ro*.17; R.y=sqrt(R.y*R.y+re0*re0)+ro*.04*(1.-near); /* weich gespiegelt, sonst zieht der Horizont eine dunkle Linie um jede kleine Welle */ R=normalize(R); vec3 refl=textureLod(uRef,kup(R),1.5+ro+1.5*(1.-near)).rgb;
+        vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.15,.055,near)*(.7+.4*ro), r2=rg*rg, gd=nh*nh*(r2*r2-1.)+1.;
+        float gl=mix(1.,.35+3.2*smoothstep(.60,.80,f3.b+1.6*nk.x+.9*n0.y),.75*mid); // Glitzern: einzelne Splitter statt einer Fläche
+        vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*3.4*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
+        // Wasserkörper: Tiefe, Grund und Licht, das durch die Kämme scheint
+        float dk=1.-exp(-vD*.55); vec3 body=mix(uShal,uDeep,dk);
+        vec2 cq=p*.13+n1*.12; float ca=texture2D(uFt,cq+uT*.011).g*texture2D(uFt,cq.yx*1.23-uT*.013).g; float caus=pow(clamp(ca*1.9,0.,1.),2.)*exp(-vD*.5)*smoothstep(.05,.5,vD);
+        vec3 tr=exp(-vD*vec3(1.75,1.05,1.2)); body=uSand*(.72+1.6*caus)*tr+body*(1.-tr); body*=1.-.22*vG;
+        float up=clamp(vF.z/uHs*.9+.35,0.,1.3)+clamp(vF.w*.35,0.,1.), back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
+        float lit=.5+.5*max(dot(N,uSun),0.), slope=1.-N.y*N.y;
+        vec3 sss=uShal*(up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
+        float sh=shade(vP+vec3(dn.x,0.,dn.y)*.22)*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); vec3 c=mix((body*lit+sss)*uAmb*(1.-.62*sh),refl,F)+spec*(1.-sh); if(!gl_FrontFacing) c=mix(c,uShal*uAmb*(1.5+1.2*uSunC*back)+f1.r*.12,.75*(1.-.85*fo)); // unter der Lippe leuchtet das Wasser durch
+        c*=1.-.45*exp(-bd*14.)*step(bd,8.); // dicht am Brett ist das Wasser dunkel, dort verdeckt es den Himmel
+        float ld=length(vP.xz-(uPl.xz-uSun.xz/max(uSun.y,.25)*.7)); c*=1.-uShadow*.38*exp(-ld*ld*1.5)*smoothstep(1.4,3.5,uPl.y-vP.y); /* hoch in der Luft zeigt ein Fleck, wo man landet */
+        // Schaum hat Körper: ein zweiter Blick in Richtung Sonne gibt den Bläschenhaufen Licht und Schatten
+        float re=clamp((h-(texture2D(uFt,p*.117+n1*.05+uSun.xz*.006).r*.52+texture2D(uFt,rc*p*.31+n1*.09+n0*.03+rc*uSun.xz*.012).r*.40+f3.b*.12))*2.6*near,-.5,.5);
+        vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.93,.96,.98)*uAmb*(.38+.42*max(dot(Nf,uSun),0.)+re*.55*uShadow+.16*f3.b*near+.13*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.35)*(1.-.5*sh);
+        c=mix(c,fc,fo*mix(.62,.95,thick));
+        c*=1.-.10*vG*exp(-dist*.002);
+        vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog,1.3)); c=mix(c,hz,fg);
+        gl_FragColor=vec4(c,smoothstep(-.01,.025,vD)*max(mix(.5,1.,smoothstep(.0,.5,vD)),max(fo,F)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`, transparent: true,
+    }));
+    this.m.frustumCulled = false; this.m.renderOrder = 1; scene.add(this.m); this.parts = [];
+  }
+  // Umgebung als Würfel aufnehmen, damit sich Berge, Dünen und Bäume im Wasser spiegeln (eine Seite pro Bild)
+  reflect(R, scene, x, z, hide, all) {
+    if (!this.cube) { this.cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); this.cc = new THREE.CubeCamera(0.5, 9000, this.cube); this.cc.coordinateSystem = R.coordinateSystem; this.cc.updateCoordinateSystem(); this.face = 6;
+      // Der Würfel wird danach auf dieselbe Kuppel umgezeichnet wie der Himmel: ein einfaches Bild statt sechs Seiten mit Nähten
+      const o = this.kt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.cube.texture } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v; uniform samplerCube t; void main(){ ${ZURUECK} gl_FragColor=vec4(textureLod(t,d,0.).rgb,1.); }` })); q.frustumCulled = false; this.ks = new THREE.Scene(); this.ks.add(q); this.kc = new THREE.Camera(); this.u.uRef.value = o.texture;  this.rx = 1e9; }
+    if (all) this.face = 0; else if (this.face > 5) { if (Math.hypot(x - this.rx, z - this.rz) < 45) return; this.face = 0; } if (this.face === 0) { this.rx = x; this.rz = z; }
+    const vis = hide.map(o => o.visible), sh = R.shadowMap.autoUpdate; hide.forEach(o => { o.visible = false; }); this.m.visible = false; R.shadowMap.autoUpdate = false; this.cc.position.set(this.rx, 1.6, this.rz); this.cc.updateMatrixWorld(true); const dome = scene.children.find(o => o.renderOrder === -10), dp = dome.position.clone(); dome.position.copy(this.cc.position);
+    do { R.setRenderTarget(this.cube, this.face); R.render(scene, this.cc.children[this.face]); this.face++; } while (all && this.face < 6);
+    if (this.face === 6) { R.setRenderTarget(this.kt); R.render(this.ks, this.kc); }
+    R.setRenderTarget(null); dome.position.copy(dp); hide.forEach((o, i) => { o.visible = vis[i]; }); this.m.visible = true; R.shadowMap.autoUpdate = sh;
+  }
+  follow(x, z) { this.u.uC.value.set(Math.round(x / this.snap) * this.snap, Math.round(z / this.snap) * this.snap); }
+  dab(x, z, r, v) {
+    const s = WAKE / WAKE_M, cx = x * s, cz = z * s, R = r * s, x0 = Math.floor(cx - R), x1 = Math.ceil(cx + R), z0 = Math.floor(cz - R), z1 = Math.ceil(cz + R);
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const q = 1 - ((i - cx) ** 2 + (j - cz) ** 2) / (R * R); if (q > 0) { const k = (j & 255) * WAKE + (i & 255), n = v * q * 255; if (n > this.wake[k]) this.wake[k] = n; } }
+  }
+  spawn(x, z, vx, vz, r, v, life) { if (this.parts.length < 260) this.parts.push({ x, z, vx, vz, r, v, life, t: 0 }); }
+  tick(dt, flow) {
+    { const p = this.u.uPl.value, l = this.pl ||= p.clone(), v = dt > 0 ? Math.hypot(p.x - l.x, p.z - l.z + flow * dt) / dt : 0; l.copy(p); this.bv = (this.bv || 0) + (Math.min(1, v / 9) - (this.bv || 0)) * Math.min(1, dt * 6); this.u.uBv.value = this.bv; } // Tempo des Bretts durchs Wasser, 1 bei 9 m/s
+    this.acc = (this.acc || 0) + dt * 75; const f = Math.floor(this.acc); this.acc -= f; const w = this.wake;
+    if (f) for (let i = 0; i < w.length; i++) if (w[i]) w[i] = w[i] > f ? w[i] - f : 0;
+    this.parts = this.parts.filter(p => (p.t += dt) < p.life);
+    for (const p of this.parts) { p.x += p.vx * dt; p.z += (p.vz - flow) * dt; p.r += dt * 0.35; this.dab(p.x, p.z, p.r, p.v * (1 - p.t / p.life)); }
+    this.wt.needsUpdate = true;
+  }
+}

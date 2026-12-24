@@ -115,7 +115,7 @@ function bagger(g, x, z, a) { const st = mat(0x5f7f8c, 0.7), bg = new THREE.Grou
 export const REAL = {
   lauterbourg: {
     hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.',
-    name: 'Lauterbourg', real: true, see: 450, hub: 0.72, /* Sprunghöhe: Bäume ringsum, böiger Wind */ baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
+    name: 'Lauterbourg', real: true, see: 450, hub: 0.72, /* Sprunghöhe: Bäume ringsum, böiger Wind */ baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.006, 0.052, 0.062], shal: [0.045, 0.185, 0.165], sand: [0.46, 0.42, 0.31] },
     bounds: [-900, -1000, 1800, 1950], lim: [-800, 720, -880, 860], start: [365, -215], view: [511, -141], shore: [480, -170, 1.57], /* Strandstart: Suchfeld auf der Zunge und was dort im Weg steht [x, z, Radius] */ strand: { feld: [492, 524, -214, -132], hoch: [[511, -141, 3], [494.5, -153, 5.5], [504.5, -193], [505.5, -178], [497, -172], [508, -150], [507, -163], [506, -214]], /* Fahne, Schild und Leute sollen nicht direkt vor der Kamera stehen */ stör: [[511, -141, 1.6], [494.5, -153, 1.7], [499, -196, 3.2], [500, -181, 3.2], [502, -165, 3.2], [504.5, -193, 0.5], [505.5, -178, 0.5], [497, -172, 0.5], [508, -150, 0.5], [507, -163, 0.5], [506, -214, 0.5], ...[0, 1, 2, 3].map(i => [505 + (i % 2) * 2, -200 + i * 14, 1]), ...Array.from({ length: 13 }, (_, i) => [520.5 + (i < 5 ? 0 : -1.5) + i * 0.15, -238 + i * 5.6, 2.6]), ...Array.from({ length: 11 }, (_, i) => [491.6, -216 + i * 3.2, 1.6])] }, mesh: [300, 1150, 6300, 1150, 6300],
     h(x, z) { return at('lauterbourg', x, z); }, bilder: () => bilder('lauterbourg'),
     deco(g, S) {
@@ -146,7 +146,7 @@ export const REAL = {
   },
   epplesee: {
     hint: 'Baggersee bei Rheinstetten, südlich von Karlsruhe. Südwest weht frei über den See zur Wiese am Ostufer, dort geht es ins Wasser. Im Süden arbeitet der Schwimmbagger, der Badestrand hinter den gelben Bojen ist tabu.',
-    name: 'Epplesee', real: true, see: 400, hub: 0.7, baum: 15, wind: -0.785, near: [3000, 3000], fein: [330, -130], unit: 0.02, licht: 1, calm: true, water: { deep: [0.018, 0.125, 0.115], shal: [0.14, 0.36, 0.30], sand: [0.50, 0.42, 0.30] },
+    name: 'Epplesee', real: true, see: 400, hub: 0.7, baum: 15, wind: -0.785, near: [3000, 3000], fein: [330, -130], unit: 0.02, licht: 1, calm: true, water: { deep: [0.010, 0.056, 0.044], shal: [0.060, 0.175, 0.125], sand: [0.50, 0.42, 0.30] },
     bounds: [-700, -700, 1400, 1400], lim: [-620, 620, -620, 620], start: [280, -108], view: [420, -125], shore: [345, -112, 1.57], mesh: [300, 1100, 6300, 1100, 6300],
     foiler: [{ n: 11, mitte: [215, -120], r: 105 }, { n: 15, mitte: [10, -110], r: 260 }], kiter: 2, /* andere auf dem Wasser, die meisten vor der Wiese */ tabu: (x, z) => x < -45 && z > 5 || x < -100 && z < -120, /* Bagger mit Förderband, Badezone */
     h(x, z) { return at('epplesee', x, z); }, bilder: () => bilder('epplesee'),
@@ -177,7 +177,7 @@ export const REAL = {
   },
   brouwersdam: {
     hint: 'Zeeland, Nordseeseite des Damms: breiter Strand, flache Sandbank, kleine Wellen. Westsüdwest weht am Strand entlang.',
-    name: 'Brouwersdam', real: true, see: 1300, baum: 8, dreh: -42.6 * Math.PI / 180, /* so weit ist die Karte gegen Norden gedreht */ wave: 0.72, wind: 0.15, near: [3600, 3600], fein: [-330, 110], unit: 0.02, licht: 0.95, water: { deep: [0.030, 0.085, 0.085], shal: [0.10, 0.25, 0.21], sand: [0.40, 0.34, 0.24] },
+    name: 'Brouwersdam', real: true, see: 1300, baum: 8, dreh: -42.6 * Math.PI / 180, /* so weit ist die Karte gegen Norden gedreht */ wave: 0.72, wind: 0.15, near: [3600, 3600], fein: [-330, 110], unit: 0.02, licht: 0.95, water: { deep: [0.024, 0.056, 0.050], shal: [0.075, 0.165, 0.125], sand: [0.40, 0.34, 0.24] },
     bounds: [-1250, -1150, 2500, 1650], lim: [-1080, 1080, -1080, 440], start: [-150, -170], shore: [-150, -45, 0], mesh: [300, 1100, 6500, 1100, 6500],
     h(x, z) { const h = at('brouwersdam', x, z); return h > 1.8 && z > 0 && z < 460 ? h + 0.35 * (fbm(x / 9, z / 9) - 0.45) * ss(1.8, 2.6, h) : h; }, bilder: () => bilder('brouwersdam'),
     deco(g, S) {
@@ -192,7 +192,7 @@ export const REAL = {
   },
   reschensee: {
     hint: 'Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.',
-    name: 'Reschensee', real: true, see: 900, hub: 0.84, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
+    name: 'Reschensee', real: true, see: 900, hub: 0.84, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.030, 0.092, 0.088], shal: [0.075, 0.205, 0.180], sand: [0.33, 0.33, 0.28] },
     bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [-40, -190], view: [349, -302], shore: [268, -70, 1.57], mesh: [340, 1350, 5600, 2000, 5000],
     h(x, z) { return at('reschensee', x, z); }, bilder: () => bilder('reschensee'),
     deco(g, S) {
@@ -210,7 +210,7 @@ export const REAL = {
   },
   ellenbogen: {
     hint: 'Königshafen bei Hochwasser: spiegelglatt und fast überall stehtief, eingestiegen wird am Nordstrand der Bucht vor den Dünen. Rechts steht der Leuchtturm List-Ost.',
-    name: 'Sylt, Ellenbogen', real: true, see: 900, baum: 6, wind: -0.12, near: [5000, 5000], fein: [120, -200], unit: 0.02, licht: 1, calm: true, water: { deep: [0.028, 0.095, 0.09], shal: [0.12, 0.29, 0.24], sand: [0.42, 0.36, 0.26] },
+    name: 'Sylt, Ellenbogen', real: true, see: 900, baum: 6, wind: -0.12, near: [5000, 5000], fein: [120, -200], unit: 0.02, licht: 1, calm: true, water: { deep: [0.016, 0.058, 0.056], shal: [0.070, 0.180, 0.145], sand: [0.42, 0.36, 0.26] },
     bounds: [-1500, -1500, 3000, 3000], lim: [-1450, 1450, -1450, 1450], start: [-60, -130], shore: [-33, -207, 2.6], mesh: [300, 1250, 6300, 1250, 6300],
     h(x, z) { return dunes(at('ellenbogen', x, z), x, z, 7, 1.9); }, bilder: () => bilder('ellenbogen'),
     deco(g, S) {
@@ -224,7 +224,7 @@ export const REAL = {
   },
   gold: {
     hint: 'Orther Reede: großes, flaches Stehrevier mit Südwestwind. Im Südosten steht die Fehmarnsundbrücke.',
-    name: 'Fehmarn, Gold', real: true, see: 900, baum: 11, wind: -0.62, near: [4400, 4400], fein: [330, -200], unit: 0.02, licht: 1.1, calm: true, water: { deep: [0.016, 0.105, 0.115], shal: [0.10, 0.36, 0.33], sand: [0.44, 0.40, 0.29] },
+    name: 'Fehmarn, Gold', real: true, see: 900, baum: 11, wind: -0.62, near: [4400, 4400], fein: [330, -200], unit: 0.02, licht: 1.1, calm: true, water: { deep: [0.008, 0.052, 0.066], shal: [0.055, 0.195, 0.175], sand: [0.44, 0.40, 0.29] },
     bounds: [-1350, -1350, 2700, 2700], lim: [-1300, 1300, -1300, 1300], start: [190, -110], view: [1425, 2127], shore: [215, -110, 1.57], mesh: [300, 1150, 6400, 1150, 6400],
     h(x, z) { const h = at('gold', x, z); return h > 0.8 ? h + 0.5 * (fbm(x / 60, z / 60) - 0.45) : h; }, bilder: () => bilder('gold'),
     deco(g, S) {

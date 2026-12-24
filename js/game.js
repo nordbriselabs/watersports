@@ -1,6 +1,7 @@
 // Spielablauf, Fahrphysik, Kamera, Steuerung, Ton
 import * as THREE from 'three';
 import { Waves, SEA } from './waves.js';
+import { Spray } from './spray.js';
 import { Sky, Water, SPOTS, buildLand, landU, bake } from './world.js';
 import { loadSpot, REAL, person, rauh } from './spots.js';
 import { strandPlatz, leine, helferPose, TIEF, UNTEN } from './strand.js';
@@ -42,26 +43,8 @@ const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePi
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270, phone ? 256 : 512);
 bakeTrees(R); const life = new Life(scene); const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
-// Gischt
-const NP = 1100, sp = { p: new Float32Array(NP * 3), a: new Float32Array(NP * 2), v: new Float32Array(NP * 3), l: new Float32Array(NP), m: new Float32Array(NP), i: 0 };
-const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp.p, 3)); sg.setAttribute('a', new THREE.BufferAttribute(sp.a, 2));
-// Vier unregelmäßige Fetzen aus Schleier und Tropfen. Jedes Teilchen nimmt eines davon, gedreht
-const sprayTex = (() => {
-  const S = 256, H = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; const q = Math.random;
-  const dot = (x, y, r, a, k) => { const e = g.createRadialGradient(x, y, 0, x, y, r); e.addColorStop(0, `rgba(${k},${a})`); e.addColorStop(0.5, `rgba(${k},${a * 0.55})`); e.addColorStop(1, `rgba(${k},0)`); g.fillStyle = e; g.fillRect(x - r, y - r, 2 * r, 2 * r); }, R = '255,0,0', G = '0,255,0'; // Rot: Schleier, Grün: Tropfen
-  for (let t = 0; t < 4; t++) { const ox = (t % 2) * H, oy = (t >> 1) * H; g.save(); g.beginPath(); g.rect(ox, oy, H, H); g.clip();
-    for (let i = 0; i < 26; i++) { const w = q() * 6.283, l = Math.sqrt(q()) * H * 0.24; dot(ox + H / 2 + Math.cos(w) * l, oy + H / 2 + Math.sin(w) * l, H * (0.08 + q() * 0.16), 0.16, R); }
-    for (let n = 0; n < 7; n++) { const bx = H * (0.5 + (q() - 0.5) * 0.5), by = H * (0.5 + (q() - 0.5) * 0.5), s = H * (0.05 + q() * 0.13); for (let i = 0; i < 26; i++) { const w = q() * 6.283, l = q() * s * 1.6; dot(ox + bx + Math.cos(w) * l, oy + by + Math.sin(w) * l, 0.8 + q() * q() * 1.9, 0.4 + q() * 0.6, G); } } g.restore(); }
-  const x = new THREE.CanvasTexture(c); return x;
-})();
-const spray = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 800 }, c: { value: new THREE.Color(1, 1, 1) }, tx: { value: sprayTex }, sun: sky.u.uSun, sc: sky.u.uSunC }, vertexShader: `attribute vec2 a; varying float o; varying vec2 cs,tl; varying float fw; uniform float h; uniform vec3 sun;
-  void main(){ vec4 m=viewMatrix*vec4(position,1.); o=a.y*smoothstep(.8,3.,-m.z); float r=fract(sin(float(gl_VertexID)*12.9898)*43758.5453); cs=vec2(cos(r*6.283),sin(r*6.283)); float t=floor(fract(r*7.31)*4.); tl=vec2(mod(t,2.),floor(t*.5))*.5; fw=pow(max(dot(normalize(position-cameraPosition),sun),0.),4.); gl_Position=projectionMatrix*m; gl_PointSize=min(a.x*2.5*h/max(.4,-m.z),260.); }`,
-  fragmentShader: `varying float o; varying vec2 cs,tl; varying float fw; uniform vec3 c,sc; uniform sampler2D tx;
-  void main(){ vec2 p=gl_PointCoord-.5; p=vec2(p.x*cs.x-p.y*cs.y,p.x*cs.y+p.y*cs.x); if(max(abs(p.x),abs(p.y))>.49) discard; vec2 t=texture2D(tx,(p+.5)*.5+tl).rg; float a=t.r*min(1.,o*1.7)*.62+smoothstep(.8-o*1.5,1.15-o*1.5,t.g)*min(.9,o*2.4); if(a<.01) discard; gl_FragColor=vec4(c+sc*fw*.7,a);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  }` })); spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray);
-function puff(x, y, z, vx, vy, vz, s, l) { const i = sp.i = (sp.i + 1) % NP; sp.p.set([x, y, z], i * 3); sp.v.set([vx, vy, vz], i * 3); sp.a[i * 2] = s; sp.l[i] = sp.m[i] = l; }
+// Gischt (js/spray.js)
+const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(spray);
 const rr = a => (Math.random() * 2 - 1) * a;
 // Leinen und Boje
 const LS = 28, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LS * 6 * 6), 3)); const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.75 })); lines.frustumCulled = false; scene.add(lines);
@@ -102,7 +85,7 @@ function setup() {
   else if (river()) waves.setSwell({ H: 1.0, c: 0, L: 1e5, bz: 0, vp: 0, wf: 2.5, wb: 2.3, mode: 2 }); else waves.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 });
   sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1)); const L = sky.L; u.uDeep.value.setRGB(...grey(w.deep, 0.14, 1.1)); u.uShal.value.setRGB(...grey(w.shal, 0.22, 1)); u.uSand.value.setRGB(...w.sand); waves.setGround(land.userData.map, land.userData.tex); { const Hs = waves.u.uHs.value; waves.u.uSh.value.set(river() ? 0 : 0.05 + 0.24 * Math.min(Hs, 1.5), D.calm ? 2.2 : 1.0, 12, 0); landU.uSw.value = waves.u.uSh.value.x * 0.65; } u.uWind.value.set(wdir.x, wdir.z); u.uFlow.value = river() ? 5 : 0; u.uRough.value = river() ? 0.7 : { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (D.calm ? 0.85 : 1); u.uAmb.value = L.amb || 1; u.uFog.value = L.fog || 0.00028; rain.visible = cfg.light === 'regen'; u.uCap.value = river() ? 0 : { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (D.calm ? 0.75 : 1);
   { const k = `${spotKey} ${wa.toFixed(3)}`; if (!felder[k]) { for (const o in felder) { felder[o]?.tex?.dispose(); delete felder[o]; } felder[k] = D.real ? windfeld(rauh(spotKey), D.lim, wdir.x, wdir.z, D.see) : null; } waves.setField(felder[k]); }
-  waves.setWind(wdir.x, wdir.z, wms, river() ? 0 : { 12: 0.7, 18: 0.85, 25: 1, 33: 1 }[cfg.wind]); u.uShadow.value = L.si < 2 ? 0.4 : 1; const k = u.uAmb.value; spray.material.uniforms.c.value.setRGB(0.92, 0.95, 0.97).multiplyScalar(k * 0.85);
+  waves.setWind(wdir.x, wdir.z, wms, river() ? 0 : { 12: 0.7, 18: 0.85, 25: 1, 33: 1 }[cfg.wind]); u.uShadow.value = L.si < 2 ? 0.4 : 1; const k = u.uAmb.value; spray.farbe(k * 0.85);
   if (craft) { craftG.remove(craft.g); if (craft.kite) scene.remove(craft.kite.g); } craft = buildCraft(cfg.sport, sf(), { kite: cfg.kite, board: cfg.board, A: ksize() }); craftG.add(craft.g, rider.g); if (craft.kite) scene.add(craft.kite.g); lines.visible = !!craft.kite; rider.first = true;
   needRef = true; score = 0; nB = 0; water.parts = []; water.wake.fill(0); water.foam.clear(); respawn(true); crew(); life.place(spotKey, SPOTS[spotKey], (x, z) => waves.ground(x, z), cfg.wind, cfg.light);
 }
@@ -659,7 +642,7 @@ function kiteAir(dt, y0, ix, iy) {
 let wk = 0;
 function wakeFx(dt, fx, fz) {
   const v = P.u, sup = cfg.sport === 'sup', ln = { surf: 0.8, wind: 1, kite: craft.direct ? 0.75 : 0.5, wing: 0.7, sup: 1.7 }[cfg.sport]; if (v < 0.7) return; const foil = P.foil > 0.5, bx = P.x - fx * ln * 0.8, bz = P.z - fz * ln * 0.8, k = clamp(v / 9, 0, 1), flow = river() ? 5 : 0; wk += dt * (foil ? 14 : 34);
-  while (wk > 1) { wk--; if (foil) water.spawn(bx, bz, rr(0.1), rr(0.1) + flow, 0.14, 0.32, 1.6); else { const o = 0.3 + 0.55 * k; for (const s of [-1, 1]) water.spawn(bx + fz * s * 0.16, bz - fx * s * 0.16, fz * s * o, -fx * s * o + flow * 0, 0.17 + 0.1 * k, (sup ? 0.4 : 0.55) + 0.35 * k, sup ? 1.3 : 2.1); if (v > 4) water.spawn(bx, bz, 0, 0, 0.26, 0.85, 1.5); } }
+  while (wk > 1) { wk--; if (foil) water.spawn(bx, bz, rr(0.1), rr(0.1) + flow, 0.14, 0.32, 1.6); else { const o = 0.2 + 0.34 * k; for (const s of [-1, 1]) water.spawn(bx + fz * s * 0.16, bz - fx * s * 0.16, fz * s * o, -fx * s * o + flow * 0, 0.17 + 0.1 * k, (sup ? 0.4 : 0.55) + 0.35 * k, sup ? 1.3 : 2.1); if (v > 4) water.spawn(bx, bz, 0, 0, 0.26, 0.85, 1.5); } }
   if (foil && cfg.sport === 'wing' && Math.random() < dt * 11 * (v - 4)) { const x = P.x - fx * 0.28, z = P.z - fz * 0.28; puff(x, waves.height(x, z) + 0.03, z, P.vx * 0.5 + rr(0.7), 0.5 + Math.random() * 0.12 * v, P.vz * 0.5 + rr(0.7), 0.04 + Math.random() * 0.09, 0.25 + Math.random() * 0.25); } // der Mast zieht einen feinen Spritzer
   if (foil || sup) return; const c = Math.abs(P.yr), edge = cfg.sport === 'kite' ? st.hike * 0.9 : 0, n = (v - 4) * 0.05 * (0.5 + c * 2.2 + edge * 1.8); const q = c > 0.35 ? -Math.sign(P.yr) : cfg.sport === 'kite' ? -st.side : 0;
   for (let i = 0; i < n + Math.random() - 0.3; i++) { const l = Math.random() * ln - ln * 0.7, u = q || (Math.random() < 0.5 ? 1 : -1); puff(P.x + fx * l + fz * u * 0.2, P.y + 0.02, P.z + fz * l - fx * u * 0.2, P.vx * 0.45 + fz * u * (1 + c * 2 + edge * 2) + rr(0.5), 0.8 + Math.random() * (1 + c * 2 + edge * 1.4), P.vz * 0.45 - fx * u * (1 + c * 2 + edge * 2) + rr(0.5), 0.05 + Math.random() * 0.13, 0.35 + Math.random() * 0.5); }
@@ -730,7 +713,7 @@ function draw(dt) {
   const fv = flat && kite ? P.fv || 72 : (tall ? 70 : 58) + clamp(spd - 5, 0, 12) * (kite ? 0.95 : 0.75) + (ride ? 9 * fast : 0) + (kite ? (mode === 'play' ? (tall && P.air ? 3 : 9) + (P.K.loop && !tall ? 9 : 0) : 5) : 0); if (Math.abs(cam.fov - fv) > 0.05) { cam.fov = damp(cam.fov, fv, flat && kite ? 12 : 3, dt); cam.updateProjectionMatrix(); }
   if (fly) flyCam(dt); sky.follow(pivot.position, cam.position); water.follow(P.x, P.z); water.u.uPl.value.set(P.x, P.y, P.z); water.u.uT.value = time; if (rain.visible) { const { o, w } = rain.material.uniforms, v = w.value.set(W.x * 0.7, -9, W.z * 0.7), q = o.value.addScaledVector(v, dt); q.set(q.x % 18, q.y % 14, q.z % 18); } water.tick(dt, river() ? 5 : 0); if (buoy.visible) { const b = buoy.position; b.y = waves.height(b.x, b.z); buoy.rotation.set(0.12 * Math.sin(time * 1.3), 0, 0.1 * Math.sin(time * 1.7)); }
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
-  for (let i = 0; i < NP; i++) { if (sp.l[i] <= 0) { sp.a[i * 2 + 1] = 0; continue; } sp.l[i] -= dt; const j = i * 3; sp.v[j + 1] -= 8 * dt; sp.v[j] += (W.x * 0.5 - sp.v[j]) * dt * 0.8; sp.v[j + 2] += (W.z * 0.5 - sp.v[j + 2]) * dt * 0.8; for (let q = 0; q < 3; q++) sp.p[j + q] += sp.v[j + q] * dt; sp.a[i * 2] *= 1 + dt * 1.1; sp.a[i * 2 + 1] = clamp(sp.l[i] / sp.m[i], 0, 1) * 0.5; } sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true; spray.material.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
+  spray.step(dt, W);
   for (const o of land.userData.live || []) { if (o.userData.spin) o.rotation.z += dt * o.userData.spin; else if (o.userData.weht) o.rotation.y = Math.atan2(-W.z, W.x) - o.parent.rotation.y; else { o.position.y = waves.height(o.position.x, o.position.z); o.rotation.z = 0.12 * Math.sin(time * 1.4 + o.position.x); } }
   life.step(dt, P, W, time); const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, life.g, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
   R.render(scene, cam);
