@@ -29,7 +29,11 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Lenken | Stick links/rechts | Pfeile oder A/D |
 | Mehr oder weniger Zug | Stick hoch/runter | Pfeile oder W/S |
 | Springen, Paddeln | Knopf rechts | Leertaste |
-| Kamera, Menü | Symbole oben rechts | C, Esc |
+| Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
+| Loop im Sprung (Kiten, einfach) | rechts ins Bild tippen | Leertaste |
+| Kamera, Ton, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
+
+Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Im Profi-Modus bleiben Stick und Bar blass stehen, weil beide Daumen lenken. Die Zustände heißen `luft`, `tricks`, `turns`, `zwei` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
 
 ### Kiten
 
@@ -152,9 +156,9 @@ Der Wind weht nicht überall gleich. Hinter Wald, Häusern und Dünen liegt ein 
 
 Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Helle Flecken auf dem Wasser sind Windlöcher. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
 
-Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
+Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Aufladen. Antippen genügt, dort gehen auch die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
 
-- Bis zur Wahl läuft die Zeit kurz langsamer.
+- Bis zur Wahl läuft die Zeit etwa eine halbe Sekunde langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
 - Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste J.
@@ -270,6 +274,10 @@ Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtun
 Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen. `sound` in `js/game.js` meldet ihm Wind, Fahrt, Abstand und Richtung zum Ufer.
 
 ### Kitephysik
+
+Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
+
+Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 

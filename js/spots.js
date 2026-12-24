@@ -115,7 +115,7 @@ function bagger(g, x, z, a) { const st = mat(0x5f7f8c, 0.7), bg = new THREE.Grou
 export const REAL = {
   lauterbourg: {
     hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.',
-    name: 'Lauterbourg', real: true, see: 450, baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
+    name: 'Lauterbourg', real: true, see: 450, hub: 0.72, /* Sprunghöhe: Bäume ringsum, böiger Wind */ baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.012, 0.135, 0.165], shal: [0.11, 0.37, 0.36], sand: [0.46, 0.42, 0.31] },
     bounds: [-900, -1000, 1800, 1950], lim: [-800, 720, -880, 860], start: [365, -215], view: [511, -141], shore: [480, -170, 1.57], /* Strandstart: Suchfeld auf der Zunge und was dort im Weg steht [x, z, Radius] */ strand: { feld: [492, 524, -214, -132], hoch: [[511, -141, 3], [494.5, -153, 5.5], [504.5, -193], [505.5, -178], [497, -172], [508, -150], [507, -163], [506, -214]], /* Fahne, Schild und Leute sollen nicht direkt vor der Kamera stehen */ stör: [[511, -141, 1.6], [494.5, -153, 1.7], [499, -196, 3.2], [500, -181, 3.2], [502, -165, 3.2], [504.5, -193, 0.5], [505.5, -178, 0.5], [497, -172, 0.5], [508, -150, 0.5], [507, -163, 0.5], [506, -214, 0.5], ...[0, 1, 2, 3].map(i => [505 + (i % 2) * 2, -200 + i * 14, 1]), ...Array.from({ length: 13 }, (_, i) => [520.5 + (i < 5 ? 0 : -1.5) + i * 0.15, -238 + i * 5.6, 2.6]), ...Array.from({ length: 11 }, (_, i) => [491.6, -216 + i * 3.2, 1.6])] }, mesh: [300, 1150, 6300, 1150, 6300],
     h(x, z) { return at('lauterbourg', x, z); }, bilder: () => bilder('lauterbourg'),
     deco(g, S) {
@@ -146,7 +146,7 @@ export const REAL = {
   },
   epplesee: {
     hint: 'Baggersee bei Rheinstetten, südlich von Karlsruhe. Südwest weht frei über den See zur Wiese am Ostufer, dort geht es ins Wasser. Im Süden arbeitet der Schwimmbagger, der Badestrand hinter den gelben Bojen ist tabu.',
-    name: 'Epplesee', real: true, see: 400, baum: 15, wind: -0.785, near: [3000, 3000], fein: [330, -130], unit: 0.02, licht: 1, calm: true, water: { deep: [0.018, 0.125, 0.115], shal: [0.14, 0.36, 0.30], sand: [0.50, 0.42, 0.30] },
+    name: 'Epplesee', real: true, see: 400, hub: 0.7, baum: 15, wind: -0.785, near: [3000, 3000], fein: [330, -130], unit: 0.02, licht: 1, calm: true, water: { deep: [0.018, 0.125, 0.115], shal: [0.14, 0.36, 0.30], sand: [0.50, 0.42, 0.30] },
     bounds: [-700, -700, 1400, 1400], lim: [-620, 620, -620, 620], start: [280, -108], view: [420, -125], shore: [345, -112, 1.57], mesh: [300, 1100, 6300, 1100, 6300],
     foiler: [{ n: 11, mitte: [215, -120], r: 105 }, { n: 15, mitte: [10, -110], r: 260 }], kiter: 2, /* andere auf dem Wasser, die meisten vor der Wiese */ tabu: (x, z) => x < -45 && z > 5 || x < -100 && z < -120, /* Bagger mit Förderband, Badezone */
     h(x, z) { return at('epplesee', x, z); }, bilder: () => bilder('epplesee'),
@@ -192,7 +192,7 @@ export const REAL = {
   },
   reschensee: {
     hint: 'Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.',
-    name: 'Reschensee', real: true, see: 900, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
+    name: 'Reschensee', real: true, see: 900, hub: 0.84, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.012, 0.10, 0.115], shal: [0.075, 0.33, 0.31], sand: [0.33, 0.33, 0.28] },
     bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [-40, -190], view: [349, -302], shore: [268, -70, 1.57], mesh: [340, 1350, 5600, 2000, 5000],
     h(x, z) { return at('reschensee', x, z); }, bilder: () => bilder('reschensee'),
     deco(g, S) {
