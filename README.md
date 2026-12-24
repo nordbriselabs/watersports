@@ -197,6 +197,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
+| `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
@@ -221,7 +222,9 @@ Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in 
 
 `poseRider` in `js/rider.js` gibt nur Ziele vor: Becken, Brust, Hände, Füße, Blick und je Hand eine Griffachse. `Body` macht daraus eine Haltung, in der Knochenlängen und Griffe stimmen. Die Beine federn Schläge ab. Bei einem Sturz übernimmt `Ragdoll`, und das Board treibt für sich weiter.
 
-Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Haare und Texturen entstehen in `tools/build_rider.py`.
+Darüber liegt `js/schwung.js`. Es liest aus der Lage des Boards im Bild Stöße und Drehungen ab: Hüfte, Brust und freie Arme federn nach, Kopf und Schultern gehen einer Drehung voraus, der Blick bleibt ruhig, der Atem folgt der Anstrengung. Die Fahrphysik merkt davon nichts. `kiteLeben` (`js/rider.js`) macht das Gewicht beim Kiten: Laden, Strecken beim Absprung, Knie anziehen, vor dem Wasser strecken, beim Aufsetzen durchfedern.
+
+Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Prallschutzweste, Haare und Texturen entstehen in `tools/build_rider.py`. In `rider-bump.jpg` steckt im roten Kanal das Relief, im grünen die Rauheit.
 
 ### Reviere
 
