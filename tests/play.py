@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -292,6 +292,53 @@ FREI = """tricks => { T.hud(1); const tm = document.getElementById('tm'); tm.sty
   for (const [a, p] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q] of R) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } tm.classList.remove('show'); tm.style.transition = wm.style.transition = ''; T.turnMenu(9); return o; }"""
 
 
+# Level beim Kiten: jeden Trick im Spiel landen, dabei prüfen, dass der Körper heil bleibt
+ALLETRICKS = """([a, b]) => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, bad = []; T.R.render = () => {}; let n = 0;
+  for (const t of T.TRICKS.kite.slice(a, b)) {
+    let ok = false, txt = ''; for (let k = 0; k < 3 && !ok; k++) { /* mal ist der Sprung zu niedrig, dann noch einer */
+      Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25, bar: 'einfach', light: 'tag', dir: null }); T.play(); run(360); T.keys.Space = 1; run(115); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1);
+      let g = 0, L = 0; for (let i = 0; i < 1000 && T.P.air; i++) { run(1); if (!g && T.P.air > 0.4) { T.choose(t.id); g = 1; } if (g && i % 5 === 0) { T.draw(1 / 60); T.scene.traverse(o => { if (o.isBone) { L = 1; if (!o.matrixWorld.elements.every(isFinite)) bad.push(t.id + ' Knochen'); } }); } }
+      txt = T.msg(); ok = L === 1 && txt.startsWith(t.n) && !(T.dead > 0) && !!T.P.tw === !!t.toe; run(40); if (T.dead > 0) ok = false; }
+    n++; if (!ok) bad.push(`${t.n}: ${txt}`);
+  }
+  return { n, bad };
+}"""
+STUFEN = """() => {
+  const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, o = {}, ids = () => T.slots().map(t => t.id).join(), tip = () => document.getElementById('tip').textContent, seh = () => { for (let i = 0; i < 40; i++) T.hud(0.1); };
+  const hoch = () => { run(300); T.keys.Space = 1; run(115); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(25); }, runter = () => { for (let i = 0; i < 1200 && T.P.air; i++) run(1); return T.msg(); };
+  Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25, bar: 'einfach', light: 'tag', dir: null }); T.best.kite = { punkte: 800 }; T.alle = false; T.play();
+  o.alt = T.buch.stand().l + ' ' + ids(); /* alte Rekordpunkte zählen als Vorsprung */
+  hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.loopSperre = tip(); o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
+  T.best.kite.xp = 1499; T.lernen(2); o.nicht = !T.msg().includes('Level'); for (let i = 0; i < 90; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } } hoch(); T.choose('b'); o.frei = runter();
+  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; const F = T.TRICKS.kite.filter(T.buch.frei), S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
+  /* Profi: Den Loop fliegt die Bar, der Knopf holt nur die Rolle dazu */
+  T.best.kite.xp = 63000; const profi = zug => { let s = ''; for (let k = 0; k < 3; k++) { T.cfg.bar = 'einfach'; T.play(); hoch(); T.cfg.bar = 'profi'; T.choose('bl'); o.rat = tip(); if (zug) T.keys[T.P.K.ks > 0 ? 'KeyD' : 'KeyA'] = 1; for (let i = 0; i < 900 && T.P.air && !T.P.loops; i++) run(1); T.keys.KeyD = T.keys.KeyA = 0; s = runter(); if (s.includes('Kiteloop') === zug) break; } return s; };
+  o.profi = profi(true); o.profiOhne = profi(false); T.cfg.bar = 'einfach';
+  /* Ein abgebrochener Double Loop hängt dem nächsten Sprung keine Runde an, gesperrte Tricks lassen das Menü nicht leer */
+  T.play(); hoch(); T.best.kite.alles = true; T.choose('ll'); run(20); T.P.K.loop = 0; o.rest = [T.P.ln]; runter(); hoch(); o.rest.push(T.P.ln, T.P.lq, T.P.ld); runter(); T.best.kite = { xp: 0, wahl: ['ha', 'mb'] }; o.leer = ids();
+  /* Tempo: eine Minute springen und immer etwas anderes zeigen */
+  T.best.kite = {}; let t = 0, j = 0; while (t < 180) { T.play(); hoch(); const S = T.slots(); T.choose(S[j++ % S.length].id); runter(); t += 10; o['nach' + t] = T.buch.stand().l; } o.nach = [60, 120, 180].map(k => o['nach' + k] ?? 0); for (const k in o) if (/^nach\\d/.test(k)) delete o[k];
+  /* nur fahren bringt auch etwas, ein Sturz nicht */
+  T.best.kite = {}; T.play(); T.hud(0.1); const x = T.best.kite.xp; for (let i = 0; i < 600; i++) { run(1); if (i % 6 === 5) T.hud(0.1); } o.fahren = Math.round(T.best.kite.xp - x);
+  return o;
+}"""
+def trickbuch(page, errors):
+    """Trickbuch: gesperrte Tricks lassen sich nicht wählen, höchstens sechs Plätze, die Wahl bleibt gespeichert."""
+    def soll(ist, was, name):
+        if ist != was: errors.append(f"Trickbuch, {name}: {ist} statt {was}")
+    plaetze = lambda: page.evaluate("T.slots().map(t => t.id).join()"); an = lambda: page.locator("#wb .tile[data-t][aria-pressed=true]").count()
+    page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25, bar: 'einfach' }), T.alle = false, T.best.kite = { xp: 18000 }, T.setup(), T.menu(), T.wizard.show('ende')")
+    page.click("[data-go=tricks]"); soll(page.evaluate("T.wizard.step"), "tricks", "Seite"); soll(an(), 6, "vorgewählt"); vor = plaetze()
+    soll(page.locator("#wb .tile:disabled").count(), page.evaluate("T.TRICKS.kite.filter(t => t.lv > 5).length"), "gesperrt")
+    page.click("[data-t=sf]"); soll("belegt, wähl" in page.inner_text("#wz"), True, "Hinweis voll"); soll(plaetze(), vor, "bei vollen Plätzen")
+    page.click(f"[data-t={vor.split(',')[0]}]"); page.click("[data-t=sf]"); wahl = plaetze(); soll(sorted(wahl.split(",")), sorted([*vor.split(",")[1:], "sf"]), "getauscht"); soll(page.evaluate("JSON.parse(localStorage.getItem('luv-best')).kite.wahl.join()"), wahl, "gespeichert")
+    page.click("#go"); soll(page.evaluate("T.wizard.step"), "ende", "zurück"); page.evaluate("T.play(), T.hud(0.3)"); soll(page.evaluate("[...document.querySelectorAll('#tm button')].map(b => b.firstChild.textContent).join()"), page.evaluate("T.slots().map(t => t.n).join()"), "Knöpfe im Sprung")
+    page.evaluate("T.menu(), T.wizard.show('tricks')"); page.click(".typ"); soll(plaetze(), vor, "automatisch"); page.click("[data-t=alle]"); soll(page.locator("#wb .tile:disabled").count(), 0, "alles frei"); soll(page.evaluate("T.buch.stand().l"), 5, "Level bleibt"); page.click("[data-t=alle]")
+    page.evaluate("T.cfg.sport = 'wing', T.setup(), T.menu(), T.wizard.show('tricks')"); soll(page.evaluate("T.wizard.step"), "ende", "nur beim Kiten"); soll(page.locator("[data-go=tricks]").count(), 0, "kein Knopf beim Wingfoilen")
+    page.evaluate("T.cfg.sport = 'kite', T.alle = true, delete T.best.kite, T.setup()"); print("Trickbuch durchgeklickt")
+
+
 def wizard(page, errors):
     """Klickt sich wie ein Mensch durch die Auswahl."""
     step = lambda: page.evaluate("T.wizard.step")
@@ -310,7 +357,7 @@ def wizard(page, errors):
     page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "ende")
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("sport", "spot", "wind", "dir", "light", "kite", "ende"):
+        for s in ("sport", "spot", "wind", "dir", "light", "kite", "tricks", "ende"):
             r = page.evaluate("s => { Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
     page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', bar: 'einfach', size: 'passt', dir: null })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
@@ -465,6 +512,17 @@ def main():
                 print("Wingfoiler:", r)
                 if r["n"] < 18 or r["land"] > -0.6 or r["tabu"] or r["v"] > 60 or r["foil"] < 0.6 or r["nah"] < 2.5: errors.append(f"Wingfoiler: {r}")
             if rest: errors.append(f"Wingfoiler nach dem Wechsel noch da: {rest}")
+        for teil, von, bis in (("stufen", 0, 18), ("stufen2", 18, 99)):
+            if ARGS.teil not in (None, teil): continue
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); n, bad = 0, []
+            for a in range(von, min(bis, page.evaluate("T.TRICKS.kite.length")), 6): # in kleinen Stücken, damit kein Aufruf zu lange dauert
+                r = page.evaluate(ALLETRICKS, [a, min(a + 6, bis)]); n += r["n"]; bad += r["bad"]
+            print(f"Tricks {von + 1} bis {von + n} im Spiel gelandet" if not bad else f"Tricks: {bad}"); errors += [f"Trick {b}" for b in bad]
+        if ARGS.teil in (None, "stufen2"):
+            r = page.evaluate(STUFEN); print("Level:", r); S = r["stufen"]
+            gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "loopSperre": "Level 4" in r["loopSperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" not in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
+                   "stufen": [s[0] for s in S] == list(range(1, 13)) and all(b[1] > a[1] for a, b in zip(S, S[1:])) and S[-1][1] == 36 and all(s[2] == min(6, s[1]) and s[3] for s in S), "rat": "Bar" in r["rat"], "profi": "Backroll Kiteloop" in r["profi"], "profiOhne": "Kiteloop" not in r["profiOhne"], "rest": r["rest"] == [2, 0, False, None], "leer": r["leer"] == "tg,g", "nach": 2 <= r["nach"][0] <= 4 and 3 <= r["nach"][2] <= 6, "fahren": 20 < r["fahren"] < 120}
+            errors += [f"Level, {k}: {r[k]}" for k, v in gut.items() if not v]; trickbuch(page, errors)
         if ARGS.teil in (None, "strand"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for r in (page.evaluate(STRAND, [d])[0] for d in (None, *(i * 22.5 for i in range(16)))):

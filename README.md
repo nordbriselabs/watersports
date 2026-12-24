@@ -62,6 +62,14 @@ Der Code steht in `sKurve` und `loopFly` (`js/game.js`). Der zusätzliche Zug be
 
 ### Tricks
 
+Beim Kiten gibt es 36 Tricks auf zwölf Leveln, vom Tail Grab bis zum Heart Attack. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es rund eine Minute bis Level 2, drei bis sieben Minuten bis zum Kiteloop auf Level 4 und gut eine Stunde bis Level 12.
+
+In der Übersicht öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
+
+Zu Kombinationen wie dem Backroll Kiteloop gehört ein voller Loop. Im einfachen Modus fliegt ihn der Kite von selbst, im Profi-Modus schlägst du die Bar voll ein. Fehlt der Loop, zählt der Trick nicht. Bei ausgehakten Tricks wie Raley, S-Bend oder 313 steht der Kite tief und die Haltung stimmt, ein echtes Aushaken mit anderem Zug rechnet das Spiel nicht.
+
+Namen und grobe Reihenfolge folgen dem Trickbaum von [kitesurfingofficial.com](https://kitesurfingofficial.com/tricks), der für diese Liste nur über Suchergebnisse einsehbar war. Die Verteilung auf Level ist eigen. Die Tricks stehen in `TRICKS.kite`, die Stufen in `STUFEN` (`js/tricks.js`), Freischaltung und Plätze in `frei` und `slots` (`js/game.js`), das Trickbuch in `js/menu.js`. Die Tests starten `--teil stufen` und `--teil stufen2`.
+
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
