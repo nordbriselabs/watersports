@@ -393,6 +393,7 @@ function step(dt) {
   if (dead > 0 && craft.kite) { P.send = P.chg = 0; if (P.K.hold !== null) P.K.hold = 0.1; P.K.loop = 0; P.load = 0; kiteSim(dt, 0, -1); }
   if (dead > 0) { dead -= dt; falling(dt); if (dead < 0.3) $('fade').style.opacity = 1; if (dead <= 0) { if (oceanSurf() || river()) { dead = 0.01; reset(); } else { const [x, z] = offTower(P.x, P.z), y = bd ? P.yaw : 0, [a, b] = offTower(...seaward(x, z, tief() + 0.5)); respawn(false); P.yaw = y; put(a, b, Math.hypot(a - x, b - z) > 2); P.vx = P.vz = 0; $('fade').style.opacity = 0; } } return; }
   P.pr = a && !P.prs; P.prs = a; if (craft.kite) kiteSim(dt, ix, iy);
+  if (craft.kite) st.lad = damp(st.lad || 0, !P.air && (P.chg > 0 || P.send || self() && P.edge > 0.88) ? 1 : 0, 7, dt); // nur fürs Bild: Der Fahrer lädt den Sprung und stemmt sich gegen den Kite
   if (P.dry > 0.35 && !P.air) { a = false; P.load = P.chg = P.send = 0; } if (P.wt && (P.dry > 0.35 || sport === 'surf' && !P.on)) P.wt = null; if (P.wt && sport === 'sup') { a = false; iy = Math.min(iy, 0); } if (P.air) return craft.kite ? kiteAir(dt, y0, ix, iy) : airStep(dt, y0, ix, iy);
   // Kurs
   let fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rvx = P.vx - cwx, rvz = P.vz - cwz, u = rvx * fx + rvz * fz, lat = rvx * fz - rvz * fx; const v = Math.abs(u);
