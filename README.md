@@ -31,6 +31,8 @@ Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
 
 ### Tricks
 
+Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
+
 Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
 
 Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
@@ -51,12 +53,13 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
+| `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe, Ton |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Kiteboard als schwimmender Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
 | `js/world.js` | Himmel, Wasser, Landschaften |
-| `js/spots.js` | Die vier echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/spots.js` | Die fünf echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Material |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Ablauf in der Luft, Wertung |
@@ -96,7 +99,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Gold | Maße und Lage der Fehmarnsundbrücke, Lage und Aussehen des Leuchtturms Flügge | Winkel der Brücke, Deich, Windräder, Turm an der Strukkamphuk |
 | Lauterbourg | Umriss des Sees, Bodenfarben und Wald (Satellitenbild vom 11.08.2025), Lage und Grundriss von 1776 Gebäuden | Tiefe, Steg, Boote, Kieswerke, Bagger, Dachformen und viele Gebäudehöhen |
 
-Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `SEA` (`js/waves.js`) und in `OPT.spot` (`js/game.js`).
+Die Höhen am Meer sind mit etwa 30 m aufgelöst. Feinere Formen wie Buhnen oder Priele fehlen deshalb. Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
 Lauterbourg baut `tools/build_lauterbourg.py`. Dort liefern Satellitenbild und Karte zusätzlich eine Farbkarte (`lauterbourg.jpg`), ein Raster der Landarten und die Gebäude, beides hinten in `lauterbourg.bin`. In echt ist Kiten auf dem See laut Spotführern nur im Schulungsbetrieb erlaubt.
 

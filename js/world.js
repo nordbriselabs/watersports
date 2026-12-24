@@ -26,9 +26,11 @@ export const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a)))
 let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ---------- Tageszeiten ----------
-export const LIGHTS = {
-  tag: { az: 0.9, el: 0.72, zen: [0.09, 0.24, 0.56], hor: [0.58, 0.74, 0.88], sun: [1, 0.95, 0.86], si: 3.6, glow: 0.35, cover: 0.5, exp: 0.82, env: 0.75 },
-  abend: { az: -2.2, el: 0.14, zen: [0.10, 0.17, 0.36], hor: [0.95, 0.55, 0.32], sun: [1, 0.6, 0.32], si: 3.4, glow: 1.1, cover: 0.46, exp: 0.9, env: 0.9 },
+export const LIGHTS = { // fog: Dichte des Nebels, amb: Helligkeit des Wassers
+  tag: { az: 0.9, el: 0.72, zen: [0.09, 0.24, 0.56], hor: [0.58, 0.74, 0.88], sun: [1, 0.95, 0.86], si: 3.6, glow: 0.35, cover: 0.5, exp: 0.82, env: 0.75, amb: 1.45 },
+  abend: { az: -2.2, el: 0.14, zen: [0.10, 0.17, 0.36], hor: [0.95, 0.55, 0.32], sun: [1, 0.6, 0.32], si: 3.4, glow: 1.1, cover: 0.46, exp: 0.9, env: 0.9, amb: 0.85 },
+  regen: { az: 0.5, el: 0.6, zen: [0.20, 0.25, 0.30], hor: [0.44, 0.49, 0.53], sun: [0.85, 0.92, 1], si: 0.9, glow: 0.05, cover: 0.2, exp: 0.85, env: 0.95, fog: 0.0012, amb: 0.72 },
+  nebel: { az: 0.9, el: 0.5, zen: [0.62, 0.66, 0.69], hor: [0.74, 0.77, 0.79], sun: [1, 0.97, 0.92], si: 1.1, glow: 0.1, cover: 0.9, exp: 0.85, env: 1, fog: 0.0042, amb: 0.95 },
   grau: { az: 0.5, el: 0.6, zen: [0.33, 0.40, 0.48], hor: [0.66, 0.71, 0.76], sun: [0.9, 0.93, 1], si: 1.5, glow: 0.12, cover: 0.27, exp: 0.85, env: 1 },
 };
 const SKY_FN = /* glsl */`
@@ -70,7 +72,7 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: SKY_FN + `varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n);float s=dot(n,uSun);
-        c+=uSunC*(smoothstep(.99985,.99993,s)*14.)*smoothstep(-.02,.0,n.y);gl_FragColor=vec4(c,1.);
+        c+=uSunC*(smoothstep(.99985,.99993,s)*14.*step(.5,uSunC.r))*smoothstep(-.02,.0,n.y);gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -85,14 +87,14 @@ export class Sky {
     const L = LIGHTS[name], b = this.bake.uniforms; this.L = L;
     this.u.uSun.value.set(Math.cos(L.el) * Math.cos(L.az), Math.sin(L.el), Math.cos(L.el) * Math.sin(L.az));
     this.u.uSunC.value.setRGB(...L.sun).multiplyScalar(L.si / 3.6);
-    b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.cover.value = L.cover - 0.13 * storm; landU.uCs.value = name === 'grau' ? 0.12 : 0.5 + 0.15 * storm;
+    b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.cover.value = L.cover - 0.13 * storm; landU.uCs.value = L.si < 2 ? 0.12 : 0.5 + 0.15 * storm;
     const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping;
     b.full.value = 0; this.r.setRenderTarget(this.hemi); this.r.render(this.qs, this.cam);
     b.full.value = 1; this.r.setRenderTarget(this.eq); this.r.render(this.qs, this.cam); this.r.setRenderTarget(null);
     this.r.toneMapping = tm; this.env?.dispose(); this.env = this.pm.fromEquirectangular(this.eq.texture);
     this.scene.environment = this.env.texture; this.scene.environmentIntensity = L.env;
     this.sun.color.setRGB(...L.sun); this.sun.intensity = L.si; this.r.toneMappingExposure = L.exp;
-    this.scene.fog = new THREE.FogExp2(new THREE.Color().setRGB(...L.hor).multiplyScalar(0.93), 0.00028);
+    this.scene.fog = new THREE.FogExp2(new THREE.Color().setRGB(...L.hor).multiplyScalar(0.93), L.fog || 0.00028);
   }
   follow(p, cam) { this.dome.position.copy(cam); this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.u.uSun.value, 30); }
 }

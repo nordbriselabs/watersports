@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -157,6 +157,38 @@ KARTE = """() => {
   const q = v.at(T.P.x + 100, T.P.z + 100), c = el.getContext('2d').getImageData(Math.round(p[0]), Math.round(p[1]), 1, 1).data;
   return { hidden: false, n, ok: ok / n, land: land / n, in: p[0] >= 0 && p[1] >= 0 && p[0] <= 200 && p[1] <= 200, dir: q[0] > p[0] && q[1] > p[1], white: Math.min(c[0], c[1], c[2]) > 230 };
 }"""
+# Freie Windrichtung: Autopilot fährt überall los, der Wind weht wirklich aus der gewählten Richtung
+RICHTUNG = """([sport, spot, dir]) => {
+  Object.assign(T.cfg, { sport, spot, wind: 18, dir, light: 'tag' }); T.play(); let v = 0, bad = false, crash = ''; const a = dir * Math.PI / 180, W = [-Math.sin(a), Math.cos(a)];
+  for (let i = 0; i < 720; i++) { T.advance(1 / 60); const p = T.P; if (![p.x, p.y, p.z, p.yaw].every(Number.isFinite)) bad = true; v = Math.max(v, p.u * 3.6); if (T.dead > 0) crash ||= T.msg(); }
+  T.cfg.dir = null; const w = Math.hypot(T.W.x, T.W.z) || 1; return { v: Math.round(v), bad, crash, gerade: (T.W.x * W[0] + T.W.z * W[1]) / w };
+}"""
+
+
+def wizard(page, errors):
+    """Klickt sich wie ein Mensch durch die Auswahl."""
+    step = lambda: page.evaluate("T.wizard.step")
+    def soll(was, name):
+        if was != name: errors.append(f"Wizard: {was} statt {name}")
+    page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove(), T.menu(), T.wizard.show('sport')")
+    for tippen, danach in (("[data-v=kite]", "spot"), ("[data-v=lauterbourg]", "wind"), ('[data-v="25"]', "dir")):
+        page.click(tippen); page.wait_for_function("s => T.wizard.step === s", arg=danach, timeout=5000)
+    b = page.locator(".dial canvas").bounding_box(); page.mouse.click(b["x"] + b["width"] - 12, b["y"] + b["height"] / 2)
+    soll(page.evaluate("T.cfg.dir"), 90); page.keyboard.press("ArrowRight") if page.evaluate("document.querySelector('.dial canvas').focus(), true") else None
+    soll(page.evaluate("T.cfg.dir"), 112.5); page.click(".typ"); soll(page.evaluate("T.cfg.dir"), None); page.click("#go"); soll(step(), "light")
+    page.click("[data-v=nebel]"); soll(step(), "kite"); page.click("[data-v=gross]"); page.click("[data-v=profi]"); page.click("#wback"); soll(step(), "light"); page.click("#go"); page.click("#go"); soll(step(), "ende")
+    soll(page.evaluate("[T.cfg.sport, T.cfg.spot, T.cfg.wind, T.cfg.light, T.cfg.size, T.cfg.bar].join()"), "kite,lauterbourg,25,nebel,gross,profi")
+    page.click("[data-go=sport]"); page.click("[data-v=surf]"); soll(step(), "ende"); soll(page.evaluate("T.cfg.spot"), "meer") # Surfen geht nicht überall
+    page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 3); page.click("[data-v=see]"); page.wait_for_function("T.wizard.step === 'ende'", timeout=5000); soll(page.locator("[data-go=wind]").count(), 0)
+    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); page.click("#bm"); soll(step(), "ende")
+    for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
+        page.set_viewport_size({"width": w, "height": h})
+        for s in ("sport", "spot", "wind", "dir", "light", "kite", "ende"):
+            r = page.evaluate("s => { Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
+            if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
+    page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'meer', wind: 18, light: 'tag', bar: 'einfach', size: 'passt', dir: null })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
+
+
 NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg")
 UFER_FAHRTEN = [(s, p) for p in ("meer", "see") for s in ("wind", "kite", "wing", "sup")]
 UFER_NEU = [(s, p) for p in NEU for s in ("wind", "kite", "sup")]
@@ -186,6 +218,10 @@ FOAM = """() => {
 }"""
 
 
+def browser(p):
+    return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+
+
 def serve(route):
     url = route.request.url.split("#")[0]
     if "/three@" in url:
@@ -194,7 +230,7 @@ def serve(route):
         f = ROOT / (url.removeprefix("http://game.test/") or "index.html")
     else:
         return route.abort()
-    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
+    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
 
 
 def main():
@@ -202,7 +238,7 @@ def main():
 
     errors = []
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+        b = browser(p)
         page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", serve)
@@ -223,6 +259,19 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
+        if ARGS.teil in (None, "menue"):
+            page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
+            wizard(page, errors)
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for spot in ("meer", "see") + NEU:
+                for sport in ("kite", "wind", "wing"):
+                    for d in (0, 90, 180, 270):
+                        r = page.evaluate(RICHTUNG, [sport, spot, d])
+                        if r["bad"] or r["crash"] or r["v"] < 15 or r["gerade"] < 0.98:
+                            errors.append(f"Wind aus {d} Grad, {sport}/{spot}: {r}")
+            print("Windrichtungen gefahren")
+            for light in ("tag", "abend", "grau", "regen", "nebel"):
+                page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
         if ARGS.teil in (None, "sturz"):
             for sport in ("surf", "wind", "kite", "wing", "sup"):
                 r = page.evaluate(FALL, sport)
