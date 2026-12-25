@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -442,6 +442,7 @@ KFOIL = """([kite, bar]) => {
   start(); run(700); let x, z; for (let i = 0; i < 900; i++) { I.ax = -Math.sign(lee()); run(1); if (i === 240) { x = T.P.x; z = T.P.z; } } I.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; o.hoch = Math.round(Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3);
   o.sprung = [0, 90, 180].map(w => { start(); run(600 + w); T.keys.Space = 1; run(120); T.keys.Space = 0; for (let i = 0; i < 250 && !T.P.air; i++) run(1); let m = 0, t = 0; for (; t < 1200 && T.P.air; t++) { m = Math.max(m, T.P.maxh); run(1); } run(90); const p = T.P; if (![p.x, p.y, p.u, p.K.T].every(isFinite)) o.bad++; return [+m.toFixed(1), +(t / 60).toFixed(1), p.foil > 0.5, T.dead > 0]; });
   start(); run(600); let warn = 0, aus = 0; for (let i = 0; i < 600 && !aus; i++) { const p = T.P; p.vx = Math.sin(p.yaw) * 12.6; p.vz = Math.cos(p.yaw) * 12.6; run(1); if (!warn && document.getElementById('tip').textContent.startsWith('Zu schnell')) warn = i; if (T.dead > 0) aus = i; } o.aus = [warn, aus, T.msg()];
+  const b = document.getElementById('pump'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })); o.kurve = [false, true].map(klug => { start(); run(300); const x = T.P.x, z = T.P.z; let w = 0, los = false; T.hud(1); ev('pointerdown'); for (let i = 0; i < 1800 && !(T.dead > 0); i++) { if (i % 400 === 0) { T.P.x = x; T.P.z = z; } if (!w && document.getElementById('tip').textContent.includes('S-Kurve loslassen')) w = +(i / 60).toFixed(1); if (klug && w && !los) { ev('pointerup'); los = true; } run(1); T.hud(1 / 60); } ev('pointerup'); return [w, T.dead > 0 ? T.msg() : '']; }); // im einfachen Modus: S-Kurve dauernd halten, dann bei der Warnung loslassen
   T.R.render = zeichne; return o;
 }"""
 # Techniken mit dem Foilboard. unten: Sekunden, in denen das Foil nicht trägt
@@ -657,6 +658,39 @@ STRAND2 = """() => { const draw = T.R.render; T.R.render = () => {}; const an = 
   o.ohne = [{ start: 'wasser' }, { sport: 'wing' }, { spot: 'gold' }].map(c => { set(c); T.play(); return !T.P.ss && !T.helfer.R.g.visible; }); T.cfg.start = 'wasser'; T.R.render = draw; return o; }"""
 
 
+# Steuerung am PC: Tasten bedeuten in jeder Sportart dasselbe, die Leiste zeigt sie, am Handy fehlt sie
+TASTEN = """() => { const draw = T.R.render; T.R.render = () => {}; const o = {}, $ = i => document.getElementById(i), ev = (t, code, x) => dispatchEvent(new KeyboardEvent(t, { code, ...x })), an = (c, x) => ev('keydown', c, x), ab = c => ev('keyup', c), sieht = i => !$(i).hidden && getComputedStyle($(i)).display !== 'none';
+  const start = c => { for (const k in T.keys) T.keys[k] = 0; Object.assign(T.cfg, { spot: 'brouwersdam', wind: 18, dir: null, light: 'tag', bar: 'einfach', start: 'wasser', sup: 'normal' }, c); T.play(); run(30); T.hud(0.3); }, run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, zeile = () => [...$('tasten').children].map(e => [...e.querySelectorAll('kbd')].map(k => k.textContent).join('') + ':' + e.lastChild.textContent + (e.className ? '-' : '')).join(' | ');
+  T.alle = true; o.leisten = {}; o.knopf = {};
+  for (const [n, c] of Object.entries({ kite: { sport: 'kite' }, profi: { sport: 'kite', bar: 'profi' }, wing: { sport: 'wing' }, wind: { sport: 'wind' }, sup: { sport: 'sup' }, supfoil: { sport: 'sup', sup: 'foil' }, surf: { sport: 'surf' }, strand: { sport: 'kite', spot: 'lauterbourg', start: 'strand' } })) { start(c); o.leisten[n] = zeile(); o.knopf[n] = $('act').textContent + ':' + $('act').dataset.k; }
+  o.stick = sieht('stick');
+  start({ sport: 'sup' }); an('KeyW'); run(240); o.paddelt = T.P.u > 1 && !T.P.air; an('Space'); run(4); o.supSprung = !!T.P.air; an('Space'); ab('Space'); for (let i = 0; i < 300 && T.P.air; i++) run(1); run(10); o.einmal = !T.P.air; ab('KeyW');
+  start({ sport: 'sup' }); an('KeyE'); run(60); o.vollgas = T.P.krf > 0.5; ab('KeyE'); start({ sport: 'wing' }); an('KeyE'); run(20); o.pumpt = T.P.dk > 0; ab('KeyE'); start({ sport: 'kite' }); run(120); an('KeyE'); run(30); o.skurve = T.P.sk > 0.2; ab('KeyE');
+  start({ sport: 'kite', wind: 12 }); run(180); an('KeyF'); run(5); o.loop = !!T.P.K.loop; ab('KeyF'); start({ sport: 'surf' }); an('KeyW'); run(1); o.surf = T.inp.a; ab('KeyW'); run(1); o.surfAus = !T.inp.a;
+  start({ sport: 'wind' }); an('KeyW'); run(1); o.zug = T.inp.y === 1 && !T.inp.a; ab('KeyW'); an('KeyF', { ctrlKey: true }); o.strg = !T.keys.KeyF; an('Space'); run(1); o.laden = T.inp.a; ab('Space');
+  an('KeyH'); o.weg = !sieht('tasten') && JSON.parse(localStorage.getItem('luv-cfg')).leiste === false; ab('KeyH'); an('KeyH'); o.da = sieht('tasten'); ab('KeyH'); T.R.render = draw; return o; }"""
+def tasten(b, page, errors):
+    page.evaluate("T.cfg.sport = 'kite', T.play(), T.hud(0.3)")
+    if page.locator("#tasten").is_visible() or page.evaluate("getComputedStyle(document.getElementById('act'), '::after').content") != "none": errors.append("Tasten am Handy sichtbar")
+    if not page.locator("#stick").is_visible(): errors.append("Stick fehlt am Handy")
+    pc = b.new_context(viewport={"width": 1280, "height": 720}).new_page(); pc.on("pageerror", lambda e: errors.append(str(e))); pc.route("**/*", serve); pc.goto("http://game.test/#test"); pc.wait_for_function("window.T", timeout=120_000)
+    r = pc.evaluate(TASTEN); L = r.pop("leisten"); K = r.pop("knopf"); immer = " | C:Kamera | Esc:Menü | H:Leiste aus"
+    for n, z in L.items(): print(f"Tasten {n}: {z.removesuffix(immer)}  [{K[n]}]")
+    if r.pop("stick"): errors.append("Stick am PC sichtbar")
+    errors += [f"Tasten: {k}" for k, v in r.items() if v is not True] + [f"Tasten {n}: {z}" for n, z in L.items() if not z.endswith(immer)]
+    if K != {"kite": "Sprung:Leertaste", "profi": "Sprung:Leertaste", "wing": "Sprung:Leertaste", "wind": "Sprung:Leertaste", "sup": "Paddeln:W", "supfoil": "Paddeln:W", "surf": "Paddeln:W", "strand": "Daumen hoch:Leertaste"}: errors.append(f"Tasten auf dem Knopf: {K}")
+    for w, h in ((1280, 720), (1024, 600), (1920, 1080)): # nichts überdeckt sich
+        pc.set_viewport_size({"width": w, "height": h})
+        for c in ("sport:'kite',bar:'einfach'", "sport:'kite',bar:'profi'", "sport:'wing'", "sport:'sup',sup:'normal'"):
+            q = pc.evaluate("() => { Object.assign(T.cfg, {" + c + ", spot: 'brouwersdam', start: 'wasser'}); T.play(); T.hud(0.3); const R = i => document.getElementById(i).getBoundingClientRect(), t = R('tasten'); return [t.top > innerHeight * 0.6 && t.bottom <= innerHeight, ...['act', 'pump', 'wk', 'hop', 'lp', 'bar'].filter(i => { const r = R(i); return r.width && [...document.querySelectorAll('#tasten span')].some(e => { const s = e.getBoundingClientRect(); return s.right > r.left && s.left < r.right && s.bottom > r.top && s.top < r.bottom; }); })]; }")
+            if q != [True]: errors.append(f"Tastenleiste {w}x{h} {c}: {q}")
+    if OUT:
+        OUT.mkdir(parents=True, exist_ok=True); pc.set_viewport_size({"width": 1280, "height": 720})
+        for n, c in {"kite": "sport:'kite',bar:'einfach'", "profi": "sport:'kite',bar:'profi'", "sup": "sport:'sup',bar:'einfach'", "laden": "sport:'wind'"}.items():
+            pc.evaluate("([n]) => { Object.assign(T.cfg, {" + c + ", spot: 'brouwersdam', start: 'wasser'}); T.play(); if (n === 'laden') T.inp.btn = true; for (let i = 0; i < 40; i++) T.advance(1 / 60); T.draw(1 / 60); T.hud(0.3); }", [n]); pc.wait_for_timeout(500); pc.screenshot(path=str(OUT / f"tasten-{n}.png")); pc.evaluate("T.inp.btn = false")
+    pc.context.close()
+
+
 # Intro: läuft vor dem Spiel und liegt darüber. Geprüft wird, was danach bedienbar ist, und dass kein Tipp durchrutscht.
 def intro(b, errors):
     import time
@@ -741,6 +775,7 @@ def main():
             print("Windrichtungen gefahren")
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
+        if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
         if ARGS.teil in (None, "foiler"):
             liste, rest = page.evaluate(FOILER, [None, *range(0, 360, 45)])
             for r in liste:
@@ -987,6 +1022,7 @@ def main():
                 r = page.evaluate(KFOIL, [kite, "einfach"]); print(f"Foilboard {kite}:", r)
                 if not 8 <= r["qm"] <= 12 or r["bad"] or r["sturz"] or not r["ab"] or not 13 <= r["ab"][1] <= 19 or r["oben"] < 97 or not 24 <= r["kmh"] <= 38 or not 0.35 < r["h"] < 0.65 or r["hoch"] > 67: errors.append(f"Foilboard {kite}: {r}")
                 if any(not 0.6 <= h <= 5 or fall or not foil for h, t, foil, fall in r["sprung"]) or not r["aus"][0] or r["aus"][1] - r["aus"][0] < 20 or r["aus"][2] != "Foil aus dem Wasser": errors.append(f"Foilboard {kite}, Sprung und Aushebeln: {r}")
+                if r["kurve"][1][1] or r["kurve"][0][1] and not r["kurve"][0][0]: errors.append(f"Foilboard {kite}, S-Kurve loslassen rettet nicht: {r['kurve']}")
             r = page.evaluate(KFOIL, ["freeride", "profi"]); print("Foilboard im Profi-Modus:", r)
             if r["sturz"] or not r["ab"] or r["bad"]: errors.append(f"Foilboard Profi: {r}")
         if ARGS.teil in (None, "kfoil2"):
