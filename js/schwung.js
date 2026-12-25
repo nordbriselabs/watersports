@@ -15,7 +15,7 @@ export { Feder };
 export const rau = (t, k) => 0.5 * Math.sin(1.13 * t + k) + 0.32 * Math.sin(2.37 * t + 1.7 * k) + 0.18 * Math.sin(4.3 * t + 0.6 * k);
 
 export class Schwung {
-  constructor() { this.t = Math.random() * 40; this.pos = V(); this.v = V(); this.mv = V(); this.ma = V(); this.a = V(); this.q = new THREE.Quaternion(); this.w = V(); this.w0 = V(); this.dw = V(); this.auf = V(0, 1, 0); this.blick = V(0, 0, 1); this.huf = new Feder(13, 0.32, 0.13); this.bru = new Feder(9.5, 0.3, 0.12); this.arm = new Feder(7, 0.28, 0.22); this.puls = 0.15; this.ph = 0; this.luft = 0; this.boden = 9; this.steh = 9; this.im = 0; this.frei = 0; this.lean = 0; this.dl = 0; this.neu = 2; }
+  constructor() { this.t = Math.random() * 40; this.pos = V(); this.v = V(); this.mv = V(); this.ma = V(); this.a = V(); this.q = new THREE.Quaternion(); this.w = V(); this.w0 = V(); this.dw = V(); this.auf = V(0, 1, 0); this.blick = V(0, 0, 1); this.huf = new Feder(13, 0.32, 0.13); this.bru = new Feder(9.5, 0.3, 0.12); this.arm = new Feder(7, 0.28, 0.22); this.puls = 0.15; this.ph = 0; this.luft = 0; this.boden = 9; this.steh = 9; this.im = 0; this.frei = 0; this.rauh = 0; this.weich = 1; this.lean = 0; this.dl = 0; this.neu = 2; }
   // m: Lage des Boards in der Welt. Liefert Beschleunigung a und Drehrate w im Raum des Boards, auf: Lot der Welt darin
   step(m, st, dt) {
     if (!(dt > 0)) return; dt = Math.min(dt, 0.1); this.t += dt; p0.setFromMatrixPosition(m); Q.setFromRotationMatrix(m); const air = !!st.air;
@@ -29,6 +29,7 @@ export class Schwung {
     const lr = ((st.lean || 0) - this.lean) / dt; this.lean = st.lean || 0; this.dl += (clamp(lr, -8, 8) - this.dl) * (1 - Math.exp(-dt * 12));
     // Anstrengung und Atem
     const last = clamp(Math.max(st.pad ? ((st.cad || 0.9) - 0.7) / 1 : 0, st.pump || 0, (st.hike || 0) * 0.55, air ? 0.7 : 0), 0, 1); this.puls += (last - this.puls) * (1 - Math.exp(-dt * (last > this.puls ? 0.25 : 0.07))); this.ph += dt * 6.283 * (0.24 + 0.42 * this.puls); this.atem = (0.35 * Math.sin(this.ph) + 0.12 * Math.sin(2 * this.ph)) * (0.03 + 0.07 * this.puls);
+    if (!air) this.rauh += (this.a.length() - this.rauh) * (1 - Math.exp(-dt * 0.6)); // wie ruppig das Wasser gerade ist
     const g = air ? 0.22 : 1; a0.copy(this.a).multiplyScalar(-g); a0.y *= 0.8; this.huf.step(a0, dt); a0.multiplyScalar(0.75); this.bru.step(a0, dt); a0.multiplyScalar(1.5); this.arm.step(a0, dt);
   }
   // Auf die fertige Haltung legen. grip: Griffe je Hand, k: Stärke, fuss: so unruhig steht er (Foil mehr als Finne)
@@ -41,7 +42,7 @@ export class Schwung {
     if (l > 1e-4) { D.setFromAxisAngle(a0.copy(vor).normalize(), Math.min(l, 0.42) * k); a1.subVectors(T.che, T.pel).applyQuaternion(D); T.che.copy(T.pel).add(a1); T.ax.applyQuaternion(D); T.look.applyQuaternion(D).applyQuaternion(D); }
     // Der Blick ruht in der Welt, das Board wackelt darunter. In schnellen Drehungen läuft er mit
     a0.copy(T.look).normalize(); if (!st.wt) { a0.x += 0.09 * k * rau(t * 0.6, 11); a0.y += 0.05 * k * rau(t * 0.5, 13); a0.applyQuaternion(this.q); this.blick.lerp(a0, 1 - Math.exp(-dt * (6 + 5 * w.length()))).normalize(); T.look.copy(this.blick).applyQuaternion(Q.copy(this.q).invert()); } else this.blick.copy(a0).applyQuaternion(this.q);
-    for (const s of 'LR') if (!grip[s]) { const H = T['h' + s]; H.addScaledVector(h, 0.7 * k).addScaledVector(b, k).addScaledVector(this.arm.x, k); H.y += 0.03 * k * rau(t * 1.3, s === 'L' ? 17 : 23); H.x += 0.02 * k * rau(t * 1.2, s === 'L' ? 29 : 31); }
+    for (const s of 'LR') if (!grip[s]) { const H = T['h' + s]; H.addScaledVector(h, 0.7 * k).addScaledVector(b, k).addScaledVector(this.arm.x, k * this.weich); H.y += 0.03 * k * rau(t * 1.3, s === 'L' ? 17 : 23); H.x += 0.02 * k * rau(t * 1.2, s === 'L' ? 29 : 31); }
   }
 }
 export { ss, lerp, clamp };
