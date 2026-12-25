@@ -4,6 +4,7 @@ import { BoardBody } from '../js/board.js';
 import { Ragdoll } from '../js/ragdoll.js';
 import { rauigkeit, windfeld, lies } from '../js/wind.js';
 import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, spannung, zeiger, zone } from '../js/skala.js';
+import { beruehrt, weiche } from '../js/verkehr.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -20,6 +21,39 @@ for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25
     const a = w.height(x, z); w.tick(0.004); dv = Math.max(dv, Math.abs((w.height(x, z) - a) / 0.004 - s.ht)); w.tick(-0.004);
   }
   ok(`Wellen ${spot} ${wind} kn`, err < 0.01 && fold > 0.1 && ds < 0.05 && dv < 0.15 && brk / n < 0.15, `Umkehrung ${(err * 1000).toFixed(1)} mm, engste Stelle ${fold.toFixed(2)}, Strömung bis ${vmax.toFixed(1)} m/s, brechend ${(brk / n * 100).toFixed(1)} %, Abweichung Neigung ${ds.toFixed(3)}, Hub ${dv.toFixed(3)} m/s`);
+}
+
+// ---------- Andere auf dem Wasser ----------
+{ // Ein anderer fährt mit 7 m/s geradeaus, der Spieler kommt aus allen Richtungen. zielt: Er lenkt mit Vorhalt auf ihn zu, sonst hält er seinen Kurs genau auf Kollision
+  const D = 1 / 60, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), tief = () => true;
+  const fahrt = (winkel, v, daneben, zielt, V = 7, T = 9, t0 = 5) => {
+    const f = { ox: 0, oz: 0 }, P = { vx: Math.sin(winkel) * v, vz: Math.cos(winkel) * v }, o = { nah: 99, quer: 0, ruck: 0, weg: 0, traf: false }; let yaw = winkel, z = 0;
+    P.x = -P.vx * t0 + daneben * Math.cos(winkel); P.z = V * t0 - P.vz * t0 - daneben * Math.sin(winkel); // ohne Ausweichen treffen sie sich nach t0 Sekunden
+    for (let i = 0; i < T / D; i++) {
+      const a = f.wx || 0, b = f.wz || 0; z += V * D; weiche(f, D, f.ox, z + f.oz, 0, V, P, tief); const x = f.ox, y = z + f.oz, r = Math.hypot(x - P.x, y - P.z);
+      if (zielt) { const th = Math.min(3, r / v), want = Math.atan2(x + f.wx * th - P.x, y + (V + f.wz) * th - P.z); yaw += Math.max(-1.3, Math.min(1.3, wr(want - yaw) * 3)) * D; P.vx = Math.sin(yaw) * v; P.vz = Math.cos(yaw) * v; }
+      P.x += P.vx * D; P.z += P.vz * D; o.nah = Math.min(o.nah, r); o.traf ||= beruehrt(f, x, 0, y, P); o.quer = Math.max(o.quer, Math.hypot(f.wx, f.wz)); o.ruck = Math.max(o.ruck, Math.hypot(f.wx - a, f.wz - b) / D); o.weg = Math.max(o.weg, Math.hypot(f.ox, f.oz));
+    }
+    o.rest = Math.hypot(f.ox, f.oz); return o; };
+  // Wie auf dem Wasser beobachtet: Der Spieler ändert dreh Sekunden vor dem Treffpunkt noch seinen Kurs, und die Bahn des anderen ist gebogen (bogen, rad/s)
+  const spaet = (winkel, v, knick, bogen, dreh = 2.2, V = 7, t0 = 5) => {
+    const f = { ox: 0, oz: 0 }, bahn = []; let x = 0, z = 0; for (let i = 0; i < 8 / D; i++) { const a = bogen * (i * D - t0); x += Math.sin(a) * V * D; z += Math.cos(a) * V * D; bahn.push([x, z, Math.sin(a) * V, Math.cos(a) * V]); }
+    const kurs = t => winkel + (t < t0 - dreh ? knick : 0), P = {}; [P.x, P.z] = bahn[Math.round(t0 / D)]; for (let i = Math.round(t0 / D); i > 0; i--) { P.x -= Math.sin(kurs(i * D)) * v * D; P.z -= Math.cos(kurs(i * D)) * v * D; } let nah = 99;
+    bahn.forEach(([x, z, vx, vz], i) => { const a = kurs(i * D); P.vx = Math.sin(a) * v; P.vz = Math.cos(a) * v; weiche(f, D, x + f.ox, z + f.oz, vx, vz, P, tief); P.x += P.vx * D; P.z += P.vz * D; nah = Math.min(nah, Math.hypot(x + f.ox - P.x, z + f.oz - P.z)); }); return nah; };
+  const knapp = [], neben = []; for (let w = 1; w < 24; w++) for (const v of [3, 7, 11]) for (const knick of [-0.6, 0, 0.6]) for (const bogen of [-0.4, 0, 0.4]) knapp.push(spaet(w * Math.PI / 12, v, knick, bogen)); for (const w of [-0.15, 0.15]) for (const v of [6.5, 7.5, 8.5]) neben.push(spaet(w, v, 0, 0));
+  ok('Andere weichen auch aus, wenn der Kurs sich ändert', knapp.filter(n => n < 1.3).length <= knapp.length * 0.01, `${knapp.length} Begegnungen, ${knapp.filter(n => n < 1.3).length} Treffer, engste ${Math.min(...knapp).toFixed(1)} m`);
+  ok('Andere machen Platz, wenn man neben ihnen herfährt', Math.min(...neben) > 1.6, `engste ${Math.min(...neben).toFixed(1)} m`);
+  const stur = [], ziel = []; for (let w = 0; w < 24; w++) for (const v of [5, 9, 14]) { if (w % 24 === 0 && v < 8) continue; /* hinterher und langsamer: erreicht ihn nie */ for (const d of [-1.5, 0, 1.5]) stur.push(fahrt(w * Math.PI / 12, v, d, false)); if (v > 8) ziel.push(fahrt(w * Math.PI / 12, v, 0, true, 7, 20)); }
+  const m = (L, k) => Math.max(...L.map(o => o[k])), treffer = L => L.filter(o => o.traf).length;
+  ok('Andere weichen aus', !treffer(stur) && Math.min(...stur.map(o => o.nah)) > 2, `${stur.length} Kollisionskurse, engste Begegnung ${Math.min(...stur.map(o => o.nah)).toFixed(1)} m`);
+  ok('Ausweichen sieht nach Lenken aus', m([...stur, ...ziel], 'quer') < 4 && m([...stur, ...ziel], 'ruck') < 14 && m([...stur, ...ziel], 'weg') < 12, `höchstens ${m([...stur, ...ziel], 'quer').toFixed(1)} m/s zur Seite, ${m([...stur, ...ziel], 'weg').toFixed(1)} m neben der Bahn`);
+  ok('Danach zurück auf die Bahn', fahrt(Math.PI / 2, 9, 0, false, 7, 25).rest < 0.5);
+  ok('Wer darauf zuhält, trifft', treffer(ziel) > ziel.length * 0.6, `${treffer(ziel)} von ${ziel.length}`);
+  const steht = [-2, -0.5, 0, 0.5, 2].map(d => fahrt(Math.PI / 2, 0.01, d, false)); ok('Niemand fährt den Wartenden um', !treffer(steht) && Math.min(...steht.map(o => o.nah)) > 2, `Abstand ${Math.min(...steht.map(o => o.nah)).toFixed(1)} m`);
+  { const f = { ox: 0, oz: 0 }, P = { vx: 0, vz: -9, x: -1, z: 60 }; let z = 0, flach = 0; for (let i = 0; i < 600; i++) { z += 7 * D; weiche(f, D, f.ox, z + f.oz, 0, 7, P, x => x < 2); P.z += P.vz * D; flach = Math.max(flach, f.ox); } ok('Ausweichen bleibt im tiefen Wasser', flach < 2.5, `${flach.toFixed(1)} m Richtung Ufer`); }
+  { const nahe = (v, y, h = 0) => { const f = {}, P = { x: 0, y, z: 0, vx: 0, vz: 0 }; let t = false; for (let x = -20; x < 20; x += v / 20) t ||= beruehrt(f, x, h, 0.4, P); return t; }; // 20 Bilder je Sekunde, auch bei 100 km/h fährt keiner durch den anderen hindurch
+    ok('Berührung', nahe(28, 0) && nahe(5, 0.5) && !nahe(9, 3) && !nahe(9, 0, 3), 'auch bei 20 Bildern je Sekunde, wer hoch genug springt, fliegt drüber');
+    const f = {}, P = { x: 0, y: 0, z: 0 }; beruehrt(f, 0, 0, 50, P); P.z = 90; ok('Ein Neustart zählt nicht als Fahrt', !beruehrt(f, 0, 0, 50, P)); }
 }
 
 // ---------- Windfeld ----------
