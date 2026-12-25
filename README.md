@@ -26,12 +26,18 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 
 | | Handy | Tastatur |
 |---|---|---|
-| Lenken | Stick links/rechts | Pfeile oder A/D |
-| Mehr oder weniger Zug | Stick hoch/runter | Pfeile oder W/S |
-| Springen, Paddeln | Knopf rechts | Leertaste |
+| Lenken | Stick links/rechts | A/D oder Pfeile |
+| Mehr oder weniger Zug | Stick hoch/runter | W/S oder Pfeile |
+| Springen | Knopf rechts | Leertaste |
+| Paddeln (SUP, Surfen) | Knopf rechts | W |
+| Kraft: Pumpen, S-Kurve, Vollgas | eigener Knopf | E |
+| Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
-| Loop im Sprung (Kiten, einfach) | rechts ins Bild tippen | Leertaste |
-| Kamera, Ton, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
+| Loop (Kiten, einfach) | Knopf, im Sprung rechts ins Bild tippen | F, im Sprung auch Leertaste |
+| Kamera, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
+| Tastenleiste ein/aus | | H |
+
+Am PC trägt jeder Knopf seine Taste, und unten steht eine Leiste mit allen Tasten der Sportart. Was gerade nicht geht, ist blass. Die Einträge stehen in `js/tasten.js`, den Test startet `--teil tasten`. X, J und L wirken weiter wie E, Sprung und F.
 
 Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Im Profi-Modus bleiben Stick und Bar blass stehen, weil beide Daumen lenken. Die Zustände heißen `luft`, `tricks`, `turns`, `zwei` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
 
@@ -161,10 +167,10 @@ Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Auf
 - Bis zur Wahl läuft die Zeit etwa eine halbe Sekunde langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
-- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste J.
-- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig mit 7 bis 8 km/h. „Vollgas“ oder die Taste X zieht mit aller Kraft, solange du hältst: anfangs rund 13 km/h, nach etwa 40 Sekunden ist die Puste weg und du hältst rund 9 km/h. Der Ring um den Knopf zeigt deine Puste. Schnelles Tippen auf „Paddeln“ sprintet auch, dabei kommst du ohne Pause ins Kippeln.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Leertaste.
+- Auf dem SUP paddelst du mit gehaltenem Knopf ruhig mit 7 bis 8 km/h. „Vollgas“ oder die Taste E zieht mit aller Kraft, solange du hältst: anfangs rund 13 km/h, nach etwa 40 Sekunden ist die Puste weg und du hältst rund 9 km/h. Der Ring um den Knopf zeigt deine Puste. Schnelles Tippen auf „Paddeln“ sprintet auch, dabei kommst du ohne Pause ins Kippeln.
 - Beim SUP wählst du im Menü das Board. Das SUP-Foil hebt mit Vollgas ab etwa 11 km/h ab. Oben wird aus „Vollgas“ der Knopf „Pumpen“ und aus „Paddeln“ der „Sprung“. Pumpen kostet Puste, ohne Pumpen sinkst du nach ein paar Sekunden. Läufst du mit einer Welle, zieht sie dich ganz ohne Pumpen: am Brouwersdam mit 25 bis 30 km/h bis kurz vor den Strand, auf den Seen helfen die Windwellen bei Wind von hinten. Pumpst du zu hastig, kommt das Foil raus. Pivots und Boardflips gehen mit Foil nicht.
-- Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste X. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
+- Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste E. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
 - Vom SUP kannst du fallen: Wellen von der Seite, enge Kurven auf der Welle und ein Sprint ohne Puste bringen dich ins Kippeln. Ausruhen, ruhig paddeln oder gegenlenken fängt dich.
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
@@ -340,7 +346,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
