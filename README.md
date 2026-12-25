@@ -16,7 +16,7 @@ Three.js 0.180.0 liegt in `js/lib`, die Schrift Saira Condensed (SIL Open Font L
 
 Beim Start läuft ein Intro: Aus einem blinkenden Cursor entsteht das Logo von nordbriselabs, seine Welle wird zum Meer, der Kite aus dem Vereinslogo von Kitefun fliegt einen Loop und zieht den Schriftzug hinter sich her. Danach wischt eine Welle durchs Bild, der Titel schlägt ein und schrumpft auf seinen Platz im Menü. Das dauert gut acht Sekunden, ab dem zweiten Start läuft eine kurze Fassung von drei Sekunden (`luv-intro` im localStorage). Tippen, Klicken oder eine Taste überspringt. Wer im System weniger Bewegung eingestellt hat, sieht nur Überblendungen. Ton gibt es keinen, Browser erlauben ihn erst nach einer Berührung.
 
-Das Spiel lädt dahinter. Alles im Intro bewegt sich nur über `transform` und `opacity` und ist vorab geplant, deshalb läuft es auch weiter, während `setup()` rechnet. Das erste gezeichnete Bild übersetzt die Shader und hält auf manchen Geräten auch die Animation an. Es wartet darum, bis die Logos stehen. Dauert das Laden länger, bleibt erst das Logo stehen und bei langsamem Netz der Titel.
+Das Spiel lädt dahinter. Alles im Intro bewegt sich nur über `transform` und `opacity` und ist vorab geplant, deshalb läuft es auch weiter, während `setup()` rechnet. Dafür darf jede Eigenschaft eines Elements nur eine Animation haben, sonst rechnet Chromium sie im Hauptthread und das Element fehlt, solange das Spiel lädt. Das erste gezeichnete Bild übersetzt die Shader und hält auf manchen Geräten auch die Animation an. Es wartet darum, bis die Logos stehen. Dauert das Laden länger, bleibt erst das Logo stehen und bei langsamem Netz der Titel.
 
 `js/game.js` kennt vom Intro nur zwei Stellen: `Intro.laden` startet das Spiel, `Intro.ruht` hält die Schleife an, solange das Bild verdeckt ist. Fehlt `js/intro.js`, startet das Spiel wie ohne Intro. Mit `#test` läuft es nicht, `#intro` an der Adresse zeigt immer die lange Fassung. Den Test startet `--teil intro`.
 
@@ -89,13 +89,13 @@ Das Directional hat eine eigene Liste (`TURNS_D`):
 | Halse auf Toeside | Heelside | Toeside | neu |
 | Halse mit Fußwechsel | Heelside | Heelside | neu |
 | Fußwechsel auf Toeside | Heelside | Toeside | gleich |
-| Wende mit Fußwechsel | Heelside | Heelside | neu |
+| Wende auf Toeside | Heelside | Toeside | neu |
 | Gesprungene Wende | Heelside | Toeside | neu |
 | Halse aus Toeside | Toeside | Heelside | neu |
 | Fußwechsel auf Heelside | Toeside | Heelside | gleich |
 | Wende aus Toeside | Toeside | Heelside | neu |
 
-Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. Den Test startet `--teil direkt3`.
+Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Springt der Fahrer um, dreht das Board mit, und das andere Ende fährt voran. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
 
 ### Strandstart in Lauterbourg
 
@@ -200,7 +200,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/spots.js` | Die sechs echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
-| `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
+| `js/jibe.js` | Halse beim Windsurfen und Wingfoilen und Wende beim Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
@@ -327,6 +327,8 @@ Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht ü
 
 Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschritt `P.jb.q`, `js/jibe.js` macht daraus die Haltung. Bis vor den Wind folgt sie dem Kurs und lässt sich abbrechen. Etwa 25° dahinter schiftet der Fahrer. Das Windsurfsegel steht dann mit dem Schothorn voraus, die Füße wechseln, und der Baum schwingt über den Bug auf die neue Seite. Den Wing hebt er über den Kopf und greift um, fährt etwa eine Sekunde verkehrt herum weiter und wechselt erst dann die Füße. In der Mitte fehlt kurz der Druck, darum kostet eine Halse Fahrt.
 
+Beim Wingfoilen gibt es auch die Wende durch den Wind, über den Knopf „Wende“ oder die Taste Q, sobald das Board auf dem Foil fährt. Das Spiel lenkt dabei selbst. Der Fahrer carvt in den Wind, hebt den Wing flach über den Kopf, greift um und holt auf der neuen Seite dicht. Die Füße wechselt er erst danach. Eine Wende auf dem Foil bringt 150 Punkte, setzt das Board unterwegs auf, sind es 60. Sie nutzt denselben Ablauf wie die Halse (`P.jb.w`, Start in `wingWende`). Den Test startet `--teil wingwende`.
+
 Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
 
 Das SUP-Foil rechnet `supFoil` und nutzt sonst die Höhenregelung des Wingfoils (`swim`, `tooFast`). Das Foil ist größer und trägt schon ab `LO` (3 m/s). Auf der Vorderseite einer Welle treibt die Schwerkraft das Board an. Anhaltspunkte: Abheben bei etwa 10 bis 11 km/h, Fahrt zwischen 12 und 30 km/h, Sprint auf dem normalen SUP bis rund 15 km/h ([Danny Ching, 200 m](https://supracer.com/danny-ching-world-record/)). Die Werte zum Abheben stammen aus [Forenbeiträgen](https://gale.seabreeze.com.au/forums/Stand-Up-Paddle/Foiling/At-what-speed-does-your-foil-let-you-get-up-). Den Test startet `--teil supfoil`.
@@ -338,7 +340,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

@@ -1,5 +1,6 @@
 // Intro: nordbriselabs, Kitefun e.V., Titel. Läuft über dem Ladeschirm, das Spiel lädt dahinter.
 // Alles bewegt sich nur über transform und opacity und ist von Anfang an fertig geplant. So läuft es im Compositor weiter, wenn setup() den Hauptthread blockiert.
+// Das gilt nur, solange jede Eigenschaft eines Elements höchstens eine Animation hat, auch eine wartende zählt. Sonst rechnet Chromium sie im Hauptthread und das Element bleibt unsichtbar. Auftritt und Abgang liegen deshalb auf zwei Elementen (huelle).
 import { NORD, KITEFUN, TITEL, TEXT } from './intro-bilder.js';
 const $ = i => document.getElementById(i), HELL = '#E8F4F3', TEAL = '#5FD3C9', NACHT = '#0E2A47', TIEF = '#0A2038', BLAU = '#1F4A72', { sin, cos, PI, min, max, hypot, atan2, ceil, floor, random } = Math;
 const lang = location.hash === '#intro', test = location.hash === '#test', ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -26,13 +27,14 @@ function bau() {
   const raster = (x, y, b, h, k) => { const l = floor(x * k), o = floor(y * k); return [l, o, ceil((x + b) * k) - l, ceil((y + h) * k) - o]; };
   const svg = (wo, x, y, b, h, k, html) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), [l, o, w, v] = raster(x, y, b, h, k); e.setAttribute('viewBox', `${l / k} ${o / k} ${w / k} ${v / k}`); e.style.cssText = `left:${l}px;top:${o}px;width:${w}px;height:${v}px`; e.innerHTML = html; wo.append(e); return e; };
   const dreh = (e, x, y, k) => { e.style.transformOrigin = `${x * k - parseFloat(e.style.left)}px ${y * k - parseFloat(e.style.top)}px`; return e; };
+  const huelle = e => { const h = el(e.parentNode, '', e.style.cssText); e.style.left = e.style.top = 0; h.append(e); return h; }; /* gleich großer Kasten um e, für eine zweite Bewegung */
   const an = (e, bilder, dauer, ab = 0, x) => { const a = e.animate(bilder, { duration: dauer, delay: ab, fill: 'both', easing: 'linear', ...x }); if (dritte) { a.id = 'titel'; a.pause(); } dran.push(a); return a; };
   const auf = (e, ab, d = 400, o = 1) => an(e, { opacity: [0, o] }, d, ab, { easing: 'ease-out' }), zu = (e, ab, d = 300) => e.animate({ opacity: [0] }, { duration: d, delay: ab, fill: 'forwards', easing: 'ease-in' });
   /* Aufdecken ohne clip-path: der Rahmen schiebt sich auf, der Inhalt hält dagegen. Rückgabe ist der Inhalt */
   const decke = (wo, x, y, b, h, k, ab, d, dir = 1, ease = 'linear') => { const [l, o, w, v] = raster(x, y, b, h, k), r = el(wo, 'zu', `left:${l}px;top:${o}px;width:${w}px;height:${v}px`), i = el(r, 'voll'), n = el(i, '', `left:${-l}px;top:${-o}px`); an(r, { transform: [`translateX(${-101 * dir}%)`, 'none'] }, d, ab, { easing: ease }); an(i, { transform: [`translateX(${101 * dir}%)`, 'none'] }, d, ab, { easing: ease }); return n; };
   const O = document.createElement('div'); O.id = 'intro'; O.setAttribute('role', 'img'); O.setAttribute('aria-label', 'nordbriselabs und Kitefun e.V. präsentieren: Luv und Lee'); const st = document.createElement('style'); st.textContent = CSS; O.append(st);
-  const grund = el(O, 'voll grund'), dunst = el(O, 'voll dunst', 'opacity:0'), film = el(O, 'voll'), TI = el(O, 'voll'), hin = el(O, 'hin hint', 'opacity:0', matchMedia('(pointer:coarse)').matches ? 'Tippen zum Überspringen' : 'Klick oder Taste überspringt');
-  auf(hin, ruhig ? 600 : 1000, 500);
+  const grund = el(O, 'voll grund'), dunst = el(O, 'voll dunst', 'opacity:0'), film = el(O, 'voll'), TI = el(O, 'voll'), hin = el(O, 'voll'), hinText = el(hin, 'hin hint', 'opacity:0', matchMedia('(pointer:coarse)').matches ? 'Tippen zum Überspringen' : 'Klick oder Taste überspringt');
+  auf(hinText, ruhig ? 600 : 1000, 500);
 
   // ---------- Logos in Ruhe ----------
   const mitte = (wo, x, y) => el(wo, '', `left:${Math.round(x)}px;top:${Math.round(y)}px`);
@@ -56,7 +58,7 @@ function bau() {
     const bu = nord(schrift, kN); bu.forEach((e, i) => { an(e, [{ transform: `translateY(${46 * kN}px) rotate(5deg)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }], 620, 960 + i * 34, { easing: FEDER }); });
     wind(S, 8, weg - 120, 420);
     /* Die Brise trägt Schrift und Winkel nach Lee fort, die Welle bleibt */
-    [w1, ...bu].forEach((e, i) => { an(e, [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.25 }, { transform: `translate(${vw * 0.55}px,${(i % 3 - 1.6) * 34 - 20}px) rotate(${10 + i * 7 % 26}deg)`, opacity: 0 }], 520, weg + (bu.length - i) * 16, { easing: REIN, fill: 'forwards' }); }); an(w2, { opacity: [1, 0] }, 60, weg + 330, { fill: 'forwards' });
+    [w1, ...bu].map(huelle).forEach((e, i) => { an(e, [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.25 }, { transform: `translate(${vw * 0.55}px,${(i % 3 - 1.6) * 34 - 20}px) rotate(${10 + i * 7 % 26}deg)`, opacity: 0 }], 520, weg + (bu.length - i) * 16, { easing: REIN, fill: 'forwards' }); }); an(huelle(w2), { opacity: [1, 0] }, 60, weg + 330, { fill: 'forwards' });
   }
 
   // ---------- Szene 2: aus der Welle wird Wasser, der Kite zieht den Schriftzug ----------
