@@ -32,13 +32,25 @@ export class Water {
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: /* glsl */`${WAVE_GLSL}
-      uniform vec2 uC; uniform vec3 uPl; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE;
+      uniform vec2 uC; uniform vec3 uPl; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
+      // Ort eines Punkts der Dünung. In der Brandung kippt die Welle vor der Brechkante über: Die obere Wand biegt sich nach vorn zur Decke einer Röhre, der Kamm wird zur fallenden Lippe,
+      // der Rücken legt sich als Außenhaut darüber. Die Lippe wirft zuerst an der Spitze und rollt dann ganz ein. k: Schaum an der Lippe, Dehnung der Fläche fürs Muster
+      vec3 brand(vec2 p,out vec4 s,out vec2 k){ vec4 e; s=swellE(p,e); k=vec2(0.); vec3 o=vec3(p.x,s.x,p.y); if(uS2.w<.5||uS2.w>1.5) return o;
+        float d=e.x,H=e.y,wf=e.z,dx=e.w,wb=uS2.z,q=d>0.?exp(-d*d/(wf*wf)):exp(-d*d/(wb*wb));
+        k.y=.6*sign(d)*H*(1.-q)*(1.-smoothstep(.3,.48,abs(d)/uS.z)); /* auf der steilen Wand ist die Fläche länger als ihr Grundriss */
+        float kp=smoothstep(12.,-1.,dx), w=smoothstep(-9.,-2.5,dx)*smoothstep(0.,.25,kp)*smoothstep(.9,1.5,H/mix(1.,.5,1.-smoothstep(-7.,5.,dx))), /* nur Wellen ab gut einem Meter werfen eine Lippe, kleinere laufen schäumend aus */ d0=1.025*wf, d1=1.2*wf; if(w<.01||d>d0||d<-d1) return o;
+        float u,th=0.,b=w; if(d>=0.) u=1.-d/d0; else { float v=1.+d/d1; u=mix(.5,1.,v); th=.2*H*(1.-v); b=w*smoothstep(0.,.6,v); }
+        float ph=3.9*kp, pw=mix(3.,1.2,kp), y0=H*.3497, ym=y0, al=3.14159; vec2 c=vec2(d0,y0), at=c;
+        for(int i=0;i<10;i++){ float t=(float(i)+.5)*.1, dd=d0*(1.-t), hs=2.*dd/(wf*wf)*H*exp(-dd*dd/(wf*wf)), a=3.14159-atan(hs)-ph*pow(t,pw); vec2 st=d0*.1*sqrt(1.+hs*hs)*vec2(cos(a),sin(a));
+          float f=clamp((u-float(i)*.1)*10.,0.,1.); if(f>0.){ at=c+st*f; al=a; } c+=st; ym=max(ym,c.y); }
+        at.y=y0+(at.y-y0)*min(1.,(1.15*H-y0)/max(ym-y0,.01)); /* die Lippe steigt kaum über den Kamm */ at+=th*vec2(-sin(al),cos(al));
+        vec2 m=(at-vec2(d,H*q))*b; o.z+=m.x; o.y+=m.y; k.x=b*smoothstep(.3,1.,kp)*smoothstep(.72,1.,u); return o; }
       void main(){ vec2 p=position.xz+uC; vQ=p; float dist=length(position.xz);
-        vec3 c,G; vec2 D; vE=chop(p,dist,c,D,G); vec4 s=swell(p); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
-        float gx=(swell(p+vec2(e,0.)).x-s.x)/e, gz=(swell(p+vec2(0.,e)).x-swell(p-vec2(0.,e)).x)/(2.*e);
-        vec3 P=vec3(p.x+D.x,c.x+s.x,p.y+D.y+s.z); P.y-=s.z*s.z*.05;
+        vec3 c,G; vec2 D; vE=chop(p,dist,c,D,G); float e=.3, r=shore(p); if(r!=0.) c+=vec3(r,(shore(p+vec2(e,0.))-r)/e,(shore(p+vec2(0.,e))-r)/e);
+        vec4 s,s1; vec2 k,k1; vec3 B=brand(p,s,k), ns=normalize(cross((brand(p+vec2(0.,.2),s1,k1)-B)/.2,(brand(p+vec2(.2,0.),s1,k1)-B)/.2));
+        vec3 P=vec3(B.x+D.x,c.x+B.y,B.z+D.y);
         P.y+=s.y*smoothstep(1.,5.,length(p-uPl.xz))*(.20*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.)+.26*sin(p.x*.83-uTs*2.1+sin(p.y*.7))*sin(p.x*.31+p.y*.9+uTs*1.3)+.16*sin(p.x*4.7-p.y*1.9+uTs*6.)); P.y-=s.y*.22*(1.-smoothstep(1.,4.,length(p-uPl.xz))); /* Weißwasser brodelt; am Brett nicht (die Physik kennt diese Höhe nicht), dort liegt es etwas tiefer, damit das Heck frei bleibt */
-        vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float hx=c.y+gx, hz=c.z+gz, A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=vec3((hz*G.y-C*hx)/J,1.,(hx*G.y-A*hz)/J); vF=vec4(s.y,s.w,c.x,s.x);
+        vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=ns+vec3((c.z*G.y-C*c.y)/J,0.,(c.y*G.y-A*c.z)/J); vF=vec4(max(s.y,k.x),s.w,c.x,s.x); vS=k.y;
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
@@ -46,14 +58,14 @@ export class Water {
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
-      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE;
+      varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
       void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW)); /* im Windschatten ist das Wasser glatt */
         vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
         // Fernes Wasser: Was das Netz dort nicht mehr formen kann, rechnet jeder Bildpunkt selbst nach, als Neigung und Höhe. Wellen, die kleiner sind als ein Bildpunkt, bleiben weg
         vec2 fs=vec2(0.); float fh=0., fu=max(length(dFdx(vQ)),length(dFdy(vQ))); if(dist>25.&&uFe>.5){ float pd=length(vQ-uC); for(int i=0;i<${FERN};i++){ vec4 w=uW[i]; float m=(1.-exp(-pd*w.z*uDk))*(1.-smoothstep(.5,1.5,w.z*fu)); if(m<.02) continue;
-          float th=w.z*dot(w.xy,vQ)-uP[i], e=exp(${SHARP}*(sin(th)-1.)); fh+=w.w*m*(e-${MEAN}); fs+=w.w*m*${SHARP}*cos(th)*e*w.z*w.xy; } fs*=vE; fh*=vE; } float hC=vF.z+fh; vec2 p=vQ; p.y+=uFlow*uT; // Muster haften am Wasser und schwingen mit
+          float th=w.z*dot(w.xy,vQ)-uP[i], e=exp(${SHARP}*(sin(th)-1.)); fh+=w.w*m*(e-${MEAN}); fs+=w.w*m*${SHARP}*cos(th)*e*w.z*w.xy; } fs*=vE; fh*=vE; } float hC=vF.z+fh; vec2 p=vQ; p.y+=uFlow*uT+vS; // Muster haften am Wasser und schwingen mit
         vec2 w=uWind*uT, wp=vec2(-uWind.y,uWind.x); float near=exp(-dist*.018), mid=exp(-dist*.0035);
         // Kräuselwellen: fünf Lagen von zwei Zentimetern bis hundert Metern, jede läuft in eigener Richtung so schnell wie echte Wellen dieser Länge
         mat2 wm=mat2(uWind,wp), ra=mat2(.94,.342,-.342,.94), rb=mat2(.906,-.423,.423,.906), rc=mat2(.77,.638,-.638,.77); vec2 q=p*wm;
