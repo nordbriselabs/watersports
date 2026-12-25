@@ -88,7 +88,7 @@ LOOPS = """wind => {
   r.pull = Math.round(r.pull / r.n); r.gain = Math.round(r.gain / r.n); return r;
 }"""
 
-# Zufällige Steuerung: Stick, Sprung, S-Kurve und Loop. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
+# Zufällige Steuerung: Stick, Sprung, Power und Loop. Der Kite darf nie nach Luv fliegen, und nichts darf ungültig werden.
 FUZZ = """wind => {
   Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind }); T.play();
   let seed = 7, lee = 9, bad = 0, air = 0, tmax = 0; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, I = T.inp;
@@ -376,7 +376,7 @@ QUER = """wind => {
 }"""
 # Anzeigen dürfen sich nicht überdecken
 FREI = """tricks => { if (!document.getElementById('ruhe')) { const e = document.createElement('style'); e.id = 'ruhe'; e.textContent = '*{transition:none!important}'; document.head.append(e); } T.hud(1); const tm = document.getElementById('tm'), hc = document.getElementById('hud').classList; tm.classList.toggle('show', tricks === true); for (const c of ['tricks', 'luft']) hc.toggle(c, tricks === true); T.turnMenu(0.01); const wk = document.getElementById('wk'), wm = document.getElementById('wm'); if (tricks === 'wenden') { for (let i = 0; i < 300 && wk.hidden; i++) { T.advance(1 / 60); T.turnMenu(0.01); } wk.onpointerdown({ preventDefault() {} }); if (!wm.classList.contains('show')) return ['Wenden-Menü öffnet nicht']; } const R = ['v', 'sub', 'map', 'rose', 'kw', 'ics', 'stick', 'act', 'hop', 'pump', 'wk', 'lp', 'tm', 'wm'].map(i => document.getElementById(i)).filter(e => e.offsetParent !== null && !e.hidden && getComputedStyle(e).visibility !== 'hidden').map(e => [e.id, e.getBoundingClientRect(), /^(stick|act|hop|pump|wk|lp)$/.test(e.id) && !e.classList.contains('flat')]), o = [], mit = (p, q) => Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) >= (p.width + q.width) / 2; /* runde Knöpfe dürfen sich mit den Ecken ihrer Kästen kreuzen */
-  for (const [a, p, ka] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q, kb] of R) if (a < b && !(ka && kb && mit(p, q)) && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } if (tricks === true ? R.some(([a]) => !['v', 'tm'].includes(a)) || !R.some(([a]) => a === 'tm') || [...tm.children].some(b => b.scrollWidth > b.clientWidth || b.offsetHeight < 44) : R.some(([a]) => a === 'tm')) o.push('in der Luft bleibt nicht nur die Trickleiste: ' + R.map(([a]) => a)); tm.classList.remove('show'); hc.remove('tricks', 'luft'); T.turnMenu(9); return o; }"""
+  for (const [a, p, ka] of R) { if (p.left < 0 || p.top < 0 || p.right > innerWidth || p.bottom > innerHeight) o.push(a + ' außerhalb'); for (const [b, q, kb] of R) if (a < b && !(ka && kb && mit(p, q)) && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(a + '/' + b); } if (tricks === true ? R.some(([a]) => !['v', 'tm', T.cfg.sport === 'kite' ? 'lp' : 'v'].includes(a)) || !R.some(([a]) => a === 'tm') || [...tm.children].some(b => b.scrollWidth > b.clientWidth || b.offsetHeight < 44) : R.some(([a]) => a === 'tm')) o.push('in der Luft bleibt nicht nur die Trickleiste: ' + R.map(([a]) => a)); if (T.cfg.sport === 'kite' && tricks !== 'wenden' && !R.some(([a]) => a === 'lp')) o.push('Loop fehlt'); tm.classList.remove('show'); hc.remove('tricks', 'luft'); T.turnMenu(9); return o; }"""
 # Freier Blick im Sprung: Der Fahrer steht im Bild, keine Taste liegt über ihm, und er ist groß genug
 LUFT = """sport => {
   const zeichne = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport, spot: 'gold', wind: 25, light: 'tag', size: 'passt', dir: null, sup: 'normal', kite: 'freeride', board: 'twintip' }); T.play(); T.alle = true; const s = n => { for (let i = 0; i < n; i++) { T.advance(1 / 60); T.draw(1 / 60); } }; s(500);
@@ -492,9 +492,9 @@ STUFEN = """() => {
   const hoch = () => { run(300); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(25); }, runter = () => { for (let i = 0; i < 1200 && T.P.air; i++) run(1); return T.msg(); };
   Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25, light: 'tag', dir: null }); T.best.kite = { punkte: 800 }; T.alle = false; T.play();
   o.alt = T.buch.stand().l + ' ' + ids(); /* alte Rekordpunkte zählen als Vorsprung */
-  hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.loopSperre = tip(); o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
+  hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
   T.best.kite.xp = 1499; T.lernen(2); o.nicht = !T.msg().includes('Level'); for (let i = 0; i < 90; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } } hoch(); T.choose('b'); o.frei = runter();
-  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; const F = T.TRICKS.kite.filter(T.buch.frei), S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
+  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; const F = T.TRICKS.kite.filter(t => T.buch.frei(t) && t.id !== 'l') /* der hat einen eigenen Knopf */, S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
   /* Ein abgebrochener Double Loop hängt dem nächsten Sprung keine Runde an, gesperrte Tricks lassen das Menü nicht leer */
   T.play(); hoch(); T.best.kite.alles = true; T.choose('ll'); run(20); T.P.K.loop = 0; o.rest = [T.P.ln]; runter(); hoch(); o.rest.push(T.P.ln, T.P.lq, T.P.ld); runter(); T.best.kite = { xp: 0, wahl: ['ha', 'mb'] }; o.leer = ids();
   /* Tempo: eine Minute springen und immer etwas anderes zeigen */
@@ -508,47 +508,50 @@ def trickbuch(page, errors):
     def soll(ist, was, name):
         if ist != was: errors.append(f"Trickbuch, {name}: {ist} statt {was}")
     plaetze = lambda: page.evaluate("T.slots().map(t => t.id).join()"); an = lambda: page.locator("#wb .tile[data-t][aria-pressed=true]").count()
-    page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25 }), T.alle = false, T.best.kite = { xp: 18000 }, T.setup(), T.menu(), T.wizard.show('ende')")
+    page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25 }), T.alle = false, T.best.kite = { xp: 18000 }, T.setup(), T.menu(), T.wizard.show('haupt')")
     page.click("[data-go=tricks]"); soll(page.evaluate("T.wizard.step"), "tricks", "Seite"); soll(an(), 6, "vorgewählt"); vor = plaetze()
     soll(page.locator("#wb .tile:disabled").count(), page.evaluate("T.TRICKS.kite.filter(t => t.lv > 5).length"), "gesperrt")
     page.click("[data-t=sf]"); soll("belegt, wähl" in page.inner_text("#wz"), True, "Hinweis voll"); soll(plaetze(), vor, "bei vollen Plätzen")
     page.click(f"[data-t={vor.split(',')[0]}]"); page.click("[data-t=sf]"); wahl = plaetze(); soll(sorted(wahl.split(",")), sorted([*vor.split(",")[1:], "sf"]), "getauscht"); soll(page.evaluate("JSON.parse(localStorage.getItem('luv-best')).kite.wahl.join()"), wahl, "gespeichert")
-    page.click("#go"); soll(page.evaluate("T.wizard.step"), "ende", "zurück"); page.evaluate("T.play(), T.hud(0.3)"); soll(page.evaluate("[...document.querySelectorAll('#tm button')].map(b => b.firstChild.textContent).join()"), page.evaluate("T.slots().map(t => t.n).join()"), "Knöpfe im Sprung")
+    page.click("#go"); soll(page.evaluate("T.wizard.step"), "haupt", "zurück"); page.evaluate("T.play(), T.hud(0.3)"); soll(page.evaluate("[...document.querySelectorAll('#tm button')].map(b => b.firstChild.textContent).join()"), page.evaluate("T.slots().map(t => t.n).join()"), "Knöpfe im Sprung")
     page.evaluate("T.menu(), T.wizard.show('tricks')"); page.click(".typ"); soll(plaetze(), vor, "automatisch"); page.click("[data-t=alle]"); soll(page.locator("#wb .tile:disabled").count(), 0, "alles frei"); soll(page.evaluate("T.buch.stand().l"), 5, "Level bleibt"); page.click("[data-t=alle]")
     for sport in ("wind", "wing", "surf", "sup"): # jede Sportart hat ihr eigenes Buch, ihr Level und ihre Auswahl
-        page.evaluate("s => { T.cfg.sport = s; T.best[s] = { xp: 5000 }; T.setup(); T.menu(); T.wizard.show('ende'); }", sport); soll("Level 3" in page.inner_text(".stand"), True, f"Level {sport}"); page.click("[data-go=tricks]"); soll(page.evaluate("T.wizard.step"), "tricks", f"Seite {sport}")
+        page.evaluate("s => { T.cfg.sport = s; T.best[s] = { xp: 5000 }; T.setup(); T.menu(); T.wizard.show('haupt'); }", sport); soll("Level 3" in page.inner_text(".stand"), True, f"Level {sport}"); page.click("[data-go=tricks]"); soll(page.evaluate("T.wizard.step"), "tricks", f"Seite {sport}")
         soll(page.locator("#wb .tile[data-t]").count() - 1, page.evaluate("s => T.TRICKS[s].length", sport), f"Tricks {sport}"); soll(page.locator("#wb .tile:disabled").count(), page.evaluate("s => T.TRICKS[s].filter(t => t.lv > 3).length", sport), f"gesperrt {sport}")
         eins = plaetze().split(",")[0]; page.click(f"[data-t={eins}]"); soll(eins in plaetze().split(","), False, f"abgewählt {sport}"); soll(page.evaluate("T.best.kite.wahl"), None, f"Kite bleibt {sport}"); page.click(".typ"); page.click("[data-t=alle]"); soll(page.locator("#wb .tile:disabled").count(), 0, f"alles frei {sport}"); page.evaluate("s => delete T.best[s]", sport)
     page.evaluate("T.cfg.sport = 'kite', T.alle = true, delete T.best.kite, T.setup()"); print("Trickbuch durchgeklickt")
 
 
 def wizard(page, errors):
-    """Klickt sich wie ein Mensch durch die Auswahl."""
+    """Klickt sich wie ein Mensch durch das Menü."""
     step = lambda: page.evaluate("T.wizard.step")
     def soll(was, name):
         if was != name: errors.append(f"Wizard: {was} statt {name}")
-    page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove(), T.menu(), T.wizard.show('sport')")
-    for tippen, danach in (("[data-v=kite]", "spot"), ("[data-v=lauterbourg]", "wind"), ('[data-v="25"]', "dir")):
-        page.click(tippen); page.wait_for_function("s => T.wizard.step === s", arg=danach, timeout=5000)
-    b = page.locator(".dial canvas").bounding_box(); page.mouse.click(b["x"] + b["width"] - 12, b["y"] + b["height"] / 2)
+    haupt = lambda: page.wait_for_function("T.wizard.step === 'haupt'", timeout=5000); spielt = lambda: page.wait_for_function("document.getElementById('menu').hidden", timeout=5000); wert = lambda k: page.locator(f"[data-go={k}] b").inner_text()
+    page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()"); soll(step(), "haupt")
+    page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "haupt") # ein Tipp bis ins Spiel
+    page.click("[data-v=wind]"); page.click("#go"); spielt(); soll(page.evaluate("T.cfg.sport"), "wind"); page.evaluate("T.menu()") # zwei Tipps mit anderer Sportart, auch solange das Revier noch lädt
+    page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 7)
+    page.click("[data-go=spot]"); soll([page.locator("#go").is_hidden(), page.locator("#wback").is_hidden()], [True, False]); page.click("#wback"); soll(step(), "haupt"); page.click("[data-go=spot]"); page.click("[data-v=lauterbourg]"); haupt(); page.click("[data-go=wind]"); page.click('[data-v="25"]'); soll(step(), "haupt"); soll(wert("wind"), "Stark, 25 Knoten")
+    page.click("[data-go=dir]"); soll([page.locator("#go").inner_text(), page.locator("#wback").is_hidden()], ["Fertig", True]); b = page.locator(".dial canvas").bounding_box(); page.mouse.click(b["x"] + b["width"] - 12, b["y"] + b["height"] / 2)
     soll(page.evaluate("T.cfg.dir"), 90); page.keyboard.press("ArrowRight") if page.evaluate("document.querySelector('.dial canvas').focus(), true") else None
-    soll(page.evaluate("T.cfg.dir"), 112.5); page.click(".typ"); soll(page.evaluate("T.cfg.dir"), None); page.click("#go"); soll(step(), "light")
-    page.click("[data-v=nebel]"); soll(step(), "mat"); page.click("[data-v=matte]"); page.click("[data-v=direct]"); soll(page.locator("[data-step=mat] [aria-pressed=true]").count(), 2); soll(page.evaluate("[T.craft.kite.art, T.craft.direct].join()"), "matte,true"); page.click("#go"); soll(step(), "kite"); soll(page.locator("[data-v=passt] b").inner_text(), "8 m²"); page.click("[data-v=gross]"); page.click("#wback"); soll(step(), "mat"); page.click("#go"); page.click("#go"); soll(step(), "ende"); soll(page.locator("[data-go=mat] b").inner_text(), "Matte, Directional")
+    soll(page.evaluate("T.cfg.dir"), 112.5); page.click(".typ"); soll(page.evaluate("T.cfg.dir"), None); page.click("#go"); soll(step(), "haupt")
+    page.click("[data-go=light]"); page.click("[data-v=nebel]"); soll(step(), "haupt"); page.click("[data-go=mat]"); page.click("[data-v=matte]"); page.click("[data-v=direct]"); soll(page.locator("[data-step=mat] [aria-pressed=true]").count(), 2); soll(page.evaluate("[T.craft.kite.art, T.craft.direct].join()"), "matte,true"); page.click("#go"); soll(wert("mat"), "Matte, Directional")
+    page.click("[data-go=kite]"); soll(page.locator("[data-v=passt] b").inner_text(), "8 m²"); page.click("[data-v=gross]"); page.click("[data-v=strand]"); soll(page.evaluate("document.activeElement.dataset.v"), "strand"); page.click("#go"); soll(step(), "haupt"); soll(wert("kite").endswith("m², Strandstart"), True); page.evaluate("T.cfg.start = 'wasser'")
     soll(page.evaluate("[T.cfg.sport, T.cfg.spot, T.cfg.wind, T.cfg.light, T.cfg.size, T.cfg.kite, T.cfg.board].join()"), "kite,lauterbourg,25,nebel,gross,matte,direct")
-    page.click("[data-go=sport]"); page.click("[data-v=surf]"); soll(step(), "ende"); soll(page.evaluate("T.cfg.spot"), "fluss") # Surfen geht nicht überall
-    page.evaluate("Object.assign(T.cfg, { sport: 'sup', spot: 'reschensee', sup: 'foil' }), T.setup(), T.wizard.show('ende')"); soll(page.evaluate("T.craft.sf"), True); page.click("[data-go=sup]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=normal]"); soll(step(), "ende"); soll(page.evaluate("[T.cfg.sup, !!T.craft.sf, JSON.parse(localStorage.getItem('luv-cfg')).sup]"), ["normal", False, "normal"]); page.evaluate("Object.assign(T.cfg, { sport: 'surf', spot: 'fluss' }), T.setup(), T.wizard.show('ende')")
-    page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=fluss]"); page.wait_for_function("T.wizard.step === 'ende'", timeout=5000); soll(page.locator("[data-go=wind]").count(), 0)
-    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "ende")
-    # Quellen: von der ersten Seite erreichbar, „Fertig“ führt dorthin zurück, auch wenn man aus der Übersicht kam. Die vorgeschriebenen Nennungen stehen da
-    for zurueck in (False, True):
-        page.evaluate("T.wizard.show('ende')"); page.click("[data-go=sport]") if zurueck else page.evaluate("T.wizard.show('sport')"); page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
-        soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "sport"); page.click("#go"); soll(step(), "ende" if zurueck else "spot")
-    soll(page.locator("#recht").is_hidden(), True); page.evaluate("T.wizard.show('sport')"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")]); page.evaluate("T.wizard.show('ende')")
+    page.click("[data-v=surf]"); page.wait_for_function("T.cfg.sport === 'surf'", timeout=5000); soll(step(), "haupt"); soll(page.evaluate("T.cfg.spot"), "fluss") # Surfen geht nicht überall
+    page.evaluate("Object.assign(T.cfg, { sport: 'sup', spot: 'reschensee', sup: 'foil' }), T.setup(), T.wizard.show('haupt')"); soll(page.evaluate("T.craft.sf"), True); page.click("[data-go=sup]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=normal]"); soll(step(), "haupt"); soll(page.evaluate("[T.cfg.sup, !!T.craft.sf, JSON.parse(localStorage.getItem('luv-cfg')).sup]"), ["normal", False, "normal"]); page.evaluate("Object.assign(T.cfg, { sport: 'surf', spot: 'fluss' }), T.setup(), T.wizard.show('haupt')")
+    page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=fluss]"); haupt(); soll(page.locator("[data-go=wind]").count(), 0)
+    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm") # der Anflug kommt je Revier nur einmal
+    # Quellen: von der Startseite erreichbar, „Fertig“ führt dorthin zurück. Die vorgeschriebenen Nennungen stehen da
+    page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
+    soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "haupt"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")])
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("sport", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "ende", "wind tricks", "wing tricks", "surf tricks", "sup tricks", "sup ende", "sup sup"):
+        for s in ("haupt", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "wind tricks", "wing tricks", "surf haupt", "surf tricks", "sup tricks", "sup haupt", "sup sup"):
             r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1, .quelle, .quelle a, #recht a')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
+            if s.endswith("haupt") and not page.evaluate("(q => q.top >= 0 && q.bottom <= innerHeight)(document.getElementById('go').getBoundingClientRect())"): errors.append(f"Wizard {w}x{h} {s}: Aufs Wasser nicht im Bild")
     page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', size: 'passt', dir: null, kite: 'freeride', board: 'twintip' })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
 
 
@@ -562,13 +565,21 @@ LOCH = """([sport, spot, dir]) => {
   const fahrt = ([x, z]) => { T.play(); let v = 0, kn = 0, tip = ''; for (let i = 0; i < 1500; i++) { if (i % 60 === 0) { T.P.x = x; T.P.z = z; } T.inp.pb = sport === 'wing' && T.P.foil < 0.5 && i < 600; T.advance(1 / 60); if (i % 6 === 0) T.hud(0.1); const t = document.getElementById('tip').textContent; if (t.includes('Windloch')) tip = t; if (i >= 1020) { v += T.P.u * 3.6 / 480; kn += parseFloat(document.getElementById('kn').textContent) / 480; } } T.inp.pb = false; return [Math.round(v), +kn.toFixed(1), !!tip]; };
   return { platz: b.map(v => +v.toFixed(2)), frei: fahrt(s), loch: fahrt(b) };
 }"""
-# S-Kurven und Loop beim Kiten während der Fahrt. Die Knöpfe werden wie auf dem Handy gedrückt, l schwächt den Wind ab
+# Power und Loop beim Kiten während der Fahrt. einmal: antippen statt halten. Die Knöpfe werden wie auf dem Handy gedrückt, l schwächt den Wind ab
 SKURVE = """([wind, l, art]) => {
   const malen = T.R.render, D = 1 / 60; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag' }); T.play(); T.inp.ax = T.inp.ay = 0; const w0 = T.waves.wind.bind(T.waves); T.waves.wind = (x, z, o) => { o = w0(x, z, o); o.lo *= l; o.hi *= l; return o; };
-  const x = T.P.x, z = T.P.z, b = document.getElementById(art === 'loop' ? 'lp' : 'pump'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })), r = { knopf: 0, v3: 0, v: 0, warn: 0, sturz: 0, zug: 0, weg: 0, runden: 0, msg: '', gut: true }; let n = 0, lo = 9, hi = -9, l0 = 0, pause = false, an = false; T.hud(1);
-  for (let i = 0; i < 1200; i++) { const t = i * D, K = T.P.K; if (i % 200 === 0) { T.P.x = x; T.P.z = z; } if (!b.hidden) r.knopf++; if (art !== 'nie') { if (T.P.ov >= 0.5) pause = true; if (T.P.ov < 0.05) pause = false; const will = !(art === 'klug' && pause); if (will !== an && !b.hidden) { ev(will ? 'pointerdown' : 'pointerup'); an = will; } }
-    T.advance(D); T.hud(D); if (T.dead > 0) { r.sturz = +t.toFixed(1); r.msg = T.msg(); break; } if (!r.warn && T.P.ov >= 0.5) r.warn = +t.toFixed(1); if (i === 180) r.v3 = Math.round(T.P.u * 3.6); if (K.loop && Math.abs(K.lt) < l0 || K.loop && !l0) r.runden++; l0 = K.loop ? Math.abs(K.lt) + 1e-6 : 0; if (![T.P.x, T.P.y, T.P.u, K.T, K.k.x, K.k.y].every(Number.isFinite)) r.gut = false; if (i > 240) { n++; r.v += T.P.u * 3.6; r.zug = Math.max(r.zug, K.T); lo = Math.min(lo, K.phi * K.ks); hi = Math.max(hi, K.phi * K.ks); } }
+  const x = T.P.x, z = T.P.z, b = document.getElementById(art === 'loop' || art === 'einmal' ? 'lp' : 'pump'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })), r = { knopf: 0, v3: 0, v: 0, warn: 0, sturz: 0, zug: 0, weg: 0, runden: 0, msg: '', gut: true, lose: 0, stall: 0 }; let n = 0, lo = 9, hi = -9, l0 = 0, pause = false, an = false; T.hud(1);
+  for (let i = 0; i < 1200; i++) { const t = i * D, K = T.P.K; if (i % 200 === 0) { T.P.x = x; T.P.z = z; } if (!b.hidden) r.knopf++; if (art !== 'nie') { if (T.P.ov >= 0.5) pause = true; if (T.P.ov < 0.05) pause = false; const will = art === 'einmal' ? i % 400 < 8 : !(art === 'klug' && pause); if (will !== an && !b.hidden) { ev(will ? 'pointerdown' : 'pointerup'); an = will; } }
+    T.advance(D); T.hud(D); r.lose = Math.max(r.lose, +(K.s || 0).toFixed(1)); if (K.stall) r.stall++; if (T.dead > 0) { r.sturz = +t.toFixed(1); r.msg = T.msg(); break; } if (!r.warn && T.P.ov >= 0.5) r.warn = +t.toFixed(1); if (i === 180) r.v3 = Math.round(T.P.u * 3.6); if (K.loop && Math.abs(K.lt) < l0 || K.loop && !l0) r.runden++; l0 = K.loop ? Math.abs(K.lt) + 1e-6 : 0; if (![T.P.x, T.P.y, T.P.u, K.T, K.k.x, K.k.y].every(Number.isFinite)) r.gut = false; if (i > 240) { n++; r.v += T.P.u * 3.6; r.zug = Math.max(r.zug, K.T); lo = Math.min(lo, K.phi * K.ks); hi = Math.max(hi, K.phi * K.ks); } }
   ev('pointerup'); for (let i = 0; i < 480 && !r.sturz; i++) T.advance(D); r.ruhe = !T.P.K.loop && !(T.P.sk > 0.01); delete T.waves.wind; T.R.render = malen; r.v = n ? Math.round(r.v / n) : 0; r.zug = Math.round(r.zug); r.weg = +(hi - lo).toFixed(2); return r;
+}"""
+# Loop-Knopf: immer da, auch im Sprung. In der Luft startet er den Kiteloop, beim Aufladen merkt er ihn vor, am Strand nicht im Weg
+LOOPKNOPF = """([wind, board]) => {
+  const malen = T.R.render, D = 1 / 60, b = document.getElementById('lp'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })), o = { weg: 0 }; T.R.render = () => {}; const s = n => { for (let i = 0; i < n; i++) { T.advance(D); T.hud(D); if (b.hidden || getComputedStyle(b).visibility === 'hidden' && !document.getElementById('hud').classList.contains('turns')) o.weg++; } };
+  const start = () => { T.alle = false; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', size: 'passt', kite: 'freeride', board, start: 'wasser' }); T.best.kite = { xp: 0 }; T.play(); T.hud(1); o.name = document.getElementById('pump').textContent; s(500); T.inp.btn = true; }, land = () => { for (let i = 0; i < 900 && T.P.air; i++) s(1); s(5); return T.msg(); }, ab = () => { for (let i = 0; i < 200 && !T.P.air; i++) s(1); };
+  start(); s(T.gruen); T.inp.btn = false; ab(); s(20); o.leiste = T.slots().map(t => t.id).includes('l'); ev('pointerdown'); ev('pointerup'); s(12); o.luft = !!T.P.K.loop && b.classList.contains('lauf'); o.land = land();
+  start(); s(T.gruen - 10); ev('pointerdown'); ev('pointerup'); o.vor = T.P.want; s(10); T.inp.btn = false; ab(); s(20); o.vorLoop = !!T.P.K.loop; o.vorLand = land();
+  start(); s(T.gruen); T.inp.btn = false; ab(); for (let i = 0; i < 900 && !(T.P.vy < 0 && T.leftAir() < 0.4); i++) s(1); o.tief = b.classList.contains('aus'); ev('pointerdown'); ev('pointerup'); s(3); o.tiefLoop = !!T.P.K.loop; land(); s(200); T.inp.btn = true; s(6); ev('pointerdown'); ev('pointerup'); s(1); o.merkt = T.P.want; T.inp.btn = false; s(3); o.vergisst = !!T.P.air || T.P.want === null; T.alle = true; T.R.render = malen; return o;
 }"""
 # Überflug zum Start: endet hinter dem Fahrer, bleibt über dem Boden, springt nicht, danach lenkt der Spieler. Antippen kürzt ihn ab
 FLUG = """([sport, spot]) => {
@@ -713,7 +724,7 @@ TASTEN = """() => { const draw = T.R.render; T.R.render = () => {}; const o = {}
   start({ sport: 'sup' }); an('KeyW'); run(240); o.paddelt = T.P.u > 1 && !T.P.air; an('Space'); run(T.gruen); o.supLaedt = !T.P.air && T.P.hz > 0; ab('Space'); run(4); o.supSprung = !!T.P.air; an('Space'); ab('Space'); for (let i = 0; i < 300 && T.P.air; i++) run(1); run(10); o.einmal = !T.P.air; ab('KeyW');
   start({ sport: 'sup' }); an('KeyE'); run(60); o.vollgas = T.P.krf > 0.5; ab('KeyE'); start({ sport: 'wing' }); an('KeyE'); run(20); o.pumpt = T.P.dk > 0; ab('KeyE'); start({ sport: 'kite' }); run(120); an('KeyE'); run(30); o.skurve = T.P.sk > 0.2; ab('KeyE');
   start({ sport: 'kite', wind: 12 }); run(180); an('KeyF'); run(5); o.loop = !!T.P.K.loop; ab('KeyF'); start({ sport: 'surf' }); an('KeyW'); run(1); o.surf = T.inp.a; ab('KeyW'); run(1); o.surfAus = !T.inp.a;
-  start({ sport: 'wind' }); an('KeyW'); run(1); o.zug = T.inp.y === 1 && !T.inp.a; ab('KeyW'); an('KeyF', { ctrlKey: true }); o.strg = !T.keys.KeyF; an('Space'); run(1); o.laden = T.inp.a; ab('Space');
+  start({ sport: 'wind' }); T.launch(6); run(5); an('KeyF'); run(3); ab('KeyF'); o.fremd = T.P.air > 0 && !T.inp.loop; start({ sport: 'wind' }); an('KeyW'); run(1); o.zug = T.inp.y === 1 && !T.inp.a; ab('KeyW'); an('KeyF', { ctrlKey: true }); o.strg = !T.keys.KeyF; an('Space'); run(1); o.laden = T.inp.a; ab('Space');
   an('KeyH'); o.weg = !sieht('tasten') && JSON.parse(localStorage.getItem('luv-cfg')).leiste === false; ab('KeyH'); an('KeyH'); o.da = sieht('tasten'); ab('KeyH'); T.R.render = draw; return o; }"""
 def tasten(b, page, errors):
     page.evaluate("T.cfg.sport = 'kite', T.play(), T.hud(0.3)")
@@ -844,8 +855,8 @@ def main():
             print(f"Tricks {von + 1} bis {von + n} im Spiel gelandet" if not bad else f"Tricks: {bad}"); errors += [f"Trick {b}" for b in bad]
         if ARGS.teil in (None, "stufen2"):
             r = page.evaluate(STUFEN); print("Level:", r); S = r["stufen"]
-            gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "loopSperre": "Level 4" in r["loopSperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" not in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
-                   "stufen": [s[0] for s in S] == list(range(1, 13)) and all(b[1] > a[1] for a, b in zip(S, S[1:])) and S[-1][1] == 36 and all(s[2] == min(6, s[1]) and s[3] for s in S), "rest": r["rest"] == [2, 0, False, None], "leer": r["leer"] == "tg,g", "nach": 2 <= r["nach"][0] <= 4 and 3 <= r["nach"][2] <= 6, "fahren": 20 < r["fahren"] < 120}
+            gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
+                   "stufen": [s[0] for s in S] == list(range(1, 13)) and all(b[1] > a[1] for a, b in zip(S, S[1:])) and S[-1][1] == 35 and all(s[2] == min(6, s[1]) and s[3] for s in S), "rest": r["rest"] == [2, 0, False, None], "leer": r["leer"] == "tg,g", "nach": 2 <= r["nach"][0] <= 4 and 3 <= r["nach"][2] <= 6, "fahren": 20 < r["fahren"] < 120}
             errors += [f"Level, {k}: {r[k]}" for k, v in gut.items() if not v]; trickbuch(page, errors)
         for teil, sports in (("stufen3", (("wind", 0, 13), ("wing", 0, 13))), ("stufen4", (("wind", 13, 99), ("wing", 13, 99))), ("stufen5", (("surf", 0, 99), ("sup", 0, 99)))):
             if ARGS.teil not in (None, teil): continue
@@ -873,12 +884,18 @@ def main():
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for wind, l in ((12, 1), (12, 0.5), (18, 1), (18, 0.5), (25, 1), (33, 1)):
                 nie, dauer, klug = (page.evaluate(SKURVE, [wind, l, a]) for a in ("nie", "s", "klug")); viel = wind * l > 15
-                print(f"S-Kurven {wind * l:g} kn: nach 3 s {dauer['v3']} statt {nie['v3']} km/h, im Schnitt {klug['v']} statt {nie['v']} km/h, Kite schwingt {klug['weg']} rad. Dauernd: Warnung nach {dauer['warn']} s, Sturz nach {dauer['sturz']} s {dauer['msg']}")
-                if nie["sturz"] or klug["sturz"] or not klug["gut"] or not nie["knopf"] or dauer["v3"] * 10 < nie["v3"] * 11 or klug["v"] < nie["v"] * 0.97 or klug["weg"] < 0.25 or bool(dauer["sturz"]) != viel or viel and (dauer["msg"][:18] != "Vom Kite umgerisse" or dauer["sturz"] - dauer["warn"] < 0.6): errors.append(f"S-Kurven {wind} kn x {l}: {nie} {dauer} {klug}")
+                print(f"Power {wind * l:g} kn: nach 3 s {dauer['v3']} statt {nie['v3']} km/h, im Schnitt {klug['v']} statt {nie['v']} km/h, Kite schwingt {klug['weg']} rad. Dauernd: Warnung nach {dauer['warn']} s, Sturz nach {dauer['sturz']} s {dauer['msg']}")
+                if nie["sturz"] or klug["sturz"] or not klug["gut"] or not nie["knopf"] or dauer["v3"] * 10 < nie["v3"] * 11 or klug["v"] < nie["v"] * 0.97 or klug["weg"] < 0.25 or bool(dauer["sturz"]) != viel or viel and (dauer["msg"][:18] != "Vom Kite umgerisse" or dauer["sturz"] - dauer["warn"] < 0.6): errors.append(f"Power {wind} kn x {l}: {nie} {dauer} {klug}")
             for wind, l in ((12, 1), (12, 0.5), (18, 0.5), (25, 1)):
                 nie, r = (page.evaluate(SKURVE, [wind, l, a]) for a in ("nie", "loop")); wenig = wind * l < 13
-                print(f"Loop beim Fahren {wind * l:g} kn: {r['runden']} Runden, nach 3 s {r['v3']} statt {nie['v3']} km/h, im Schnitt {r['v']} statt {nie['v']} km/h, höchstens {r['zug']} N")
-                if r["sturz"] or not r["gut"] or not r["ruhe"] or (r["runden"] < 3 or r["v3"] <= nie["v3"] or r["v"] > 45 or r["zug"] > 2000 if wenig else r["runden"] or r["knopf"] > 60): errors.append(f"Loop {wind} kn x {l}: {nie} {r}")
+                print(f"Loop gehalten {wind * l:g} kn: {r['runden']} Runden, nach 3 s {r['v3']} statt {nie['v3']} km/h, im Schnitt {r['v']} statt {nie['v']} km/h, höchstens {r['zug']} N, Warnung nach {r['warn']} s, Sturz nach {r['sturz']} s {r['msg']}")
+                if not r["gut"] or r["runden"] < 2 or (r["sturz"] or not r["ruhe"] or r["runden"] < 3 or r["v3"] <= nie["v3"] or r["v"] > 45 or r["zug"] > 2000 if wenig else r["msg"][:18] != "Vom Kite umgerisse" or r["sturz"] - r["warn"] < 0.6): errors.append(f"Loop {wind} kn x {l}: {nie} {r}")
+            for wind in (12, 18, 25, 33): # ein einzelner Loop geht bei jedem Wind, danach bleiben die Leinen straff und das Tempo
+                nie, r = (page.evaluate(SKURVE, [wind, 1, a]) for a in ("nie", "einmal")); print(f"Loop getippt {wind} kn: {r['runden']} Runden, im Schnitt {r['v']} statt {nie['v']} km/h, Leinen höchstens {r['lose']} m lose, höchstens {r['zug']} N")
+                if r["sturz"] or r["warn"] or r["stall"] or not r["gut"] or not r["ruhe"] or r["runden"] != 3 or r["lose"] > 0.6 or r["v"] < nie["v"] * 0.8 or r["knopf"] < 1200: errors.append(f"Loop getippt {wind} kn: {nie} {r}")
+            for wind, board in ((18, "twintip"), (25, "direct")):
+                r = page.evaluate(LOOPKNOPF, [wind, board]); print(f"Loop-Knopf {wind} kn {board}: {r}")
+                if r != {"weg": 0, "name": "Power", "leiste": False, "luft": True, "land": r["land"], "vor": "l", "vorLoop": True, "vorLand": r["vorLand"], "tief": True, "tiefLoop": False, "merkt": "l", "vergisst": True} or "Kiteloop" not in r["land"] or "Kiteloop" not in r["vorLand"]: errors.append(f"Loop-Knopf {wind} kn {board}: {r}")
         if ARGS.teil in (None, "wind"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:
@@ -1067,7 +1084,7 @@ def main():
                 r = page.evaluate(KFOIL, kite); print(f"Foilboard {kite}:", r)
                 if not 8 <= r["qm"] <= 12 or r["bad"] or r["sturz"] or not r["ab"] or not 13 <= r["ab"][1] <= 19 or r["oben"] < 97 or not 24 <= r["kmh"] <= 38 or not 0.35 < r["h"] < 0.65 or r["hoch"] > 67: errors.append(f"Foilboard {kite}: {r}")
                 if any(not 0.6 <= h <= 5 or fall or not foil for h, t, foil, fall in r["sprung"]) or not r["aus"][0] or r["aus"][1] - r["aus"][0] < 20 or r["aus"][2] != "Foil aus dem Wasser": errors.append(f"Foilboard {kite}, Sprung und Aushebeln: {r}")
-                if r["kurve"][1][1] or r["kurve"][0][1] and not r["kurve"][0][0]: errors.append(f"Foilboard {kite}, S-Kurve loslassen rettet nicht: {r['kurve']}")
+                if r["kurve"][1][1] or r["kurve"][0][1] and not r["kurve"][0][0]: errors.append(f"Foilboard {kite}, Power loslassen rettet nicht: {r['kurve']}")
         if ARGS.teil in (None, "kfoil2"):
             soll = {"hi": (0, 1), "hf": (0, 0), "fi": (1, 1), "w": (0, 1), "ho": (0, 0), "fo": (1, 0), "wo": (0, 0), "stick": (0, None)}
             for bug in (0, 1):
