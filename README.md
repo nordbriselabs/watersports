@@ -209,6 +209,14 @@ Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Auf
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
+### Die anderen auf dem Wasser
+
+Die anderen Kiter und Wingfoiler schauen drei Sekunden voraus und machen dir Platz. Dafür nehmen sie die kleinste Kursänderung, mit der sie im Abstand von 3,5 m an dir vorbeikommen, und fahren danach in Ruhe auf ihre Bahn zurück. In der letzten Sekunde plant keiner mehr um: Lenkst du da noch auf jemanden ein, kracht es.
+
+Bei einem Zusammenstoß stürzt ihr beide. Du fliegst nach vorn über das Board und startest ein paar Meter neben dem anderen neu. Er liegt fünf Sekunden im Wasser, rappelt sich auf und fährt weiter. Es kracht nur, wenn du selbst schneller als 7 km/h fährst, also nie im Warten. In den ersten drei Sekunden nach einem Start oder Neustart passiert nichts, und wer hoch genug springt, fliegt über den anderen hinweg. Kites und Leinen verheddern sich nicht.
+
+Die Regeln und Werte stehen in `js/verkehr.js`, `PLATZ` und `KURZ` bestimmen, wie leicht man jemanden erwischt. Gemessen ohne jede Rücksicht mitten durch das volle Feld auf dem Epplesee: etwa ein Zusammenstoß in zwölf Minuten. Die Tests dazu sind `node tests/physics.mjs` und `--teil stoss`.
+
 ### Am Ufer
 
 Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt aufsetzen. Langsam rutschst du auf den Sand und bleibst stehen, bei Tempo hakt die Finne oder das Foil ein. Mit dem Knopf „Ins Wasser“ (Leertaste) startest du von dort neu.
@@ -233,7 +241,8 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
-| `js/foiler.js` | Die anderen Wingfoiler auf dem Epplesee: Bahnen, Halsen, Pumpen, Ausweichen |
+| `js/foiler.js` | Die anderen Wingfoiler auf dem Epplesee: Bahnen, Halsen, Pumpen |
+| `js/verkehr.js` | Verkehr auf dem Wasser: wie die anderen ausweichen, wann sich zwei berühren, Sturz der anderen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
@@ -289,7 +298,7 @@ Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/bui
 
 Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
-Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus.
+Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus (siehe [Die anderen auf dem Wasser](#die-anderen-auf-dem-wasser)).
 
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
@@ -385,7 +394,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

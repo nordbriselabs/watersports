@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -676,6 +676,20 @@ FOILER = """dirs => { const draw = T.R.render; T.R.render = () => {}; const S = 
     for (let i = 0; i < 1800; i++) { const t = performance.now(); F.step(1 / 30, P, (x, z) => T.waves.height(x, z), () => {}); ms += performance.now() - t; const q = F.dabei.map(f => [f.g.position.x, f.g.position.z, f.g.position.y]); F.dabei.forEach((f, k) => { land = Math.max(land, S.h(q[k][0], q[k][1])); if (S.tabu(q[k][0], q[k][1]) && S.tabu(q[k][0] + 9, q[k][1] - 9) && S.tabu(q[k][0] + 9, q[k][1] + 9)) tabu++; foil += f.hoch > 0.6; n++; if (l) ruck = Math.max(ruck, Math.hypot(q[k][0] - l[k][0], q[k][1] - l[k][1]) * 30); if (!isFinite(q[k][0] + q[k][1] + q[k][2])) ruck = 1e9; if (i > 60) nah = Math.min(nah, Math.hypot(q[k][0] - P.x, q[k][1] - P.z)); }); l = q; }
     o.push({ dir, n: F.dabei.length, land: +land.toFixed(1), tabu, v: +(ruck * 3.6).toFixed(0), foil: +(foil / n).toFixed(2), nah: +nah.toFixed(1), ms: +(ms / 1800).toFixed(2) }); }
   T.cfg.dir = null; T.cfg.spot = 'gold'; T.play(); const weg = F.dabei.length; T.R.render = draw; return [o, weg]; }"""
+# Zusammenstoß: der Spieler kommt kurz vor einem anderen auf Kollisionskurs ins Bild. Danach stürzen beide, beide fahren weiter, und es kracht nicht gleich wieder
+STOSS = """([sport, spot, art]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, o = [], alle = () => art === 'kiter' ? T.mates : T.foiler.dabei, lauf = n => { for (let i = 0; i < n; i++) { T.inp.pb = sport === 'wing' && T.P.foil < 0.5; T.advance(D); T.draw(D); } T.inp.pb = false; }, vor = (f, t, y = 0) => { const g = f.g.position; T.P.x = g.x + (f.vx - T.P.vx) * t; T.P.z = g.z + (f.vz - T.P.vz) * t; T.P.y += y; };
+  const los = flug => { Object.assign(T.cfg, { sport, spot, wind: 18, dir: null, light: 'tag', board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser' }); T.play(flug); T.inp.ax = 0; };
+  for (let k = 0; k < 4; k++) { los(); lauf(600); const f = alle().filter(f => !f.y && Math.hypot(f.vx - T.P.vx, f.vz - T.P.vz) > 4)[k % 2], r = { u: +T.P.u.toFixed(1), msg: '', um: 0, kipp: 0, neu: 0, wieder: 0, ab: 0, fahrt: 0 }; vor(f, 0.5); for (let i = 0; i < 90 && !(T.dead > 0); i++) lauf(1); r.msg = T.dead > 0 ? T.msg() : ''; r.um = f.um > 0;
+    let war = true; for (let i = 0; i < 840; i++) { lauf(1); const d = T.dead > 0; r.kipp = Math.max(r.kipp, f.kipp); if (war && !d && !r.ab) { r.neu = +(i * D).toFixed(1); r.ab = +Math.hypot(T.P.x - f.g.position.x, T.P.z - f.g.position.z).toFixed(1); } if (d && !war) r.wieder++; war = d; if (![T.P.x, T.P.z, T.P.y, f.g.position.x, f.g.position.y, f.g.position.z].every(Number.isFinite)) r.wieder = 99; if (i > 500) r.fahrt = Math.max(r.fahrt, +Math.hypot(f.vx, f.vz).toFixed(1)); } r.auf = f.kipp < 0.05; o.push(r); }
+  const nichts = { drueber: 0, start: 0, flug: 0 }; let doch = 0; los(); lauf(600); for (const h of [3, 0]) for (const f of alle()) for (let t = 0.1; t > -0.1; t -= D) { const y = T.P.y; vor(f, t, h); T.draw(D); T.P.y = y; if (T.P.stoss) h ? nichts.drueber++ : doch++; T.P.stoss = null; } // doch: Gegenprobe ohne Sprung
+  los(); lauf(30); for (const f of alle()) for (let t = 0.1; t > -0.1; t -= D) { vor(f, t); T.draw(D); if (T.P.stoss) nichts.start++; T.P.stoss = null; } los(true); for (let i = 0; i < 30; i++) { T.advance(D); T.draw(D); } for (const f of alle()) { vor(f, 0); T.draw(D); if (T.P.stoss) nichts.flug++; T.P.stoss = null; }
+  T.R.render = draw; return [o, nichts, doch]; }"""
+# Sechs Minuten blind durch das Feld der anderen kreuzen: Das darf fast nie krachen, denn die anderen weichen aus
+BLIND = """() => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = (x, a, b) => Math.min(b, Math.max(a, x)); let seed = 4; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; Object.assign(T.cfg, { sport: 'kite', spot: 'epplesee', wind: 18, dir: 1, light: 'tag', board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser' }); T.play(); for (let i = 0; i < 5; i++) { T.advance(D); T.draw(D); }
+  const F = T.foiler.dabei, mx = F.reduce((s, f) => s + f.g.position.x, 0) / F.length, mz = F.reduce((s, f) => s + f.g.position.z, 0) / F.length; T.P.x = mx; T.P.z = mz; let d = 1, del = 0, tw = 0, stoss = 0, war = false, weg = 0, eng = 0; const wo = new Set();
+  for (let i = 0; i < 21600; i++) { const P = T.P, wd = Math.atan2(T.W.x, T.W.z), rx = P.x - mx, rz = P.z - mz, q = rx * Math.cos(wd) - rz * Math.sin(wd), l = rx * Math.sin(wd) + rz * Math.cos(wd); if ((tw -= D) < 0) { tw = 3 + rnd() * 5; del = (rnd() * 2 - 1) * 0.4; if (rnd() < 0.18) d = -d; } if (q > 60) d = -1; if (q < -60) d = 1; T.inp.ax = cl(-wr(wd + d * (Math.PI / 2 + cl(l * 0.03, -0.5, 0.45) + del) - P.yaw) * 2.5, -1, 1);
+    T.advance(D); T.draw(D); weg += T.P.u * D; const tot = T.dead > 0; if (tot && !war && T.msg() === 'Zusammenstoß') stoss++; war = tot; F.forEach((f, k) => { const e = Math.hypot(f.g.position.x - T.P.x, f.g.position.z - T.P.z); if (e < 8 && !wo.has(k)) { wo.add(k); eng++; } if (e > 20) wo.delete(k); }); }
+  T.inp.ax = 0; T.cfg.dir = null; T.R.render = draw; return { anders: F.length, km: +(weg / 1000).toFixed(1), eng, stoss }; }"""
 STRAND = """dirs => { const draw = T.R.render; T.R.render = () => {}; const o = [], D = T.SPOTS.lauterbourg;
   for (const dir of dirs) { Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind: 18, dir, light: 'tag', start: 'strand' }); T.play(); const L = T.P.ss?.L; if (!L) { o.push({ dir, ok: 0 }); continue; }
     const r = { dir, ok: 1, land: D.h(...L.a), helfer: D.h(...L.k), tief: -D.h(...L.b), lang: Math.hypot(L.k[0] - L.a[0], L.k[1] - L.a[1]), nah: 99, sprung: 0, minKite: 99, steht: 0 }, x = T.P.x, z = T.P.z; let i = 0, ks = 0;
@@ -874,6 +888,14 @@ def main():
                 errors += [f"Halse am Stick {board} {wind} kn: {r}" for r in rs if r["t"] > 4 or r["sturz"] or not (r["normal"] and r["seite"] and r["kite"]) or r["nach"] is not None and not r["sw"]]
                 if sum(sw) / len(sw) > 3.3: errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
                 if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
+        if ARGS.teil in (None, "stoss"):
+            for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler")):
+                rs, nichts, doch = page.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
+                errors += [f"Zusammenstoß {art}: {r}" for r in rs if r["msg"] != "Zusammenstoß" or not r["um"] or r["kipp"] < 0.9 or not r["auf"] or r["fahrt"] < 2 or r["ab"] < 3 or r["neu"] > 4]
+                if sum(r["wieder"] for r in rs) > 1: errors.append(f"Nach dem Zusammenstoß gleich der nächste Sturz {art}: {rs}")
+                if any(nichts.values()) or not doch: errors.append(f"Zusammenstoß, wo keiner sein darf {art}: {nichts}, Gegenprobe {doch}")
+            r = page.evaluate(BLIND); print("Blind durchs Feld:", r)
+            if r["eng"] < 5 or r["stoss"] > 3: errors.append(f"Blind durchs Feld: {r}")
         if ARGS.teil in (None, "skala"): skala(page, errors)
         if ARGS.teil in (None, "foiler"):
             liste, rest = page.evaluate(FOILER, [None, *range(0, 360, 45)])
