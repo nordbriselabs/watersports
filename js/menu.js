@@ -14,7 +14,6 @@ const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschense
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', 'weniger Zug, dreht schneller'], passt: ['Passend', 'die übliche Größe für den Wind'], gross: ['Größer', 'mehr Zug, dreht langsamer'] };
-const BAR = { einfach: ['Einfach', 'Der Kite fliegt mit, du fährst und springst'], profi: ['Profi', 'Zwei Sticks: links Board, rechts Bar'] };
 const SUP = { foil: ['SUP-Foil', 'Vollgas paddeln, abheben, pumpen und auf Wellen gleiten'], normal: ['Normales SUP', 'Lang und stabil: Touren, Sprints und Tricks auf dem Board'] };
 const BRETT = { twintip: ['Twintip', 'mit Schlaufen, vorn wie hinten gleich'], direct: ['Directional', 'Wellenbrett ohne Schlaufen'] };
 // Kleine Bilder zu Kite und Brett
@@ -34,8 +33,8 @@ export function createMenu(g) {
     const a = toAng(deg) - dreh(), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
     return d > 0.9 ? 'Auflandig: Der Wind drückt dich zum Strand.' : d > 0.35 ? 'Schräg auflandig: gut zum Üben, du treibst zurück zum Strand.' : d > -0.35 ? 'Seitlich: Du fährst raus und wieder rein.' : d > -0.9 ? 'Schräg ablandig: Du treibst langsam vom Strand weg.' : 'Ablandig: Der Wind trägt dich hinaus. In echt gefährlich.';
   }
-  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], mat: () => `${g.KITE[cfg.kite].n}, ${BRETT[cfg.board][0]}`, kite: () => `${kiteSize(cfg.size)} m², ${BAR[cfg.bar][0]}` };
-  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', mat: 'Kite und Board', kite: 'Größe, Steuerung', sup: 'Board' };
+  const value = { sport: () => g.SPORTS[cfg.sport].n, spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], mat: () => `${g.KITE[cfg.kite].n}, ${BRETT[cfg.board][0]}`, kite: () => `${kiteSize(cfg.size)} m²` };
+  const LABEL = { sport: 'Sportart', spot: 'Revier', wind: 'Wind', dir: 'Richtung', light: 'Wetter', mat: 'Kite und Board', kite: 'Kitegröße', sup: 'Board' };
 
   function set(k, v) { if (k === 'sport' && g.spotFor(v, cfg.spot) !== cfg.spot) { cfg.spot = g.spotFor(v, cfg.spot); cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; g.apply(); }
   async function pick(k, v, b) { // Sportart oder Revier wählen, das Gelände dazu vorher laden
@@ -59,7 +58,7 @@ export function createMenu(g) {
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
     sup: () => ['Welches Board?', grid('', list('sup', Object.entries(SUP).map(([v, [n, s]]) => [v, n, s])))],
     mat: () => { const zeig = (k, v, n, s) => { const b = tile(k, v, n, s, () => { set(k, v); show('mat'); }); b.prepend(bild(k, v)); return b; }; return ['Welches Material?', grid('two', Object.entries(g.KITE).map(([v, o]) => zeig('kite', v, o.n, o.d))), grid('two', Object.entries(BRETT).map(([v, [n, s]]) => zeig('board', v, n, s)))]; },
-    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Größe und Steuerung', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
+    kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return [g.SPOTS[cfg.spot].strand ? 'Kitegröße und Start' : 'Welche Kitegröße?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; })), stand(true)],
     quellen: () => ['Quellen', ...QUELLEN.flatMap(([titel, teile]) => [el('h2', '', titel), ...teile.map(t => { const p = el('p', 'quelle'); p.append(...t.map(x => { if (typeof x === 'string') return x; const a = el('a', '', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; return a; })); return p; })])],
     tricks: () => {
