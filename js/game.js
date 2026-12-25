@@ -723,7 +723,7 @@ function draw(dt) {
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   spray.step(dt, W);
   for (const o of land.userData.live || []) { if (o.userData.spin) o.rotation.z += dt * o.userData.spin; else if (o.userData.weht) o.rotation.y = Math.atan2(-W.z, W.x) - o.parent.rotation.y; else { o.position.y = waves.height(o.position.x, o.position.z); o.rotation.z = 0.12 * Math.sin(time * 1.4 + o.position.x); } }
-  life.step(dt, P, W, time); const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, life.g, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
+  life.step(dt, P, W, time); const u0 = water.u; sail(dt); landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, buoy, rain, life.g, ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; water.nah(R, scene, cam, [pivot, rider.g, lines, buoy, life.g, ...(craft.kite ? [craft.kite.g] : [])], [sky.sun, sky.fill], waves.height(P.x, P.z)); { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
   R.render(scene, cam);
 }
 // Verdrehte Leinen: Dreht sich der Fahrer unter dem Kite oder fliegt der Kite einen Loop, wickeln sich die Leinen über der Bar umeinander.
