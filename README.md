@@ -30,16 +30,16 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Mehr oder weniger Zug | Stick hoch/runter | W/S oder Pfeile |
 | Springen | Knopf rechts halten, bei Grün loslassen | Leertaste halten, bei Grün loslassen |
 | Paddeln (SUP, Surfen) | Knopf rechts | W |
-| Kraft: Pumpen, S-Kurve, Vollgas | eigener Knopf | E |
+| Kraft: Pumpen, Power, Vollgas | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
-| Loop (Kiten) | Knopf, im Sprung rechts ins Bild tippen | F, im Sprung auch Leertaste |
+| Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
 | Kamera, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
 | Tastenleiste ein/aus | | H |
 
 Am PC trägt jeder Knopf seine Taste, und unten steht eine Leiste mit allen Tasten der Sportart. Was gerade nicht geht, ist blass. Die Einträge stehen in `js/tasten.js`, den Test startet `--teil tasten`. X, J und L wirken weiter wie E, Sprung und F.
 
-Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Beim Aufladen machen Karte, Tipp und Nebenknöpfe dem Balken Platz. Die Zustände heißen `luft`, `laden`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu`, `skalaZeigen` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
+Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. Beim Kiten sitzt ganz unten rechts der „Loop“, „Sprung“ liegt darüber. In der Luft verschwindet alles bis auf die Höhe, eine flache Leiste mit den Tricks und beim Kiten den Loop-Knopf, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Beim Aufladen machen Karte, Tipp und Nebenknöpfe dem Balken Platz. Die Zustände heißen `luft`, `laden`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu`, `skalaZeigen` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
 
 ### Springen
 
@@ -90,7 +90,7 @@ Maße, Farben und Beiwerte stehen in `KITE` (`js/kites.js`). Die Beiwerte sind F
 
 Das **Directional** ist ein Wellenbrett ohne Schlaufen mit drei Finnen. Die Nase bleibt immer vorn, deshalb wechselt nach der Halse der Fahrer die Füße und nicht das Board die Richtung. Bis dahin fährst du auf den Zehen (Toeside). Es gleitet früher an als das Twintip, carvt stärker über die Kante und springt niedriger ab. In der Luft hält eine Hand das Board oder der Wind drückt es an die Füße.
 
-Das **Foilboard** steht nur bei 12 Knoten zur Wahl (`FOILWIND`). Bei mehr Wind stellt das Spiel auf Twintip um und sagt es im Menü. Das Board schwimmt bis etwa 15 km/h, dann hebt es ab. Oben bremst das Wasser kaum noch, deshalb reichen kleinere Kites (`foil` in `KITE`). Auf dem Foil bleibt man auch in Halse und Wende. Wird es zu schnell, kommt eine Warnung, danach hebelt das Foil aus. Das passiert, wenn du die S-Kurve zu lange hältst: Loslassen genügt. Sprünge fallen niedriger aus, mit Fahrt landest du wieder auf dem Foil. Es braucht etwa einen Meter Wasser: Beim Strandstart geht der Fahrer deshalb tiefer hinein, im Flachen steckt es im Sand.
+Das **Foilboard** steht nur bei 12 Knoten zur Wahl (`FOILWIND`). Bei mehr Wind stellt das Spiel auf Twintip um und sagt es im Menü. Das Board schwimmt bis etwa 15 km/h, dann hebt es ab. Oben bremst das Wasser kaum noch, deshalb reichen kleinere Kites (`foil` in `KITE`). Auf dem Foil bleibt man auch in Halse und Wende. Wird es zu schnell, kommt eine Warnung, danach hebelt das Foil aus. Das passiert, wenn du „Power“ zu lange hältst: Loslassen genügt. Sprünge fallen niedriger aus, mit Fahrt landest du wieder auf dem Foil. Es braucht etwa einen Meter Wasser: Beim Strandstart geht der Fahrer deshalb tiefer hinein, im Flachen steckt es im Sand.
 
 Gemessen bei 12 Knoten mit Freeride-Kite:
 
@@ -139,19 +139,21 @@ Beim Kiten in Lauterbourg beginnt die Fahrt auf der Landzunge. Ein Helfer hält 
 
 Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Helfer steht an Land quer zum Wind, der Weg zum Wasser ist frei, und vom Einstieg aus sind 200 m Platz zum Losfahren. Bis zum Wasserstart folgt der Kite einer festen Bahn, danach rechnet die Flugphysik. Den Test startet `--teil strand`.
 
-### S-Kurven und Loop beim Fahren
+### Power und Loop beim Fahren
 
-Der Knopf „S-Kurve“ (am Rechner X) zieht den Kite im Takt auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
+Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
 
-Der Knopf „Loop“ (am Rechner L) erscheint nur unter gut 13 Knoten Wind am Kite. Er fliegt einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er.
+Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um.
 
-Der Code steht in `sKurve` und `loopFly` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
+Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
+
+Der Code steht in `sKurve`, `downloop` und `loopKnopf` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
 
 ### Tricks
 
 Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfahrung: Kiten mit dem Twintip 36 Tricks, Windsurfen 26, Wingfoilen 25, Surfen 24, SUP 17. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es ein bis zwei Minuten bis Level 2 und drei bis sieben Minuten bis Level 4. Level 12 braucht beim Kiten gut eine Stunde, bei den anderen Sportarten hochgerechnet etwa genauso lang. Beim Surfen und auf dem SUP zählt alles doppelt, weil dort mehr Zeit zwischen den Tricks vergeht. Auf der Flusswelle zählt es weniger, sie läuft ohne Pause (`LERN` in `js/game.js`).
 
-In der Übersicht öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
+Auf der Startseite öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
 
 Zu Kombinationen wie dem Backroll Kiteloop gehört ein voller Loop. Ihn fliegt der Kite von selbst. Fehlt der Loop, zählt der Trick nicht. Bei ausgehakten Tricks wie Raley, S-Bend oder 313 steht der Kite tief und die Haltung stimmt, ein echtes Aushaken mit anderem Zug rechnet das Spiel nicht.
 
@@ -182,7 +184,7 @@ Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfah
 
 Beim Shove-it dreht sich das Board flach unter den Füßen, beim Kickflip um die Längsachse. Beim Tic Tac dreht es die Hand. Die Zuordnung zu Leveln ist auch hier eigen. Die Tests starten `--teil direkt` und `--teil direkt2`.
 
-Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Kitegröße und Startart. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
+Das Menü ist eine einzige Seite: oben die Sportart, darunter Revier, Wind, Windrichtung, Wetter und beim Kiten und auf dem SUP das Material, unten „Aufs Wasser“. Alles steht so wie beim letzten Mal, ein Tipp genügt zum Losfahren. Wer etwas ändern will, tippt die Kachel an, wählt aus und ist wieder auf der Startseite. Der Anflug über das Revier läuft beim ersten Start in jedem Revier, danach geht es direkt los. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`). Steht beim Surfen und Paddeln ein Wellenkamm zwischen Kamera und Fahrer, hebt sich die Kamera darüber (`kamm` in `draw`).
 
@@ -214,7 +216,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
-| `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
+| `js/menu.js` | Startseite mit allen Einstellungen, Windrose, Trickbuch |
 | `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
@@ -289,7 +291,7 @@ Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Fel
 
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
-Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der ersten Seite des Menüs hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein. Daneben führen Links zu Impressum und Datenschutz von nordbriselabs.de:
+Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der Startseite hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein. Daneben führen Links zu Impressum und Datenschutz von nordbriselabs.de:
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
 - Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
@@ -325,7 +327,7 @@ Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die
 
 Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
 
-Der Kiteloop (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
+Der Kiteloop im Sprung (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
