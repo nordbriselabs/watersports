@@ -774,7 +774,7 @@ def intro(b, errors):
         print(f"Intro, {name}: nach {time.time() - t0:.1f} s im Menü"); falsch = {k: r[k] for k, v in gut.items() if r[k] != v}
         if falsch: errors.append(f"Intro, {name}: {falsch}")
 
-    def knopf(page): # Mitte des Knopfs „Weiter“, auch wenn das Intro noch darüber liegt
+    def knopf(page): # Mitte des Knopfs „Aufs Wasser“, auch wenn das Intro noch darüber liegt
         return page.evaluate("() => { const r = document.getElementById('go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
 
     def pruef(name, gut, was):
@@ -796,7 +796,10 @@ def intro(b, errors):
         if page.evaluate("window.getroffen"): break
         t0 = time.time(); page.reload(wait_until="commit"); page.wait_for_function("window.Intro")
     else: errors.append("Intro, kurz: der Tipp kam sechsmal erst nach dem Intro an")
-    fertig("kurz und mit Tipp auf „Weiter“ übersprungen", page, t0); page.touchscreen.tap(*knopf(page)); page.wait_for_timeout(300); pruef("danach", page.evaluate(LAGE)["schritt"] != "Was fährst du?", "der Knopf im Menü geht nicht"); page.context.close()
+    fertig("kurz und mit Tipp auf „Aufs Wasser“ übersprungen", page, t0); page.touchscreen.tap(*knopf(page))
+    try: page.wait_for_function("document.getElementById('menu').hidden && !document.getElementById('hud').hidden", timeout=30_000)
+    except Exception: errors.append(f"Intro, danach: „Aufs Wasser“ startet das Spiel nicht: {page.evaluate(LAGE)}")
+    page.context.close()
     t0 = time.time(); page = seite("#intro"); page.wait_for_timeout(150); page.keyboard.press("Enter"); r = page.evaluate("Intro.stand"); pruef("früh übersprungen", r["phase"] == "ruhe" and not r["frei"], r); x, y = knopf(page); page.mouse.move(x, y); page.mouse.down(); page.wait_for_function("window.Intro?.stand.frei || !window.Intro"); page.wait_for_timeout(900); da = page.evaluate("!!document.getElementById('intro')"); page.mouse.up(); fertig("mit Enter vor dem Laden übersprungen, dann Taste lange gehalten", page, t0); pruef("lang gehalten", da, "räumt ab, während der Finger noch liegt"); page.context.close()
     t0 = time.time(); page = seite("", 667, 331, "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })", reduced_motion="reduce"); page.wait_for_timeout(300); r = page.evaluate("() => document.getAnimations().filter(a => a.effect.target.closest?.('#intro') && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none' && k.transform !== 'translateY(0px)')).length"); pruef("ruhig", r == 0, f"{r} Bewegungen trotz weniger Bewegung"); fertig("quer, ruhig und ohne Speicher", page, t0, gesehen="gesperrt"); page.context.close()
     page = seite("", ohne="three.module"); page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(1700); r = page.evaluate("() => { const l = document.getElementById('lt'); return [l.textContent, getComputedStyle(l).opacity, document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#load')?.id]; }"); print("Intro, Spiel lädt nicht:", r[0]); pruef("Fehlermeldung", "konnte nicht starten" in r[0] and r[1:] == ["1", "load"], r); page.context.close()
