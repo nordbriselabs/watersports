@@ -28,7 +28,7 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 |---|---|---|
 | Lenken | Stick links/rechts | A/D oder Pfeile |
 | Mehr oder weniger Zug | Stick hoch/runter | W/S oder Pfeile |
-| Springen | Knopf rechts | Leertaste |
+| Springen | Knopf rechts halten, bei Grün loslassen | Leertaste halten, bei Grün loslassen |
 | Paddeln (SUP, Surfen) | Knopf rechts | W |
 | Kraft: Pumpen, S-Kurve, Vollgas | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
@@ -39,11 +39,30 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 
 Am PC trägt jeder Knopf seine Taste, und unten steht eine Leiste mit allen Tasten der Sportart. Was gerade nicht geht, ist blass. Die Einträge stehen in `js/tasten.js`, den Test startet `--teil tasten`. X, J und L wirken weiter wie E, Sprung und F.
 
-Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Die Zustände heißen `luft`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
+Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Beim Aufladen machen Karte, Tipp und Nebenknöpfe dem Balken Platz. Die Zustände heißen `luft`, `laden`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu`, `skalaZeigen` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
+
+### Springen
+
+Solange du den Sprungknopf hältst, läuft ein Zeiger über einen Balken von Rot über Gelb und Grün wieder nach Rot und zurück. Beim Loslassen zählt, wo er steht:
+
+| Zeiger | Sprung |
+|---|---|
+| Rot links | zu früh: nur ein flacher Hüpfer |
+| Gelb | mittlere Höhe |
+| Grün | volle Höhe |
+| Rot rechts | zu spät: Der Fahrer stürzt kopfüber nach vorn |
+
+Von einem Ende zum anderen braucht der Zeiger 1,1 Sekunden, beim Kiten 1,8. Wer nach drei Läufen noch hält, springt nicht, und der Balken verschwindet ohne Strafe. Beim Surfen erscheint er oben an der Welle, unten pumpt der Knopf weiter für Tempo.
+
+Beim Kiten zeigen Fahrer und Kite dasselbe wie der Balken: Der Kite steigt in den Zenit, und der Fahrer kantet das Board immer härter an. Bei Grün steht der Kite über ihm, und die Kante hält am stärksten. Danach zieht der Kite hinter ihn, und die Kante lässt nach. So beschreiben es auch Anleitungen zum [Basic Jump](https://kitesurfingofficial.com/tricks/basic-jump) und zum [höheren Springen](https://www.thekitesurfcentre.com/blogs/news/how-to-jump-higher-kitesurfing): Kite nach oben lenken, gegen die Kante halten und abspringen, wenn er oben ankommt. Beide Seiten waren nur in Suchauszügen einsehbar. Der sichere Sturz beim zu späten Absprung ist dagegen eine Spielregel.
+
+Wer bei Gelb oder Grün abspringt, hat bis nach der Landung Zug auf den Leinen, sie bleiben straff und gerade. Durchhängen können sie nur, wenn etwas schiefgeht: zu früh oder zu spät losgelassen, oder nach der Landung gleich dem Kite hinterhergelenkt.
+
+Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen`, `takeoff` und `kiteJump` (`js/game.js`). Den Test startet `--teil skala`.
 
 ### Kiten
 
-Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
+Du lenkst nur links und rechts, den Kite fliegt das Spiel. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
 
 Eine Landehilfe fängt hohe Sprünge ab.
 
@@ -58,14 +77,14 @@ Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Ma
 | C-Kite | Fünf Latten, stark gebogen | Direkt, enger Loop mit vollem Zug, läuft weniger Höhe |
 | Matte | Softkite mit 31 Kammern, Waage und Bremsleinen | Viel Höhe am Wind, stark bei wenig Wind, gleitet lange, dreht langsam |
 
-Gemessen mit Twintip bei 18 Knoten, Sprünge vor dem Brouwersdam im Mittel:
+Gemessen mit Twintip bei 18 Knoten, Sprünge bei Grün vor dem Brouwersdam im Mittel:
 
 | Kite | halber Wind | voll angeluvt | Höhe gegen den Wind | Sprung | Luftzeit | Loop |
 |---|---|---|---|---|---|---|
-| Freeride 12 m² | 42 km/h | 28 km/h (66°) | 12 km/h | 7,1 m | 4,9 s | 1,9 s |
-| Wave 10 m² | 41 km/h | 27 km/h (69°) | 9 km/h | 5,0 m | 3,9 s | 1,4 s |
-| C-Kite 12 m² | 45 km/h | 28 km/h (68°) | 10 km/h | 5,7 m | 4,4 s | 1,6 s |
-| Matte 12 m² | 45 km/h | 28 km/h (63°) | 13 km/h | 9,2 m | 6,7 s | 2,5 s |
+| Freeride 12 m² | 42 km/h | 28 km/h (66°) | 12 km/h | 6,0 m | 4,4 s | 1,9 s |
+| Wave 10 m² | 41 km/h | 27 km/h (69°) | 9 km/h | 4,8 m | 3,6 s | 1,4 s |
+| C-Kite 12 m² | 45 km/h | 28 km/h (68°) | 10 km/h | 5,0 m | 4,2 s | 1,6 s |
+| Matte 12 m² | 45 km/h | 28 km/h (63°) | 13 km/h | 6,5 m | 5,8 s | 2,5 s |
 
 Maße, Farben und Beiwerte stehen in `KITE` (`js/kites.js`). Die Beiwerte sind Faktoren zum Freeride-Kite. Sie sind geschätzt und folgen dem, was Hersteller und Tests über solche Kites schreiben, nicht eigenen Messungen.
 
@@ -178,7 +197,7 @@ Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Auf
 - Bis zur Wahl läuft die Zeit etwa eine halbe Sekunde langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
-- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Leertaste.
+- Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Leertaste, auch dort halten und bei Grün loslassen.
 - Auf dem SUP paddelst du mit gehaltenem Knopf ruhig mit 7 bis 8 km/h. „Vollgas“ oder die Taste E zieht mit aller Kraft, solange du hältst: anfangs rund 13 km/h, nach etwa 40 Sekunden ist die Puste weg und du hältst rund 9 km/h. Der Ring um den Knopf zeigt deine Puste. Schnelles Tippen auf „Paddeln“ sprintet auch, dabei kommst du ohne Pause ins Kippeln.
 - Beim SUP wählst du im Menü das Board. Das SUP-Foil hebt mit Vollgas ab etwa 11 km/h ab. Oben wird aus „Vollgas“ der Knopf „Pumpen“ und aus „Paddeln“ der „Sprung“. Pumpen kostet Puste, ohne Pumpen sinkst du nach ein paar Sekunden. Läufst du mit einer Welle, zieht sie dich ganz ohne Pumpen: am Brouwersdam mit 25 bis 30 km/h bis kurz vor den Strand, auf den Seen helfen die Windwellen bei Wind von hinten. Pumpst du zu hastig, kommt das Foil raus. Pivots und Boardflips gehen mit Foil nicht.
 - Beim Wingfoilen pumpst du mit dem Knopf „Pumpen“ oder der Taste E. Halten bringt das Board aufs Foil. Danach geben kurze Züge Tempo, Höhe und mehr Schwung für den Sprung. Der Ring um den Knopf zeigt, wie weit das Foil oben ist. Wird er rot, machst du eine Pause oder ziehst den Stick zurück. Sonst kommt das Foil aus dem Wasser und verliert den Auftrieb: Das Board bremst sofort, und der Fahrer fliegt kopfüber nach vorn. In Wellen kommt es schon früher raus, wenn du am Kamm pumpst oder den Stick nach vorn drückst. Hebt dich nur die Welle raus, klatscht das Board aufs Wasser und du verlierst Tempo. Kommt das Foil dabei zu weit raus, stürzt du auch. Mit dem Stick zurück fängst du das ab.
@@ -220,13 +239,14 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen und Wende beim Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
+| `js/skala.js` | Sprung-Skala: Zonen, Lauf des Zeigers, Farben |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala und Sturz ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 
 Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
@@ -301,7 +321,9 @@ Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen.
 
 Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
 
-Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
+Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar, aber erst ab gut einer halben Drehung. Vorher berühren sich die Leinen nicht. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
+
+Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
 
 Der Kiteloop (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
@@ -319,6 +341,8 @@ Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht 
 - **Backstall:** Bar herangezogen. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
 
 Der Fahrer stellt die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung, in den ersten Sekunden nach der Landung und am Anfang eines Seitenwechsels stallt der Kite nicht.
+
+Nach einem sauberen Absprung führt das Spiel den Leinenzug (`hebt`, `hubZug`, `landeZug`): beim Abheben gut das Anderthalbfache des Gewichts, bis zum Scheitel gut die Hälfte, nach der Landung mindestens rund 300 N, bis wieder Fahrt da ist. Der Punktkite allein käme beim schnellen Abheben und beim Aufsetzen kurz auf null. Diese Werte sind gesetzt, nicht gemessen.
 
 Kurz vor der Landung taucht der Kite nach Lee ins Windfenster (`tauch` in `kiteSim`), damit er Druck behält, wenn der Fahrtwind von unten wegfällt. Danach läuft das Board erst auf den Kite zu und luvt an, sobald er wieder zieht. Den Test startet `--teil landung`.
  Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
@@ -357,7 +381,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

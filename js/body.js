@@ -67,6 +67,7 @@ export class Body {
       uC.addScaledVector(f, (o.atem ?? Math.sin(this.t) * 0.012) + 0.7 * rund).normalize(); frame(q.pel, uP, fp).multiply(this.r0); frame(q.ch, uC, f).multiply(this.r0); q.sp.copy(q.pel).slerp(q.ch, 0.5); pel.copy(pz);
       if (!o.free) for (let i = 0; i < 3; i++) for (const s of 'LR') { const h = this.at('pelvis', 'th' + s, pel, q.pel, va.set(0, 0, 0)), L = (len[s][2] + len[s][3]) * 0.992, D = h.distanceTo(ank[s]); if (D > L) pel.addScaledVector(vb.subVectors(ank[s], h).divideScalar(D), (D - L) * 0.8); }
       this.at('pelvis', 'spine', pel, q.pel, sp); this.at('spine', 'chest', sp, q.sp, ch); this.at('chest', 'neck', ch, q.ch, nk);
+      if (!z) { const f = this.frei ||= { haken: V(), schulter: V() }; f.haken.copy(this.hook).sub(J.pelvis).applyQuaternion(q.pel).add(pel); f.schulter.copy(this.at('chest', 'uaL', ch, q.ch, va)).add(this.at('chest', 'uaR', ch, q.ch, vb)).multiplyScalar(0.5); } // Haltung, bevor die Arme am Oberkörper ziehen: Nach ihr richtet sich die Bar beim Kiten
       // Wer festhält, bleibt dran: Reicht ein Arm nicht bis zum Griff, kommt der Oberkörper mit
       const e = V(); if (!lose && z < 2) for (const s of 'LR') { if (!grip[s]) continue; const S = this.at('chest', 'ua' + s, ch, q.ch, va), h = p['h' + s], D = h.distanceTo(S), mx = len[s][0] + len[s][1] + 0.085; if (D > mx) e.addScaledVector(vb.subVectors(h, S).divideScalar(D), (D - mx) * 0.75); } if (e.lengthSq() < 4e-5) break; cz.add(e); pz.addScaledVector(e, 0.5);
     }
