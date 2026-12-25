@@ -785,7 +785,7 @@ def main():
             for wind, l in ((12, 1), (12, 0.5), (18, 1), (18, 0.5), (25, 1), (33, 1)):
                 nie, dauer, klug = (page.evaluate(SKURVE, [wind, l, a, "einfach"]) for a in ("nie", "s", "klug")); viel = wind * l > 15
                 print(f"S-Kurven {wind * l:g} kn: nach 3 s {dauer['v3']} statt {nie['v3']} km/h, im Schnitt {klug['v']} statt {nie['v']} km/h, Kite schwingt {klug['weg']} rad. Dauernd: Warnung nach {dauer['warn']} s, Sturz nach {dauer['sturz']} s {dauer['msg']}")
-                if nie["sturz"] or klug["sturz"] or not klug["gut"] or not nie["knopf"] or dauer["v3"] < nie["v3"] * 1.1 or klug["v"] < nie["v"] * 0.97 or klug["weg"] < 0.25 or bool(dauer["sturz"]) != viel or viel and (dauer["msg"][:18] != "Vom Kite umgerisse" or dauer["sturz"] - dauer["warn"] < 0.6): errors.append(f"S-Kurven {wind} kn x {l}: {nie} {dauer} {klug}")
+                if nie["sturz"] or klug["sturz"] or not klug["gut"] or not nie["knopf"] or dauer["v3"] * 10 < nie["v3"] * 11 or klug["v"] < nie["v"] * 0.97 or klug["weg"] < 0.25 or bool(dauer["sturz"]) != viel or viel and (dauer["msg"][:18] != "Vom Kite umgerisse" or dauer["sturz"] - dauer["warn"] < 0.6): errors.append(f"S-Kurven {wind} kn x {l}: {nie} {dauer} {klug}")
             for wind, l in ((12, 1), (12, 0.5), (18, 0.5), (25, 1)):
                 nie, r = (page.evaluate(SKURVE, [wind, l, a, "einfach"]) for a in ("nie", "loop")); wenig = wind * l < 13
                 print(f"Loop beim Fahren {wind * l:g} kn: {r['runden']} Runden, nach 3 s {r['v3']} statt {nie['v3']} km/h, im Schnitt {r['v']} statt {nie['v']} km/h, höchstens {r['zug']} N")
