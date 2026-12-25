@@ -143,11 +143,11 @@ Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Hel
 
 Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
 
-Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Danach bringt der Fahrer den Kite tief genug ins Windfenster, damit die Leinen straff bleiben. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um.
+Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um.
 
-Im Sprung startet derselbe Knopf den Kiteloop, ab Level 1. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
+Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
 
-Der Code steht in `sKurve`, `loopFly` und `loopKnopf` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
+Der Code steht in `sKurve`, `downloop` und `loopKnopf` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
 
 ### Tricks
 
@@ -169,10 +169,10 @@ Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfah
 
 | Level | Tricks |
 |---|---|
-| 1 | Indy Grab, Melon Grab, Kiteloop |
+| 1 | Indy Grab, Melon Grab |
 | 2 | Backroll Grab, Stalefish |
 | 3 | Frontroll Grab, Tail Grab |
-| 4 | Backroll, Nose Grab |
+| 4 | Kiteloop, Backroll, Nose Grab |
 | 5 | Frontroll, Shove-it |
 | 6 | Board-off, Frontside 360 |
 | 7 | Tic Tac, Double Backroll |
@@ -327,7 +327,7 @@ Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die
 
 Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
 
-Der Kiteloop (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
+Der Kiteloop im Sprung (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
