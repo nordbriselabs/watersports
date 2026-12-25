@@ -40,7 +40,7 @@ await Promise.all([loadBody(), ...(location.hash === '#test' ? Object.keys(REAL)
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 210 : 270, phone ? 256 : 512);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 288 : 480, phone ? 256 : 512);
 bakeTrees(R); const life = new Life(scene); const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 // Gischt (js/spray.js)

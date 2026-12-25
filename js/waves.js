@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { lies } from './wind.js';
 // Wasserteilchen laufen auf Kreisbahnen: am Kamm nach vorn, im Tal zurück. Jeder Punkt der Fläche hat deshalb einen
 // Ruhepunkt q und liegt waagerecht um D(q) daneben. Kämme werden dadurch enger, Täler weiter.
-const TAU = Math.PI * 2, G = 9.81, SHARP = 1.6, MEAN = 0.32;
+const TAU = Math.PI * 2, G = 9.81; export const SHARP = 1.6, MEAN = 0.32;
 export const SWAY = 0.5; // waagerechter Ausschlag je Teilwelle, halbe Wellenhöhe wie bei Tiefwasserwellen
 const fract = x => x - Math.floor(x);
 const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const mix = (a, b, t) => a + (b - a) * t;
-export const N = 9;
+export const N = 16;
 // Seegang je Windstärke (Knoten): signifikante Höhe in m, Länge der Hauptwelle in m
 export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28], 33: [1.9, 40] }, reschensee: { 12: [0.12, 4], 18: [0.28, 6.6], 25: [0.55, 10.5], 33: [0.9, 15] }, ellenbogen: { 12: [0.08, 3.2], 18: [0.17, 4.8], 25: [0.32, 7.5], 33: [0.5, 10] }, gold: { 12: [0.11, 3.8], 18: [0.24, 6], 25: [0.45, 9.5], 33: [0.7, 13] },
   epplesee: { 12: [0.06, 2.6], 18: [0.14, 4.1], 25: [0.26, 6.2], 33: [0.42, 8.5] },
@@ -17,7 +17,9 @@ export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28
 const NORM = 1 / (4 * 0.36 * 0.8);
 // Anteil der Fläche, der je Windstärke gerade bricht
 const BREAK = { 12: 0.001, 18: 0.013, 25: 0.045, 33: 0.1 };
-const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
+// Spektrum der Windsee: Gewicht je Wellenlänge (als Anteil der Hauptwelle). Zwischen den Stützstellen wird über den Logarithmus gemischt
+const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6], KURZ = 1.3; // kürzere Wellen kann das Netz nicht zeigen
+const gewicht = r => { let i = 0; while (i < RATIO.length - 2 && r < RATIO[i + 1]) i++; const t = Math.min(1, Math.max(0, Math.log(RATIO[i] / r) / Math.log(RATIO[i] / RATIO[i + 1]))); return mix(WEIGHT[i], WEIGHT[i + 1], t) * r ** 1.12; };
 
 // Ohne Windfeld weht es überall gleich und die Wellen sind überall ausgewachsen
 const OFFEN = new THREE.DataTexture(new Uint8Array([255, 255, 26, 255]), 1, 1); OFFEN.needsUpdate = true;
@@ -30,13 +32,16 @@ export class Waves {
       uS: { value: new THREE.Vector4() },                                     // Höhe, Tempo, Abstand, Brechzone z
       uS2: { value: new THREE.Vector4() },                                    // Peel-Tempo, Front, Rücken, Modus
       uTs: { value: 0 }, uHs: { value: 1 }, uCapJ: { value: 0 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
-      uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, uWf: { value: OFFEN }, uWb: { value: new THREE.Vector4(0, 0, 1, 1) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
+      uDk: { value: 0 }, uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, uWf: { value: OFFEN }, uWb: { value: new THREE.Vector4(0, 0, 1, 1) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
     };
   }
   // Windsee aus Höhe und Länge: kurze Wellen reiten auf langen, Steilheit nimmt zum kurzen Ende leicht ab
   setSea([Hs, Lp], ang, k = 1, wind = 0) {
-    const lens = RATIO.map(r => r * Lp), a = RATIO.map((r, i) => (lens[i] < 1.3 ? 0 : WEIGHT[i] * r ** 1.12)), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
-    this.setChop(lens, a.map(v => v / n * Hs * k * NORM), ang); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
+    // Alle Teilwellen liegen im Band, das das Netz zeigen kann. Ihre Längen stehen in krummen Verhältnissen, damit sich das Bild nicht wiederholt.
+    // Dicht benachbarte Längen schweben gegeneinander: So entstehen Wellengruppen von selbst
+    const lo = Math.max(RATIO[RATIO.length - 1], Math.min(0.5, KURZ / Lp)), hi = RATIO[0]; let r = 29; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+    const rat = Array.from({ length: N }, (_, i) => hi * (lo / hi) ** ((i + 0.15 + 0.7 * R()) / N)), a = rat.map(gewicht), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
+    this.setChop(rat.map(v => v * Lp), a.map(v => v / n * Hs * k * NORM), ang); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
   }
   // Höhenkarte des Grunds: d Höhen in m (Wasserstand 0), n Punkte je Seite, b Ausschnitt [x, z, Breite, Tiefe]
   setGround(map, tex) { this.map = map; if (tex) { this.u.uDt.value = tex; this.u.uDb.value.set(...map.b); } }
@@ -65,12 +70,13 @@ export class Waves {
   env(x, z) { return 0.86 + 0.3 * Math.sin(x * 0.021 + z * 0.013 - this.ts * 0.09) * Math.sin(z * 0.024 - x * 0.011 + this.ts * 0.07); }
   // lens: Wellenlängen, amp: Skala, dir: Windrichtung (Winkel)
   setChop(lens, amps, ang) {
-    const spread = [0.12, -0.22, 0.4, -0.5, 0.68, -0.85, 0.2, 1.05, -1.2];
+    // Lange Wellen laufen fast mit dem Wind, kurze fächern weit auf. Richtung und Phase sind gewürfelt, aber immer gleich
+    let r = 53; const R = () => (r = r * 16807 % 2147483647) / 2147483647, n = lens.length;
     this.comp = lens.map((L, i) => {
-      const a = ang + spread[i], k = TAU / L;
-      return { dx: Math.cos(a), dz: Math.sin(a), k, a: amps[i], w: Math.sqrt(G * k), p: i * 1.7, ph: (Math.sqrt(G * k) * this.t + i * 1.7) % TAU };
+      const a = ang + (i % 2 ? -1 : 1) * (0.06 + 1.15 * (i / (n - 1)) ** 0.8) * (0.45 + 0.55 * R()), k = TAU / L, p = R() * TAU;
+      return { dx: Math.cos(a), dz: Math.sin(a), k, a: amps[i], w: Math.sqrt(G * k), p, ph: (Math.sqrt(G * k) * this.t + p) % TAU };
     });
-    this.comp.forEach((c, i) => this.u.uW.value[i].set(c.dx, c.dz, c.k, c.a));
+    for (let i = 0; i < N; i++) { const c = this.comp[i]; if (c) this.u.uW.value[i].set(c.dx, c.dz, c.k, c.a); else this.u.uW.value[i].set(1, 0, 1, 0); }
   }
   setSwell({ H, c, L, bz, vp, wf, wb, mode }) {
     this.s = { H, c, L, bz, vp, wf, wb, mode };
@@ -142,7 +148,7 @@ float swash(vec2 p,float d){ float f=uSh.y*uTs+uSh.z*max(d,0.)+1.4*sin(p.x*.013+
 float shore(vec2 p){ float d=-ground(p); if(d>1.4||uSh.x<=0.) return 0.; float s=swash(p,d);
   return uSh.x*((s-.35)*(1.-smoothstep(.15,1.2,d))+.9*s*s*s*s*smoothstep(0.,.2,d)*(1.-smoothstep(.45,1.3,d))); }`;
 export const WAVE_GLSL = /* glsl */`
-uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu,uWb; uniform sampler2D uWf;
+uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu,uWb; uniform sampler2D uWf; uniform float uDk;
 ${SHORE_GLSL}
 // Windfeld: Wind am Wasser, Wind oben, Unruhe, Wellenhöhe
 vec4 windf(vec2 p){ return texture2D(uWf,clamp((vec2(dot(p,vec2(-uGu.y,uGu.x)),dot(p,uGu.xy))-uWb.yx)/uWb.wz,0.,1.)); }
@@ -166,11 +172,11 @@ vec4 swell(vec2 p){
   f=max(f, lip*smoothstep(.9,1.,q)*.9);
   return vec4(H*q-H*.13*exp(-e*e), f, lip*H*pow(q,5.)*1.15, near*q*step(1.,H));
 }
-// Windsee am Ruhepunkt p. o: Höhe und Ableitungen, D: Versatz, G: Ableitungen des Versatzes (xx, xz, zz)
-void chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
+// Windsee am Ruhepunkt p. o: Höhe und Ableitungen, D: Versatz, G: Ableitungen des Versatzes (xx, xz, zz). Zurück kommt, wie hoch die See hier steht (Hüllkurve, Ufer, Seeweg)
+float chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
   o=vec3(0.); D=vec2(0.); G=vec3(0.);
-  for(int i=0;i<${N};i++){ vec4 w=uW[i]; float a=w.w*exp(-dist*w.z*.012);
+  for(int i=0;i<${N};i++){ vec4 w=uW[i]; float a=w.w*exp(-dist*w.z*uDk);
     float th=w.z*dot(w.xy,p)-uP[i], s=sin(th), c=cos(th), e=exp(${SHARP}*(s-1.)), d=${SWAY.toFixed(3)}*a;
     o.x+=a*(e-${MEAN}); o.yz+=a*${SHARP}*c*e*w.z*w.xy; D+=d*c*w.xy; G-=d*w.z*s*vec3(w.x*w.x,w.x*w.y,w.y*w.y); }
-  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); n*=mix(.06,1.,smoothstep(0.,1.6,-ground(p)))*windf(p).a; o*=n; D*=n; G*=n;
+  float n=.86+.3*sin(p.x*.021+p.y*.013-uTs*.09)*sin(p.y*.024-p.x*.011+uTs*.07); n*=mix(.06,1.,smoothstep(0.,1.6,-ground(p)))*windf(p).a; o*=n; D*=n; G*=n; return n;
 }`;
