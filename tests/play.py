@@ -492,7 +492,7 @@ STUFEN = """() => {
   const hoch = () => { run(300); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); run(25); }, runter = () => { for (let i = 0; i < 1200 && T.P.air; i++) run(1); return T.msg(); };
   Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind: 25, light: 'tag', dir: null }); T.best.kite = { punkte: 800 }; T.alle = false; T.play();
   o.alt = T.buch.stand().l + ' ' + ids(); /* alte Rekordpunkte zählen als Vorsprung */
-  hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
+  hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.loopSperre = tip(); o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
   T.best.kite.xp = 1499; T.lernen(2); o.nicht = !T.msg().includes('Level'); for (let i = 0; i < 90; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } } hoch(); T.choose('b'); o.frei = runter();
   o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; const F = T.TRICKS.kite.filter(t => T.buch.frei(t) && t.id !== 'l') /* der hat einen eigenen Knopf */, S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
   /* Ein abgebrochener Double Loop hängt dem nächsten Sprung keine Runde an, gesperrte Tricks lassen das Menü nicht leer */
@@ -864,7 +864,7 @@ def main():
             print(f"Tricks {von + 1} bis {von + n} im Spiel gelandet" if not bad else f"Tricks: {bad}"); errors += [f"Trick {b}" for b in bad]
         if ARGS.teil in (None, "stufen2"):
             r = page.evaluate(STUFEN); print("Level:", r); S = r["stufen"]
-            gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
+            gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "loopSperre": "Level 4" in r["loopSperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" not in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
                    "stufen": [s[0] for s in S] == list(range(1, 13)) and all(b[1] > a[1] for a, b in zip(S, S[1:])) and S[-1][1] == 35 and all(s[2] == min(6, s[1]) and s[3] for s in S), "rest": r["rest"] == [2, 0, False, None], "leer": r["leer"] == "tg,g", "nach": 2 <= r["nach"][0] <= 4 and 3 <= r["nach"][2] <= 6, "fahren": 20 < r["fahren"] < 120}
             errors += [f"Level, {k}: {r[k]}" for k, v in gut.items() if not v]; trickbuch(page, errors)
         for teil, sports in (("stufen3", (("wind", 0, 13), ("wing", 0, 13))), ("stufen4", (("wind", 13, 99), ("wing", 13, 99))), ("stufen5", (("surf", 0, 99), ("sup", 0, 99)))):
