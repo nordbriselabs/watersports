@@ -118,14 +118,15 @@ TURNS = """wind => {
 # Liefert je Kurs km/h und den gefahrenen Winkel zum Wind über Grund. Dazu die Zeit bis 25 km/h.
 POLAR = """wind => {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = {};
-  const run = (name, ctl) => {
+  const einmal = ctl => {
     Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind, bar: 'einfach' }); T.play(); let sum = 0, n = 0, x = 0, z = 0, t25 = 0;
     for (let i = 0; i < 1800; i++) {
       const o = wrap(T.P.yaw - Math.atan2(T.W.x, T.W.z)); T.inp.ax = ctl(i / 60, Math.sign(o) || 1, Math.abs(o)); T.advance(1 / 60); const v = Math.hypot(T.P.vx, T.P.vz) * 3.6;
       if (!t25 && v > 25) t25 = i / 60; if (i === 600) { x = T.P.x; z = T.P.z; } if (i >= 600) { sum += v; n++; }
     }
-    T.inp.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; out[name] = [Math.round(sum / n), Math.round(Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3), +t25.toFixed(1)];
+    T.inp.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; return [sum / n, Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3, t25];
   };
+  const run = (name, ctl) => { const l = Array.from({ length: 5 }, () => einmal(ctl)), m = i => l.reduce((s, e) => s + e[i], 0) / l.length; out[name] = [Math.round(m(0)), Math.round(m(1)), +m(2).toFixed(1)]; }; // mehrere Läufe, sonst entscheidet eine einzelne Böe
   run('halb', () => 0); run('hoch', (t, s) => t > 6 && t < 7.2 ? -s : 0); run('voll', (t, s) => t > 6 ? -s : 0); run('raum', (t, s, o) => t > 6 ? Math.max(-0.4, Math.min(0.4, (o - 1.25) * 3)) * s : 0);
   return out;
 }"""
