@@ -33,21 +33,19 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Kraft: Pumpen, S-Kurve, Vollgas | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
-| Loop (Kiten, einfach) | Knopf, im Sprung rechts ins Bild tippen | F, im Sprung auch Leertaste |
+| Loop (Kiten) | Knopf, im Sprung rechts ins Bild tippen | F, im Sprung auch Leertaste |
 | Kamera, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
 | Tastenleiste ein/aus | | H |
 
 Am PC trägt jeder Knopf seine Taste, und unten steht eine Leiste mit allen Tasten der Sportart. Was gerade nicht geht, ist blass. Die Einträge stehen in `js/tasten.js`, den Test startet `--teil tasten`. X, J und L wirken weiter wie E, Sprung und F.
 
-Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Im Profi-Modus bleiben Stick und Bar blass stehen, weil beide Daumen lenken. Die Zustände heißen `luft`, `tricks`, `turns`, `zwei` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
+Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Die Zustände heißen `luft`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
 
 ### Kiten
 
-- **Einfach:** Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
+Du lenkst nur links und rechts, den Kite fliegt das Spiel. Knopf halten baut Power auf, loslassen springt. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
 
-Im einfachen Modus fängt eine Landehilfe hohe Sprünge ab.
-
-- **Profi (zwei Sticks):** Der rechte Stick ist die Bar (Tastatur: A und D lenken, S zieht heran, W schiebt weg). Zum Springen ankanten (linker Stick nach unten), den Kite Richtung 12 Uhr schicken und die Bar heranziehen. Voller Einschlag fliegt in der Luft den Loop, zur Landung lenkst du nach vorn.
+Eine Landehilfe fängt hohe Sprünge ab.
 
 ### Kites und Boards
 
@@ -86,7 +84,7 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 | Wende | normal | normal | neu |
 | Wende mit 180° Rotation | normal | switch | neu |
 
-Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite, auch im Profi-Modus. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
+Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
 Das Directional hat eine eigene Liste (`TURNS_D`):
 
@@ -113,7 +111,7 @@ Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Hel
 
 ### S-Kurven und Loop beim Fahren
 
-Der Knopf „S-Kurve“ (am Rechner X) zieht den Kite im Takt auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Im Profi-Modus lenkst du die Bar dafür selbst im Wechsel nach links und rechts. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
+Der Knopf „S-Kurve“ (am Rechner X) zieht den Kite im Takt auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
 
 Der Knopf „Loop“ (am Rechner L) erscheint nur unter gut 13 Knoten Wind am Kite. Er fliegt einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er.
 
@@ -125,7 +123,7 @@ Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfa
 
 In der Übersicht öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
 
-Zu Kombinationen wie dem Backroll Kiteloop gehört ein voller Loop. Im einfachen Modus fliegt ihn der Kite von selbst, im Profi-Modus schlägst du die Bar voll ein. Fehlt der Loop, zählt der Trick nicht. Bei ausgehakten Tricks wie Raley, S-Bend oder 313 steht der Kite tief und die Haltung stimmt, ein echtes Aushaken mit anderem Zug rechnet das Spiel nicht.
+Zu Kombinationen wie dem Backroll Kiteloop gehört ein voller Loop. Ihn fliegt der Kite von selbst. Fehlt der Loop, zählt der Trick nicht. Bei ausgehakten Tricks wie Raley, S-Bend oder 313 steht der Kite tief und die Haltung stimmt, ein echtes Aushaken mit anderem Zug rechnet das Spiel nicht.
 
 Einige Tricks laufen auf dem Wasser, ohne Sprung. Beim Surfen sind das Soul Arch, Layback, Tail Slide und 360 auf der Welle. Auf dem SUP sind es unter anderem Pivot Turn, Paddelwirbel, Hang Ten und Kopfstand, die der Knopf „Tricks“ oder die Taste Q öffnet. Das Board kippelt dabei stärker, also gegenlenken. Ein Sprungtrick aus dieser Auswahl springt von selbst ab. Air Jibe und Spock 540 landen beim Windsurfen in der Gegenrichtung, du fährst danach auf dem anderen Bug weiter.
 
@@ -152,7 +150,7 @@ Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfah
 
 Beim Shove-it dreht sich das Board flach unter den Füßen, beim Kickflip um die Längsachse. Beim Tic Tac dreht es die Hand. Die Zuordnung zu Leveln ist auch hier eigen. Die Tests starten `--teil direkt` und `--teil direkt2`.
 
-Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
+Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Kitegröße und Startart. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`). Steht beim Surfen und Paddeln ein Wellenkamm zwischen Kamera und Fahrer, hebt sich die Kamera darüber (`kamm` in `draw`).
 
@@ -292,7 +290,7 @@ Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg un
 
 Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
-Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
+Der Kiteloop (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
@@ -305,14 +303,14 @@ Drei Dinge hängen an Höhe und Anströmung des Kites:
 Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht samt Leinen nicht mehr, kommt er auf den Fahrer zu: `K.s` ist die Lose in Metern. Das passiert vor allem, wenn man bei wenig Wind oder mit viel Fahrt auf den Kite zufährt. Werden die Leinen wieder straff, gibt es einen Ruck. Bleiben sie lose, stallt der Kite (`stallFly`):
 
 - **Frontstall:** Bar offen, oder der Fahrer hat den Kite überholt. Die Nase klappt zum Fahrer, der Kite fällt ins Windfenster und öffnet sich dort mit viel Zug. Rettung: anluven und kurz an der Bar ziehen.
-- **Backstall:** Bar herangezogen, im Profi-Modus auch ohne Lose, wenn man die Bar bei wenig Wind lange dichtzieht. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
+- **Backstall:** Bar herangezogen. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
 
-Im einfachen Modus stellt der Fahrer die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung, in den ersten Sekunden nach der Landung und am Anfang eines Seitenwechsels stallt der Kite dort nicht.
+Der Fahrer stellt die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung, in den ersten Sekunden nach der Landung und am Anfang eines Seitenwechsels stallt der Kite nicht.
 
-Kurz vor der Landung taucht der Kite nach Lee ins Windfenster (`tauch` in `kiteSim`), damit er Druck behält, wenn der Fahrtwind von unten wegfällt. Danach läuft das Board erst auf den Kite zu und luvt an, sobald er wieder zieht. Im Profi-Modus entfällt das Tauchen, wenn man den Kite vor der Landung zurücklenkt: Dann werden die Leinen lose. Den Test startet `--teil landung`.
+Kurz vor der Landung taucht der Kite nach Lee ins Windfenster (`tauch` in `kiteSim`), damit er Druck behält, wenn der Fahrtwind von unten wegfällt. Danach läuft das Board erst auf den Kite zu und luvt an, sobald er wieder zieht. Den Test startet `--teil landung`.
  Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
 
-Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
+Das Spiel führt die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
 |---|---|---|---|---|---|
