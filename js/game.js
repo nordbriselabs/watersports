@@ -40,11 +40,11 @@ await Promise.all([loadBody(), ...(location.hash === '#test' ? Object.keys(REAL)
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; let pr = Math.min(devicePixelRatio || 1, 2); R.setPixelRatio(pr);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 288 : 480, phone ? 256 : 512);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 240 : 480, phone ? 256 : 512);
 bakeTrees(R); const life = new Life(scene); const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 // Gischt (js/spray.js)
-const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(spray);
+water.spare(phone); const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(spray);
 const rr = a => (Math.random() * 2 - 1) * a;
 // Leinen und Boje
 const LS = 28, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LS * 6 * 6), 3)); const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.75 })); lines.frustumCulled = false; scene.add(lines);
@@ -837,6 +837,6 @@ function advance(dt) {
   if (mode === 'play' && buoy.visible) { bt += dt; const d = Math.hypot(P.x - buoy.position.x, P.z - buoy.position.z); if (d < 9) { nB++; const n = 100 + Math.max(0, Math.round(150 - bt * 3)); if (time - (P.lz ?? -9) < 1.7) { score += n; lernen(n); tip(`Boje ${nB}: +${n} Punkte`, 2); } /* gerade gelandet: die Trickmeldung bleibt stehen */ else add(n, `Boje ${nB}`, `${Math.round(bt)} s`); placeBuoy(); } }
 }
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden || window.Intro?.ruht()) return; const dp = dt * tempo(dt); advance(dp); draw(dp); if (mode === 'play') hud(dt); sound(dt);
-  if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
+  if (raw < 0.5) { frames++; slow += raw; if (frames >= 90) { const a = slow / frames; if (a > 0.024 && !water.sparsam) water.spare(true); /* erst die Extras abschalten, dann die Auflösung senken */ else if (a > 0.024 && pr > 0.8) { pr = Math.max(0.8, pr * 0.85); R.setPixelRatio(pr); resize(); } frames = slow = 0; } } }
 (window.Intro?.laden || (f => setTimeout(f, 30)))(() => { setup(); $('menu').hidden = false; wizard.show('sport'); const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
   if (location.hash === '#test') { cfg.start = 'wasser'; cfg.sup = 'normal'; } /* die Tests starten im Wasser, nur der Teil strand nicht */ if (location.hash === '#test') window.T = { leinen: VD, strandWeg, foiler, TRICKS, best, slots, buch, set alle(v) { frei4all = v; }, lernen, get helfer() { return helfer; }, tempo, wende: turnTo, turnMenu, life, snd, sound, SPOTS, mapView, buoy, mates, scene, water, rider, get craft() { return craft; }, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, setup, wizard, chart, records, cfg, inp, waves, keys, cam, R, get P() { return P; }, get fly() { return fly; }, flySkip, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else requestAnimationFrame(t => { last = t; loop(t); }); });

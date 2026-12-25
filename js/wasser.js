@@ -1,7 +1,7 @@
 // Wasser: Fläche, Schaum darauf, Spiegelung und Kielwasser
 import * as THREE from 'three';
 import { WAVE_GLSL, SHORE_GLSL, N, SHARP, MEAN } from './waves.js';
-const FERN = 11; // so viele der längsten Teilwellen rechnet das ferne Wasser je Bildpunkt nach
+const FERN = Math.min(11, N); // so viele der längsten Teilwellen rechnet das ferne Wasser je Bildpunkt nach
 import { Foam, FOAM_M } from './foam.js';
 import { SKY_FN, ZURUECK } from './world.js';
 import { kraus, schaum } from './muster.js';
@@ -13,7 +13,7 @@ export class Water {
     this.wt.wrapS = this.wt.wrapT = THREE.RepeatWrapping; this.wt.magFilter = this.wt.minFilter = THREE.LinearFilter;
     // Netz: in der Mitte ein feines Quadrat, außen Ringe, die vom Quadrat zum Kreis werden und mit der Entfernung wachsen.
     // Jeder Ring ist um einen festen Anteil seines Abstands breiter als der davor, so bleibt das Netz im Bild überall etwa gleich fein
-    this.R = 5000; this.seg = seg; const S = seg, n = S / 4, d = this.snap = 1 / 3, h = n / 2 * d, g = this.g = seg > 400 ? 0.02 : 0.035, rad = [h]; while (rad[rad.length - 1] < this.R) { const r = rad[rad.length - 1]; rad.push(r + Math.max(d, r * g)); }
+    this.R = 5000; this.seg = seg; const S = seg, n = S / 4, d = this.snap = 1 / 3, h = n / 2 * d, g = this.g = seg > 400 ? 0.02 : 0.045, rad = [h]; while (rad[rad.length - 1] < this.R) { const r = rad[rad.length - 1]; rad.push(r + Math.max(d, r * g)); }
     const M = rad.length - 1, p = new Float32Array(((n + 1) * (n + 1) + M * S) * 3), ix = new Uint32Array((n * n + M * S) * 6), rand = [], sm = t => t * t * (3 - 2 * t); let k = 0, q = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { p[k++] = (i / n * 2 - 1) * h; p[k++] = 0; p[k++] = (j / n * 2 - 1) * h; }
     for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) rand.push([[i, 0], [n, i], [n - i, n], [0, n - i]][e]);
@@ -26,7 +26,7 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNah: { value: 0 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNah: { value: 0 }, uFe: { value: 1 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -42,7 +42,7 @@ export class Water {
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
-      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah;
+      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
@@ -52,7 +52,7 @@ export class Water {
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
         // Fernes Wasser: Was das Netz dort nicht mehr formen kann, rechnet jeder Bildpunkt selbst nach, als Neigung und Höhe. Wellen, die kleiner sind als ein Bildpunkt, bleiben weg
-        vec2 fs=vec2(0.); float fh=0., fu=max(length(dFdx(vQ)),length(dFdy(vQ))); if(dist>25.){ float pd=length(vQ-uC); for(int i=0;i<${FERN};i++){ vec4 w=uW[i]; float m=(1.-exp(-pd*w.z*uDk))*(1.-smoothstep(.5,1.5,w.z*fu)); if(m<.02) continue;
+        vec2 fs=vec2(0.); float fh=0., fu=max(length(dFdx(vQ)),length(dFdy(vQ))); if(dist>25.&&uFe>.5){ float pd=length(vQ-uC); for(int i=0;i<${FERN};i++){ vec4 w=uW[i]; float m=(1.-exp(-pd*w.z*uDk))*(1.-smoothstep(.5,1.5,w.z*fu)); if(m<.02) continue;
           float th=w.z*dot(w.xy,vQ)-uP[i], e=exp(${SHARP}*(sin(th)-1.)); fh+=w.w*m*(e-${MEAN}); fs+=w.w*m*${SHARP}*cos(th)*e*w.z*w.xy; } fs*=vE; fh*=vE; } float hC=vF.z+fh; vec2 p=vQ; p.y+=uFlow*uT; // Muster haften am Wasser und schwingen mit
         vec2 w=uWind*uT, wp=vec2(-uWind.y,uWind.x); float near=exp(-dist*.018), mid=exp(-dist*.0035);
         // Kräuselwellen: fünf Lagen von zwei Zentimetern bis hundert Metern, jede läuft in eigener Richtung so schnell wie echte Wellen dieser Länge
@@ -128,6 +128,7 @@ export class Water {
   // Zwei kleine Bilder nur mit dem, was sich bewegt (objs): einmal von unter der Wasserfläche gespiegelt, einmal normal mit Tiefe für alles, was eingetaucht ist.
   // y0: Höhe des Wassers beim Fahrer, dort liegt der Spiegel. lights: Lampen, die auch in diesen Bildern leuchten
   nah(R, scene, cam, objs, lights, y0) {
+    if (this.sparsam) return;
     const S = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, S.x >> 1), h = Math.max(2, S.y >> 1), L = 2;
     if (!this.pr) { const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.pr = new THREE.WebGLRenderTarget(w, h, { ...o, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.ub = new THREE.WebGLRenderTarget(w, h, { ...o, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
       this.vc = new THREE.PerspectiveCamera(); this.vc.layers.set(L); this.u.uPr.value = this.pr.texture; this.u.uUw.value = this.ub.texture; this.u.uUd.value = this.ub.depthTexture; this.u.uNah.value = 1; }
@@ -144,6 +145,8 @@ export class Water {
     const m = cam.layers.mask; cam.layers.set(L); R.setRenderTarget(this.ub); R.render(scene, cam); cam.layers.mask = m; this.u.uRes.value.set(1 / S.x, 1 / S.y, cam.near, cam.far);
     R.setRenderTarget(null); R.setClearColor(col, al); R.shadowMap.autoUpdate = sh;
   }
+  // Sparsam: ohne Spiegelbilder, ohne Durchscheinen und ohne das Nachrechnen des fernen Wassers. Für Handys und langsame Rechner
+  spare(an) { this.sparsam = an; this.u.uFe.value = an ? 0 : 1; this.u.uNah.value = an || !this.pr ? 0 : 1; }
   follow(x, z) { this.u.uC.value.set(Math.round(x / this.snap) * this.snap, Math.round(z / this.snap) * this.snap); }
   dab(x, z, r, v) {
     const s = WAKE / WAKE_M, cx = x * s, cz = z * s, R = r * s, x0 = Math.floor(cx - R), x1 = Math.ceil(cx + R), z0 = Math.floor(cz - R), z1 = Math.ceil(cz + R);
