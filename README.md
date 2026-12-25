@@ -10,7 +10,7 @@ Es gibt keinen Build-Schritt, ein einfacher Webserver reicht:
 npm start        # http://localhost:8080
 ```
 
-Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Internetverbindung.
+Three.js 0.180.0 liegt in `js/lib`, die Schrift Saira Condensed (SIL Open Font License) in `assets/schrift`, jeweils mit Lizenztext. Das Spiel lädt nichts von fremden Servern. Nach einem Update von `three` in `package.json` die beiden Dateien aus `node_modules/three/build` neu kopieren, `tests/play.py` prüft, dass sie gleich sind.
 
 ## Intro
 
@@ -179,6 +179,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Auswahl als Wizard, Windrose, Übersicht |
+| `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
@@ -251,15 +252,15 @@ Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Fel
 
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
-Die Daten sind bearbeitet und stammen aus diesen Quellen:
+Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der ersten Seite des Menüs hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein. Daneben führen Links zu Impressum und Datenschutz von nordbriselabs.de:
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
 - Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
-- Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK. Höhen: AHN über PDOK
-- Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, Orthofoto 2023
+- Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Höhen: AHN über PDOK, CC0
+- Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, [Orthofoto 2023](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 - Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
 - Übrige Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus
-- Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)
+- Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/). Die daraus abgeleiteten Kartendaten in `assets/spots/*.bin` stehen ebenfalls unter der ODbL
 
 ### Ufer
 

@@ -1,5 +1,6 @@
 // Menü als Wizard: ein Schritt pro Bild, am Ende eine Übersicht zum Ändern und Losfahren
 import { umriss } from './kites.js';
+import { QUELLEN } from './quellen.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -60,6 +61,7 @@ export function createMenu(g) {
     mat: () => { const zeig = (k, v, n, s) => { const b = tile(k, v, n, s, () => { set(k, v); show('mat'); }); b.prepend(bild(k, v)); return b; }; return ['Welches Material?', grid('two', Object.entries(g.KITE).map(([v, o]) => zeig('kite', v, o.n, o.d))), grid('two', Object.entries(BRETT).map(([v, [n, s]]) => zeig('board', v, n, s)))]; },
     kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return ['Größe und Steuerung', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), grid('two', Object.entries(BAR).map(([v, [n, s]]) => tile('bar', v, n, s, again('bar', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     ende: () => ['Alles klar?', grid('two sum', steps().slice(0, -1).map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => { back = true; show(k); }; return b; })), stand(true)],
+    quellen: () => ['Quellen', ...QUELLEN.flatMap(([titel, teile]) => [el('h2', '', titel), ...teile.map(t => { const p = el('p', 'quelle'); p.append(...t.map(x => { if (typeof x === 'string') return x; const a = el('a', '', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; return a; })); return p; })])],
     tricks: () => {
       const B = g.buch, zahl = $('wz'), auf = el('button', 'tile'), auto = el('button', 'typ', 'Auswahl dem Spiel überlassen'), T = [];
       const neu = () => { const S = B.slots().map(t => t.id); for (const [t, b] of T) b.setAttribute('aria-pressed', S.includes(t.id)); auto.disabled = !B.eigen; zahl.textContent = `${S.length} von 6 Plätzen im Trickmenü belegt`; };
@@ -95,13 +97,15 @@ export function createMenu(g) {
   }
 
   function show(s) {
-    const all = steps(), buch = s === 'tricks'; if (!all.includes(s) && !buch) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
-    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = !buch; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
+    const all = steps(), buch = s === 'tricks' || s === 'quellen'; if (!all.includes(s) && !buch) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
+    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = s !== 'tricks'; $('recht').hidden = s !== 'sport'; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
     $('hint').textContent = end ? ((cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
-    $('wback').hidden = !i || buch; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
+    $('wback').hidden = !i || buch; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back || s === 'quellen' ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
   }
   $('wback').onclick = () => { const s = steps(); show(back ? 'ende' : s[Math.max(0, s.indexOf(step) - 1)]); };
+  $('wq').onclick = () => show('quellen');
   $('go').onclick = async () => {
+    if (step === 'quellen') { show('sport'); return; }
     if (step === 'ende') { g.play(); return; } if (step === 'sport' && !back && g.seen) { show('ende'); return; }
     const b = $('go'), s = step; if (busy) { b.disabled = true; const n = busy; await n; if (busy === n) busy = null; b.disabled = false; if (step !== s) return; } next(); // lädt ein Revier noch, wartet „Weiter“ darauf
   };

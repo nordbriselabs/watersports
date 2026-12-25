@@ -481,10 +481,15 @@ def wizard(page, errors):
     page.evaluate("Object.assign(T.cfg, { sport: 'sup', spot: 'reschensee', sup: 'foil' }), T.setup(), T.wizard.show('ende')"); soll(page.evaluate("T.craft.sf"), True); page.click("[data-go=sup]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=normal]"); soll(step(), "ende"); soll(page.evaluate("[T.cfg.sup, !!T.craft.sf, JSON.parse(localStorage.getItem('luv-cfg')).sup]"), ["normal", False, "normal"]); page.evaluate("Object.assign(T.cfg, { sport: 'surf', spot: 'fluss' }), T.setup(), T.wizard.show('ende')")
     page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=fluss]"); page.wait_for_function("T.wizard.step === 'ende'", timeout=5000); soll(page.locator("[data-go=wind]").count(), 0)
     page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "ende")
+    # Quellen: von der ersten Seite erreichbar, „Fertig“ führt dorthin zurück, auch wenn man aus der Übersicht kam. Die vorgeschriebenen Nennungen stehen da
+    for zurueck in (False, True):
+        page.evaluate("T.wizard.show('ende')"); page.click("[data-go=sport]") if zurueck else page.evaluate("T.wizard.show('sport')"); page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
+        soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "sport"); page.click("#go"); soll(step(), "ende" if zurueck else "spot")
+    soll(page.locator("#recht").is_hidden(), True); page.evaluate("T.wizard.show('sport')"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")]); page.evaluate("T.wizard.show('ende')")
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("sport", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "ende", "wind tricks", "wing tricks", "surf tricks", "sup tricks", "sup ende", "sup sup"):
-            r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
+        for s in ("sport", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "ende", "wind tricks", "wing tricks", "surf tricks", "sup tricks", "sup ende", "sup sup"):
+            r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1, .quelle, .quelle a, #recht a')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
     page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', bar: 'einfach', size: 'passt', dir: null, kite: 'freeride', board: 'twintip' })"); page.set_viewport_size({"width": 390, "height": 780}); print("Wizard durchgeklickt")
 
@@ -559,15 +564,14 @@ def browser(p):
     return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 
 
+FREMD = []
 def serve(route):
     url = route.request.url.split("#")[0]
-    if "/three@" in url:
-        f = THREE / url.rsplit("/", 1)[-1]
-    elif url.startswith("http://game.test/"):
+    if url.startswith("http://game.test/"):
         f = ROOT / (url.removeprefix("http://game.test/") or "index.html")
-    else:
-        return route.abort()
-    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
+    else: # das Spiel darf nichts von fremden Servern laden
+        FREMD.append(url); return route.abort()
+    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream", ".woff2": "font/woff2"}.get(f.suffix, "text/html"))
 
 
 # Strandstart in Lauterbourg: Helfer und Fahrer stehen an Land, der Kite steigt am Fensterrand, am Ende fährt der Fahrer
@@ -632,7 +636,7 @@ def main():
     with sync_playwright() as p:
         b = browser(p)
         if ARGS.teil in (None, "intro"): intro(b, errors)
-        if ARGS.teil == "intro": b.close(); print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
+        if ARGS.teil == "intro": b.close(); errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]; print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
         page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", serve)
@@ -657,6 +661,10 @@ def main():
         if ARGS.teil in (None, "menue"):
             page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
             wizard(page, errors)
+            for w in (500, 600, 700, 800):
+                if not page.evaluate("async w => (await document.fonts.load(`${w} 20px 'Saira Condensed'`, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
+            for n in ("three.module.min.js", "three.core.min.js"):
+                if (ROOT / "js/lib" / n).read_bytes() != (THREE / n).read_bytes(): errors.append(f"js/lib/{n} passt nicht zu node_modules/three")
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:
                 for sport in ("kite", "wind", "wing"):
@@ -1015,6 +1023,7 @@ def main():
             if r["bad"] or r["lee"] < -0.15:
                 errors.append(f"Kite {wind} kn: verlässt das Windfenster oder ungültige Werte")
         b.close()
+    errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]
     print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung")
     return bool(errors)
 
