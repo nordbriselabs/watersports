@@ -4,7 +4,7 @@ export function belegung(z) {
   if (z.start) return [[['Leertaste'], z.act, true], [['Enter'], 'Überspringen', z.weg]];
   if (z.land) return [[['Leertaste'], 'Ins Wasser', true]];
   const kraft = [['E'], z.kraft, z.e], q = [['Q'], z.seite, z.q], sprung = [['Leertaste'], 'Springen', true], laden = [['Leertaste'], 'Halten, loslassen: Springen', true];
-  if (z.sport === 'kite') return z.profi ? [[['←', '→'], 'Board', true], [['↓'], 'Ankanten', true], [['A', 'D'], 'Kite', true], [['S'], 'Bar heran', true], [['W'], 'Bar weg', true], q] : [LENKEN, laden, kraft, [['F'], 'Loop', z.f], q];
+  if (z.sport === 'kite') return [LENKEN, laden, kraft, [['F'], 'Loop', z.f], q];
   if (z.sport === 'sup') return z.foil ? [LENKEN, laden, kraft, [['S'], 'Bremsen', true]] : [LENKEN, [['W'], 'Paddeln', true], kraft, ...(z.supfoil ? [] : [sprung, [['S'], 'Bremsen', true], q])];
   if (z.sport === 'surf' && !z.welle) return [LENKEN, [['W'], 'Paddeln', true]];
   if (z.sport === 'surf') return [LENKEN, [['W', 'S'], 'Schneller, langsamer', true], laden];

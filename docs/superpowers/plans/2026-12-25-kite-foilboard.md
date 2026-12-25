@@ -11,4 +11,4 @@
 - [x] Tricks und Wenden: `TRICKS.kfoil`, `TURNS_F` in `js/tricks.js`
 - [x] README mit gemessenen Werten, alle Tests
 
-**Worauf achten:** gespeichertes Foilboard mit 18 Knoten, Profi-Modus, Windlöcher, Landung zurück aufs Foil, andere Boards unverändert.
+**Worauf achten:** gespeichertes Foilboard mit 18 Knoten, Windlöcher, Landung zurück aufs Foil, andere Boards unverändert.
