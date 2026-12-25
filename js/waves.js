@@ -122,7 +122,7 @@ export class Waves {
     const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, xp = (r - 0.5) * 40 + S.vp * tb, dx = x - xp;
     const shoal = 0.3 + 0.7 * sstep(S.bz - 170, S.bz + 10, zc), fade = 1 - sstep(-75, -8, zc), on = sstep(0, 3, tb);
     const br = on * (1 - sstep(-7, 5, dx)), near = on * Math.exp(-((dx / 16) ** 2));
-    const H = S.H * (0.85 + 0.3 * r) * shoal * fade * mix(1, 0.5, br) * (this.map ? sstep(0.1, 1.6, -this.ground(x, z)) : 1);
+    const H = S.H * satz(n) * (0.94 + 0.12 * r) * shoal * fade * mix(1, 0.5, br) * (this.map ? sstep(0.1, 1.6, -this.ground(x, z)) : 1);
     const wf = mix(S.wf * mix(1.5, 1, near), S.wf * 0.75, br), p = d > 0 ? Math.exp(-((d / wf) ** 2)) : Math.exp(-((d / S.wb) ** 2));
     o.h = H * p - H * 0.13 * Math.exp(-(((d - 2.3 * S.wf) / (1.3 * S.wf)) ** 2));
     o.d = d; o.H = H; o.xp = xp; o.zc = zc; o.n = n;
@@ -141,6 +141,8 @@ export class Waves {
   }
 }
 const tmp = {}, tr = {};
+// Wellen kommen in Sätzen: ein paar große hintereinander, dazwischen kleinere. Anteil der vollen Höhe für Welle n
+export const satz = n => 0.7 + 0.42 * (0.5 + 0.5 * Math.cos(TAU * (n / 6.5 + 0.1))) ** 0.8;
 
 export const SHORE_GLSL = /* glsl */`
 uniform sampler2D uDt; uniform vec4 uDb,uSh; uniform float uTs;
@@ -156,23 +158,26 @@ vec4 windf(vec2 p){ return texture2D(uWf,clamp((vec2(dot(p,vec2(-uGu.y,uGu.x)),d
 float gust(vec2 p){ float a=dot(p,uGu.xy)-uGu.z, b=dot(p,vec2(-uGu.y,uGu.x));
   float g=smoothstep(.1,.8,sin(a*.023+1.7*sin(b*.019))*.55+sin(a*.041-b*.027+2.1)*.45);
   return mix(g,smoothstep(-.2,.9,sin(a*.105+1.3*sin(b*.083))*.5+sin(a*.068+b*.121+1.)*.5),windf(p).b*.55); }
-// x: Höhe, y: Schaum, z: Vorwurf der Lippe, w: Nähe zur Brechkante
-vec4 swell(vec2 p){
+// x: Höhe, y: Schaum, w: Nähe zur Brechkante
+// e: Abstand vor dem Kamm, Höhe, Breite der Front, Abstand zur Brechkante (99, solange die Welle nicht bricht)
+vec4 swellE(vec2 p,out vec4 e){ e=vec4(0.,0.,1.,99.);
   if(uS2.w<.5) return vec4(0.);
   if(uS2.w>1.5){ float d=p.y; float q=d>0.?exp(-d*d/(uS2.y*uS2.y)):exp(-d*d/(uS2.z*uS2.z));
-    float e=(d+5.2)/2.; return vec4(uS.x*q-uS.x*.35*exp(-e*e), smoothstep(-1.6,-4.,d)*smoothstep(-34.,-8.,d),0.,0.); }
+    float e1=(d+5.2)/2.; return vec4(uS.x*q-uS.x*.35*exp(-e1*e1), smoothstep(-1.6,-4.,d)*smoothstep(-34.,-8.,d),0.,0.); }
   float s=p.y-uS.y*uTs, n=floor(s/uS.z+.5), d=s-n*uS.z, zc=uS.y*uTs+n*uS.z;
   float r=fract(n*.6180339), tb=(zc-uS.w)/uS.y, dx=p.x-((r-.5)*40.+uS2.x*tb);
   float shoal=.3+.7*smoothstep(uS.w-170.,uS.w+10.,zc), fade=1.-smoothstep(-75.,-8.,zc), on=smoothstep(0.,3.,tb);
   float br=on*(1.-smoothstep(-7.,5.,dx)), near=on*exp(-dx*dx/256.);
-  float H=uS.x*(.85+.3*r)*shoal*fade*mix(1.,.5,br)*smoothstep(.1,1.6,-ground(p));
+  float H=uS.x*(.7+.42*pow(.5+.5*cos(6.2831853*(n/6.5+.1)),.8))*(.94+.12*r)*shoal*fade*mix(1.,.5,br)*smoothstep(.1,1.6,-ground(p));
   float wf=mix(uS2.y*mix(1.5,1.,near),uS2.y*.75,br), q=d>0.?exp(-d*d/(wf*wf)):exp(-d*d/(uS2.z*uS2.z));
-  float e=(d-2.3*uS2.y)/(1.3*uS2.y);
+  float e2=(d-2.3*uS2.y)/(1.3*uS2.y);
   float lip=on*smoothstep(-9.,-1.,dx)*smoothstep(13.,2.,dx)*smoothstep(1.,2.,H);
   float f=br*smoothstep(wf*2.,wf*.6,d)*(d>0.?1.:exp(d/9.))*fade;
   f=max(f, lip*smoothstep(.9,1.,q)*.9);
-  return vec4(H*q-H*.13*exp(-e*e), f, lip*H*pow(q,5.)*1.15, near*q*step(1.,H));
+  e=vec4(d,H,wf,mix(99.,dx,on));
+  return vec4(H*q-H*.13*exp(-e2*e2), f, 0., near*q*step(1.,H));
 }
+vec4 swell(vec2 p){ vec4 e; return swellE(p,e); }
 // Windsee am Ruhepunkt p. o: Höhe und Ableitungen, D: Versatz, G: Ableitungen des Versatzes (xx, xz, zz). Zurück kommt, wie hoch die See hier steht (Hüllkurve, Ufer, Seeweg)
 float chop(vec2 p,float dist,out vec3 o,out vec2 D,out vec3 G){
   o=vec3(0.); D=vec2(0.); G=vec3(0.);
