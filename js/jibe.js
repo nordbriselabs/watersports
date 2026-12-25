@@ -2,6 +2,7 @@
 //   0 bis 0,4    abfallen und Kurve belasten, bis das Board genau vor dem Wind fährt
 //   0,4 bis 0,55 weiter in die Kurve: Das Segel steht mit dem Schothorn voraus, der Wing schwebt über dem Kopf
 //   0,55 bis 1   Segel über den Bug schiften oder Wing umgreifen, auf der neuen Seite dichtholen
+// Wende beim Wingfoilen (st.jw): derselbe Ablauf durch den Wind. Der Wing zeigt dabei immer mit der Vorderkante in den Wind, bei 0,4 steht das Board genau im Wind.
 // Namen sind hier schon richtig: L ist die linke Hand des Fahrers. Am Anfang und Ende gleicht die Haltung der normalen in rider.js.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, E = new THREE.Euler(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
@@ -14,8 +15,8 @@ export function feet(T, sport, d, fs, fp = 0) {
 export const facing = (T, a) => { T.ax = V(Math.cos(a), 0, -Math.sin(a)); T.kn = V(Math.sin(a), 0, Math.cos(a)); };
 export function jibePose(o, st, d, dt) {
   const { sport, hike: h, crouch: c, lean = 0 } = st, q = st.jq, s0 = st.js, s1 = -s0, w = ss(0.42, 0.88, q), sx = lerp(s0, s1, w), T = {}, grip = {}, A = s0 > 0 ? 'L' : 'R', B = s0 > 0 ? 'R' : 'L' /* A: bisher vordere Hand, B: bisher hintere */;
-  const yaw = q < 0.55 ? lerp(st.boom, Math.max(st.boom, 1.95), ss(0.38, 0.55, q)) : lerp(Math.max(st.boom, 1.95), 2 * Math.PI - st.boom, ss(0.55, 0.93, q)), in0 = ss(0.36, 0.56, q), out = ss(0.8, 1, q), deep = ss(0, 0.35, q) * (1 - ss(0.75, 1, q));
-  feet(T, sport, d, st.fs ?? s0, st.fp || 0); T.look = V(lerp(-s0, -s1, w) * 0.55, -0.02, 0.9); T.el = V(sx * 0.2, -0.9, 0);
+  const yaw = st.jw ? st.boom * (1 - 2 * ss(0.3, 0.8, q)) : q < 0.55 ? lerp(st.boom, Math.max(st.boom, 1.95), ss(0.38, 0.55, q)) : lerp(Math.max(st.boom, 1.95), 2 * Math.PI - st.boom, ss(0.55, 0.93, q)), in0 = ss(0.36, 0.56, q), out = ss(0.8, 1, q), deep = ss(0, 0.35, q) * (1 - ss(0.75, 1, q));
+  feet(T, sport, d, st.fs ?? s0, st.fp || 0); T.look = V(st.jw ? s0 * 0.55 * ss(0, 0.3, q) : lerp(-s0, -s1, w) * 0.55, -0.02, 0.9); T.el = V(sx * 0.2, -0.9, 0);
   if (sport === 'wind') {
     const S = o.sail.g, k = c * 0.15 + 0.03 * deep, side = s => -s * (0.08 + 0.2 * h), roll = lerp(lerp(side(s0), s0 * 0.24, ss(0.05, 0.42, q)), side(s1), out), rake = lerp(-0.1 - 0.06 * h, 0.06, ss(0.4, 0.62, q) * (1 - out));
     S.quaternion.setFromEuler(E.set(rake, s0 * yaw, roll, 'ZXY')); S.position.set(0, 0.07, 0.12); st._c = lerp(s0, s1, ss(0.62, 0.82, q)); o.sail.set(st._c); S.updateMatrix();

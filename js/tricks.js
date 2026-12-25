@@ -106,7 +106,7 @@ export const TURNS = [
 // Dasselbe auf dem Directional: Die Nase zeigt immer nach vorn. Nach einer Halse ohne Fußwechsel liegt der Zug auf den Zehen (Toeside), im sw-Teil geht es von dort zurück
 export const TURNS_D = [
   { id: 'hi', n: 'Halse auf Toeside', pts: 80, sw: false, t: 'Über die Zehen carven, Füße bleiben stehen' }, { id: 'hf', n: 'Halse mit Fußwechsel', pts: 120, sw: false, t: 'Vor dem Wind den hinteren Fuß vor, dann den vorderen zurück' }, { id: 'fi', n: 'Fußwechsel auf Toeside', pts: 60, sw: false, t: 'Kite hoch, erst der hintere Fuß, dann der vordere' },
-  { id: 'w', n: 'Wende mit Fußwechsel', pts: 180, sw: false, t: 'Kite auf 12 Uhr, durch den Wind, umspringen' }, { id: 'wr', n: 'Gesprungene Wende', pts: 240, sw: false, t: 'Der Kite hebt dich durch den Wind, Landung auf Toeside' },
+  { id: 'w', n: 'Wende auf Toeside', pts: 180, sw: false, t: 'Kite auf 12 Uhr, durch den Wind, die Füße bleiben stehen' }, { id: 'wr', n: 'Gesprungene Wende', pts: 240, sw: false, t: 'Der Kite hebt dich durch den Wind, Landung auf Toeside' },
   { id: 'ho', n: 'Halse aus Toeside', pts: 80, sw: true, t: 'Kite früh umlenken, Gewicht auf die Fersen' }, { id: 'fo', n: 'Fußwechsel auf Heelside', pts: 60, sw: true, t: 'Kite hoch, erst der hintere Fuß, dann der vordere' }, { id: 'wo', n: 'Wende aus Toeside', pts: 180, sw: true, t: 'Durch den Wind, die Füße bleiben stehen' },
 ];
 // Foilboard: wie das Directional, aber ohne die gesprungene Wende. Das Foil soll dabei im Wasser bleiben
