@@ -29,7 +29,11 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Lenken | Stick links/rechts | Pfeile oder A/D |
 | Mehr oder weniger Zug | Stick hoch/runter | Pfeile oder W/S |
 | Springen, Paddeln | Knopf rechts | Leertaste |
-| Kamera, Menü | Symbole oben rechts | C, Esc |
+| Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
+| Loop im Sprung (Kiten, einfach) | rechts ins Bild tippen | Leertaste |
+| Kamera, Ton, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
+
+Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. In der Luft verschwindet alles bis auf die Höhe und eine flache Leiste mit den Tricks, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Im Profi-Modus bleiben Stick und Bar blass stehen, weil beide Daumen lenken. Die Zustände heißen `luft`, `tricks`, `turns`, `zwei` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
 
 ### Kiten
 
@@ -144,7 +148,7 @@ Beim Shove-it dreht sich das Board flach unter den Füßen, beim Kickflip um die
 
 Die Auswahl läuft Schritt für Schritt: Sportart, Revier, Windstärke, Windrichtung, Wetter, beim Kiten noch Material, danach Größe und Steuerung. Die Übersicht am Ende führt mit einem Tipp zu jedem Punkt zurück. Aus dem Spiel heraus öffnet das Menü gleich die Übersicht. Die Windrichtung stellst du an einer Windrose auf der Karte des Reviers ein, ohne Wahl weht der typische Wind. Beim Wetter gibt es Sonne, Abendsonne, Bedeckt, Regen und Nebel. Der Code dazu steht in `js/menu.js`, die Kartenbilder baut `tools/build_karten.py`.
 
-Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
+Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`). Steht beim Surfen und Paddeln ein Wellenkamm zwischen Kamera und Fahrer, hebt sich die Kamera darüber (`kamm` in `draw`).
 
 Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
 
@@ -152,9 +156,9 @@ Der Wind weht nicht überall gleich. Hinter Wald, Häusern und Dünen liegt ein 
 
 Die kleine Karte zeigt das Revier mit Norden oben: weißer Pfeil für dich, orange für die nächste Boje, helle Punkte für die anderen Kiter. Helle Flecken auf dem Wasser sind Windlöcher. Sie zeigt höchstens 1,9 km, in größeren Revieren wandert der Ausschnitt mit.
 
-Sobald du einen Sprung auflädst oder in der Luft bist, erscheint das Trick-Menü. Antippen genügt, am Rechner gehen die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
+Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Aufladen. Antippen genügt, dort gehen auch die Tasten 1 bis 6. Vor dem Absprung gewählt startet der Trick von selbst. Vier Tricks liegen zusätzlich auf dem Stick und den Pfeiltasten. Halten hängt weitere Drehungen an.
 
-- Bis zur Wahl läuft die Zeit kurz langsamer.
+- Bis zur Wahl läuft die Zeit etwa eine halbe Sekunde langsamer.
 - Blasse Tricks gehen nicht mehr, gelb umrandete werden knapp. Wer mitten im Trick landet, stürzt.
 - Verschiedene Tricks in einem Sprung erhöhen den Punktefaktor.
 - Auf dem SUP springst du mit dem Knopf „Sprung“ oder der Taste J.
@@ -181,7 +185,10 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
-| `js/world.js` | Tonkurve, Himmel mit Wolken, Wasser, Landschaften |
+| `js/wasser.js` | Wasserfläche: Kräuselung, Spiegelung, Schaum, Farbe |
+| `js/muster.js` | malt die Muster für Kräuselung und Schaum beim Start |
+| `js/spray.js` | Gischt aus Tropfen und feinem Nebel |
+| `js/world.js` | Tonkurve, Himmel mit Wolken, Landschaften |
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
@@ -193,6 +200,7 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen als Bewegungsablauf |
+| `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
@@ -217,7 +225,9 @@ Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in 
 
 `poseRider` in `js/rider.js` gibt nur Ziele vor: Becken, Brust, Hände, Füße, Blick und je Hand eine Griffachse. `Body` macht daraus eine Haltung, in der Knochenlängen und Griffe stimmen. Die Beine federn Schläge ab. Bei einem Sturz übernimmt `Ragdoll`, und das Board treibt für sich weiter.
 
-Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Haare und Texturen entstehen in `tools/build_rider.py`.
+Darüber liegt `js/schwung.js`. Es liest aus der Lage des Boards im Bild Stöße und Drehungen ab: Hüfte, Brust und freie Arme federn nach, Kopf und Schultern gehen einer Drehung voraus, der Blick bleibt ruhig, der Atem folgt der Anstrengung. Die Fahrphysik merkt davon nichts. `kiteLeben` (`js/rider.js`) macht das Gewicht beim Kiten: Laden, Strecken beim Absprung, Knie anziehen, vor dem Wasser strecken, beim Aufsetzen durchfedern.
+
+Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommunity/mpfb2) und steht dort unter CC0. Anzug, Trapez, Prallschutzweste, Haare und Texturen entstehen in `tools/build_rider.py`. In `rider-bump.jpg` steckt im roten Kanal das Relief, im grünen die Rauheit.
 
 ### Reviere
 
@@ -261,7 +271,7 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen:
 
 Alle anderen Bretter nutzen denselben Körper mit eigenen Maßen (`HULLS`). In `js/game.js` setzt `swim` Trimm und Auftrieb je Sportart, beim Wingfoil auch den Auftrieb des Foils: Er wächst mit dem Quadrat der Fahrt und reißt nahe der Oberfläche ab. Beim Start schwimmt das Board, Mast und Foil hängen ganz im Wasser. `pump` bringt mit Zügen am Wing Fahrt ins Board, ab `LIFTV` steigt es aufs Foil. `tooFast` rechnet das Aushebeln: Über etwa 43 km/h mit voller Kraft steigt das Board, bis das Foil in der Luft hängt und der Fahrer stürzt. Vorher kommt eine Warnung, Stick zurück fängt es ab. Kurven auf Surfbrett und Foil entstehen aus der Schräglage. `airStep` fliegt die Sprünge: Der Bug steigt, das Rigg trägt mit, das Heck landet zuerst. `turns` erkennt Bögen auf der Welle.
 
-Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 30 Schichten mit Licht von der Sonne. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
+Das Bild: Eine eigene Tonkurve in `js/world.js` hält Schatten durchgezeichnet. Der Himmel wird einmal je Wetter gemalt, die Haufenwolken entstehen dabei in 38 Schichten mit Licht von der Sonne. `js/wasser.js` spiegelt diesen Himmel samt Ufer und legt Schaum nach einem Muster aus Blasen und Fäden darüber: Je mehr Schaum die Karte aus `js/foam.js` meldet, desto dichter schließt es sich. In der Brandung brodelt das Weißwasser im Bild etwas höher, als die Wellenformel sagt, direkt am Brett nicht. Das Wasser liest die Schattenkarte der Sonne, deshalb fallen Fahrer, Segel und Brett als Schatten darauf. Auf dem Deck wird es ausgespart. Segel, Kite und Wing lassen in `thin` (`js/rider.js`) Licht von der Rückseite durch.
 
 Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtungen in eine Textur gemalt, mit Farbe, Normalen und Verdeckung. Im Spiel stehen dann flache Bilder da, die trotzdem richtig beleuchtet sind. Fenster, Türen, Putz und Ziegel rechnet `js/houses.js` aus der Lage auf der Wand in Metern, abends brennt in manchen Häusern Licht.
 
@@ -270,6 +280,10 @@ Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtun
 Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen. `sound` in `js/game.js` meldet ihm Wind, Fahrt, Abstand und Richtung zum Ufer.
 
 ### Kitephysik
+
+Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
+
+Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
 Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
