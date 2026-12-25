@@ -8,7 +8,8 @@ export const SWAY = 0.5; // waagerechter Ausschlag je Teilwelle, halbe Wellenhö
 const fract = x => x - Math.floor(x);
 const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const mix = (a, b, t) => a + (b - a) * t;
-export const N = 16;
+// Zahl der Teilwellen. Am Handy weniger: Jede kostet an jedem Punkt des Netzes Rechenzeit
+export const N = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches ? 10 : 16;
 // Seegang je Windstärke (Knoten): signifikante Höhe in m, Länge der Hauptwelle in m
 export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28], 33: [1.9, 40] }, reschensee: { 12: [0.12, 4], 18: [0.28, 6.6], 25: [0.55, 10.5], 33: [0.9, 15] }, ellenbogen: { 12: [0.08, 3.2], 18: [0.17, 4.8], 25: [0.32, 7.5], 33: [0.5, 10] }, gold: { 12: [0.11, 3.8], 18: [0.24, 6], 25: [0.45, 9.5], 33: [0.7, 13] },
   epplesee: { 12: [0.06, 2.6], 18: [0.14, 4.1], 25: [0.26, 6.2], 33: [0.42, 8.5] },
