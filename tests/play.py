@@ -11,11 +11,14 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ablauf
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "offline", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -545,7 +548,7 @@ def wizard(page, errors):
         if was != name: errors.append(f"Wizard: {was} statt {name}")
     haupt = lambda: page.wait_for_function("T.wizard.step === 'haupt'", timeout=5000); spielt = lambda: page.wait_for_function("document.getElementById('menu').hidden", timeout=5000); wert = lambda k: page.locator(f"[data-go={k}] b").inner_text()
     page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()"); soll(step(), "haupt")
-    page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "haupt") # ein Tipp bis ins Spiel
+    page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); page.click("#blatt >> text=Ins Menü"); soll(step(), "haupt") # ein Tipp bis ins Spiel
     page.click("[data-v=wind]"); page.click("#go"); spielt(); soll(page.evaluate("T.cfg.sport"), "wind"); page.evaluate("T.menu()") # zwei Tipps mit anderer Sportart, auch solange das Revier noch lädt
     page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 7)
     page.click("[data-go=spot]"); soll([page.locator("#go").is_hidden(), page.locator("#wback").is_hidden()], [True, False]); page.click("#wback"); soll(step(), "haupt"); page.click("[data-go=spot]"); page.click("[data-v=lauterbourg]"); haupt(); page.click("[data-go=wind]"); page.click('[data-v="25"]'); soll(step(), "haupt"); soll(wert("wind"), "Stark, 25 Knoten")
@@ -558,7 +561,7 @@ def wizard(page, errors):
     page.click("[data-v=surf]"); page.wait_for_function("T.cfg.sport === 'surf'", timeout=5000); soll(step(), "haupt"); soll(page.evaluate("T.cfg.spot"), "fluss") # Surfen geht nicht überall
     page.evaluate("Object.assign(T.cfg, { sport: 'sup', spot: 'reschensee', sup: 'foil' }), T.setup(), T.wizard.show('haupt')"); soll(page.evaluate("T.craft.sf"), True); page.click("[data-go=sup]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=normal]"); soll(step(), "haupt"); soll(page.evaluate("[T.cfg.sup, !!T.craft.sf, JSON.parse(localStorage.getItem('luv-cfg')).sup]"), ["normal", False, "normal"]); page.evaluate("Object.assign(T.cfg, { sport: 'surf', spot: 'fluss' }), T.setup(), T.wizard.show('haupt')")
     page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=fluss]"); haupt(); soll(page.locator("[data-go=wind]").count(), 0)
-    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm") # der Anflug kommt je Revier nur einmal
+    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm"); page.click("#blatt >> text=Ins Menü") # der Anflug kommt je Revier nur einmal
     # Quellen: von der Startseite erreichbar, „Fertig“ führt dorthin zurück. Die vorgeschriebenen Nennungen stehen da
     page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
     soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "haupt"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")])
@@ -882,6 +885,7 @@ def main():
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
         if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
+        if ARGS.teil in (None, "pause"): ablauf.pause(b, serve, errors)
         if ARGS.teil in (None, "kurzhalse"):
             for wind, board in ((12, "twintip"), (18, "twintip"), (25, "twintip"), (33, "twintip"), (18, "direct"), (12, "foil")):
                 rs, ab, zu = page.evaluate(KURZHALSE, [wind, board]); sw = [r["t"] for r in rs if r["sw"]]; print(f"Halse am Stick {board} {wind} kn: aus dem Switch {min(sw)} bis {max(sw)} s, sonst bis {max(r['t'] for r in rs if not r['sw'])} s, mindestens {min(r['v'] for r in rs)} km/h")

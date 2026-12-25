@@ -10,6 +10,8 @@ export class Sound {
       this.low = ch('lowpass', 170, 0.3); this.mid = ch('bandpass', 480, 0.7); this.whi = ch('bandpass', 1500, 9); this.hiss = ch('highpass', 1400, 0.3); this.gur = ch('bandpass', 520, 1.6); this.sea = ch('lowpass', 380, 0.3); this.leaf = ch('bandpass', 3600, 0.6); this.rain = ch('highpass', 2600, 0.3);
       const o = x.createOscillator(), og = x.createGain(); o.type = 'triangle'; o.frequency.value = 190; og.gain.value = 0; o.connect(og).connect(this.m); o.start(); this.hum = { F: o, g: og }; Object.assign(this, { on: true, gu: 1, gt: 1, gn: 0, sl: 0, wave: 1.5, bird: 2, cow: 3, lap: 0 }); } catch { }
   }
+  // Pause und Hintergrund: Der ganze Ton steht still
+  ruhe(v) { if (this.on) this.x[v ? 'suspend' : 'resume']().catch(() => {}); }
   mute(v) { this.muted = v; if (this.on) this.m.gain.value = v ? 0 : 0.5; }
   // aw scheinbarer Wind, v Fahrt, fly Luft oder Sturz, foil, slam Schlag aufs Wasser, line Leinenzug, shore Abstand zum Ufer, pan Richtung dorthin, Hs Wellenhöhe, wave Brandung, river, trees, alp, rain, gulls Liste [Abstand, Richtung]
   tick(dt, q) {
