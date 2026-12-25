@@ -290,6 +290,12 @@ Der Kiteloop im einfachen Modus (`loopFly`) fliegt einen Kreis, dessen Radius mi
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 
+Drei Dinge hängen an Höhe und Anströmung des Kites:
+
+- **Windprofil** (`hoehenWind`): Über Wasser wächst der Wind mit der Höhe etwa wie h^0,12. Tief am Fensterrand hat der Kite rund ein Zehntel weniger Wind als im Zenit, im hohen Sprung etwas mehr. In der üblichen Flughöhe beim Fahren bleibt es beim Faktor 1,1 zum Wind am Wasser.
+- **Gewicht und Trägheit** (`schwer`, `traege`): Die Luftkraft wächst mit dem Quadrat der Anströmung, das Gewicht bleibt. Bei wenig Wind sackt ein großer Kite deshalb stärker durch und folgt der Bar zäh, im Sturm steht ein kleiner Kite fest und reagiert sofort. Beide Faktoren sind 1 für 12 m² bei 18 Knoten in Fahrt.
+- **Lenkung braucht Zug:** Unter etwa 90 N Leinenzug kommt vom Lenken nur noch ein Drittel am Kite an. Ein Kite mit losen Leinen lässt sich kaum drehen.
+
 Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht samt Leinen nicht mehr, kommt er auf den Fahrer zu: `K.s` ist die Lose in Metern. Das passiert vor allem, wenn man bei wenig Wind oder mit viel Fahrt auf den Kite zufährt. Werden die Leinen wieder straff, gibt es einen Ruck. Bleiben sie lose, stallt der Kite (`stallFly`):
 
 - **Frontstall:** Bar offen, oder der Fahrer hat den Kite überholt. Die Nase klappt zum Fahrer, der Kite fällt ins Windfenster und öffnet sich dort mit viel Zug. Rettung: anluven und kurz an der Bar ziehen.

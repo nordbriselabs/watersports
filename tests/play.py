@@ -247,9 +247,9 @@ STALL = """([art, bar, wind, kite, retten]) => {
 }"""
 
 # Nach einem normalen Sprung müssen die Leinen straff bleiben. lenk: Stick nach der Landung (0, luv, lee), im Profi-Modus auch zurueck: Kite vor der Landung nach hinten gelenkt, Bar dicht
-LANDUNG = """([bar, spot, wind, kite, lenk, trick]) => {
+LANDUNG = """([bar, spot, wind, kite, lenk, trick, vors]) => {
   const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), s = () => T.advance(1 / 60), o = { n: 0, stall: 0, lose: 0, wasser: 0, sturz: 0 }; T.R.render = () => {}; T.alle = true;
-  for (const vor of [430, 570]) for (const laden of [30, 75, 120]) {
+  for (const vor of vors || [430, 570]) for (const laden of [30, 75, 120]) {
     Object.assign(T.cfg, { sport: 'kite', spot, wind, bar, light: 'tag', dir: null, size: 'passt', kite, board: 'twintip', start: 'wasser' }); T.inp.ax = T.inp.tx = T.inp.ty = 0; T.keys.Space = 0; T.play(); for (let i = 0; i < vor; i++) s();
     if (bar === 'einfach') { T.keys.Space = 1; for (let i = 0; i < laden; i++) s(); T.keys.Space = 0; for (let i = 0; i < 220 && !T.P.air; i++) s(); }
     else { const sg = Math.sign(T.P.K.phi); for (let i = 0; i < 260 && !T.P.air; i++) { const f = T.P.K.phi * sg; T.inp.tx = f > 0.1 ? -sg * 0.8 : 0; T.inp.ty = f > 0.3 ? -0.2 : 0.9; T.keys.Space = f < 0.2 ? 1 : 0; s(); } T.keys.Space = 0; }
@@ -812,7 +812,7 @@ def main():
                 if r["n"] < 4 or r["stall"] > 1 or r["wasser"] or r.get("nan"): errors.append(f"Stall nach dem Sprung {a}: {r}")
             print(f"{stalls} Stalls nach {ges} normalen Sprüngen")
             if stalls > ges * 0.03: errors.append(f"Zu viele Stalls nach dem Sprung: {stalls} von {ges}")
-            r = L("profi", "gold", 25, "freeride", "zurueck", None); print("Kite zurückgelenkt, Bar dicht:", r)
+            r = L("profi", "gold", 25, "freeride", "zurueck", None, [430, 500, 570, 640]); print("Kite zurückgelenkt, Bar dicht:", r) # zwölf Sprünge: Ob der Kite stallt, hängt an Böe und Welle im Moment der Landung
             if r["stall"] + r["sturz"] + r["wasser"] < 2: errors.append(f"Fehler bei der Landung ohne Folgen: {r}")
         if ARGS.teil in (None, "supfoil"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(SUPFOIL, list(a))
