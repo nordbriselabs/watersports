@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><title>Luv und Lee</title>
 <meta name="claude:search" content="3D-Wassersportspiel im Browser: Surfen, Windsurfen, Kitesurfen, Wingfoilen und Stand-up-Paddling auf dem Baggersee von Lauterbourg, am Brouwersdam, auf dem Reschensee, vor Sylt und Fehmarn und auf einer Flusswelle. Man steuert per Touch oder Tastatur, nutzt Wind und Wellen, springt Tricks und fährt Bojen an. Wassersport-Simulation, Surf Game, Kite Game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" href="assets/schrift/saira-condensed-800.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(assets/schrift/saira-condensed-500.woff2) format("woff2")}@font-face{font-family:"Saira Condensed";font-weight:600;font-display:swap;src:url(assets/schrift/saira-condensed-600.woff2) format("woff2")}@font-face{font-family:"Saira Condensed";font-weight:700;font-display:swap;src:url(assets/schrift/saira-condensed-700.woff2) format("woff2")}@font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(assets/schrift/saira-condensed-800.woff2) format("woff2")}</style>
 <style>
 :root{color-scheme:dark;--ink:#f6f3ea;--deep:#0b2a36;--sun:#e2572b;--line:rgba(246,243,234,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}
@@ -70,7 +70,7 @@ h1{font-size:clamp(38px,11vw,52px);line-height:1;margin:6px 0 12px;font-weight:8
  <div id="wn"><button id="wback">Zurück</button><span id="wz" role="status" hidden></span><button id="wq">Quellen</button><button class="go" id="go">Weiter</button></div>
 </div></div>
 <div id="fade"></div><div id="load"><b>Luv und Lee</b><span id="lt">Wind und Wellen werden geladen</span></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./js/lib/three.module.min.js"}}</script>
 <script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Das Spiel konnte nicht starten: '+(e.message||'3D-Bibliothek nicht erreichbar')},true)</script>
 <script type="module" src="./js/intro.js"></script>
 <script type="module" src="./js/game.js"></script>

@@ -10,7 +10,7 @@ Es gibt keinen Build-Schritt, ein einfacher Webserver reicht:
 npm start        # http://localhost:8080
 ```
 
-Three.js 0.180.0 und die Schrift kommen per CDN, das Spiel braucht also eine Internetverbindung.
+Three.js 0.180.0 liegt in `js/lib`, die Schrift Saira Condensed (SIL Open Font License) in `assets/schrift`, jeweils mit Lizenztext. Das Spiel lädt nichts von fremden Servern. Nach einem Update von `three` in `package.json` die beiden Dateien aus `node_modules/three/build` neu kopieren, `tests/play.py` prüft, dass sie gleich sind.
 
 ## Intro
 
@@ -260,7 +260,7 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie au
 - Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, [Orthofoto 2023](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 - Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
 - Übrige Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus
-- Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)
+- Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/). Die daraus abgeleiteten Kartendaten in `assets/spots/*.bin` stehen ebenfalls unter der ODbL
 
 ### Ufer
 

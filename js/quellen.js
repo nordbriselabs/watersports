@@ -10,8 +10,8 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
     ['Übrige Höhen: ', ['Terrain Tiles', 'https://registry.opendata.aws/terrain-tiles/'], ' von Mapzen. Darin SRTM und GMTED2010 (U.S. Geological Survey), ETOPO1 (U.S. National Oceanic and Atmospheric Administration), Digitales Geländemodell Österreich (offene Daten Österreichs) und EU-DEM, erstellt mit Daten und Informationen von Copernicus, finanziert von der Europäischen Union'],
   ]],
   ['Karten', [
-    ['Ufer, Wald, Häuser und Straßen: ', ['Overture Maps Foundation', 'https://overturemaps.org'], ', ', ['© OpenStreetMap-Mitwirkende', 'https://www.openstreetmap.org/copyright'], ', ', ['ODbL', 'https://opendatacommons.org/licenses/odbl/']],
-    ['Alle Daten sind für das Spiel bearbeitet. Zum Navigieren taugen sie nicht.'],
+    ['Ufer, Wald, Häuser und Straßen: ', ['Overture Maps Foundation', 'https://overturemaps.org'], ', ', ['© OpenStreetMap-Mitwirkende', 'https://www.openstreetmap.org/copyright'], ', ', ['ODbL', 'https://opendatacommons.org/licenses/odbl/'], '. Die daraus abgeleiteten Kartendaten im Spiel stehen ebenfalls unter der ODbL'],
+    ['Alle Daten sind für das Spiel bearbeitet. Zum Navigieren taugen sie nicht. Wo du in echt aufs Wasser darfst, regeln Gemeinde und Verein vor Ort, nicht dieses Spiel.'],
   ]],
   ['Figur und Technik', [
     ['Körpermodell: ', ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], ', MIT. Schrift: ', ['Saira Condensed', 'https://fonts.google.com/specimen/Saira+Condensed'], ', SIL Open Font License'],

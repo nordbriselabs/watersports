@@ -564,15 +564,14 @@ def browser(p):
     return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 
 
+FREMD = []
 def serve(route):
     url = route.request.url.split("#")[0]
-    if "/three@" in url:
-        f = THREE / url.rsplit("/", 1)[-1]
-    elif url.startswith("http://game.test/"):
+    if url.startswith("http://game.test/"):
         f = ROOT / (url.removeprefix("http://game.test/") or "index.html")
-    else:
-        return route.abort()
-    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream"}.get(f.suffix, "text/html"))
+    else: # das Spiel darf nichts von fremden Servern laden
+        FREMD.append(url); return route.abort()
+    route.fulfill(body=f.read_bytes(), content_type={".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream", ".woff2": "font/woff2"}.get(f.suffix, "text/html"))
 
 
 # Strandstart in Lauterbourg: Helfer und Fahrer stehen an Land, der Kite steigt am Fensterrand, am Ende fährt der Fahrer
@@ -637,7 +636,7 @@ def main():
     with sync_playwright() as p:
         b = browser(p)
         if ARGS.teil in (None, "intro"): intro(b, errors)
-        if ARGS.teil == "intro": b.close(); print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
+        if ARGS.teil == "intro": b.close(); errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]; print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
         page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", serve)
@@ -662,6 +661,10 @@ def main():
         if ARGS.teil in (None, "menue"):
             page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
             wizard(page, errors)
+            for w in (500, 600, 700, 800):
+                if not page.evaluate("async w => (await document.fonts.load(`${w} 20px 'Saira Condensed'`, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
+            for n in ("three.module.min.js", "three.core.min.js"):
+                if (ROOT / "js/lib" / n).read_bytes() != (THREE / n).read_bytes(): errors.append(f"js/lib/{n} passt nicht zu node_modules/three")
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:
                 for sport in ("kite", "wind", "wing"):
@@ -1020,6 +1023,7 @@ def main():
             if r["bad"] or r["lee"] < -0.15:
                 errors.append(f"Kite {wind} kn: verlässt das Windfenster oder ungültige Werte")
         b.close()
+    errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]
     print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung")
     return bool(errors)
 
