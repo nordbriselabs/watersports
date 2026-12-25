@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "stall", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "stall", "landung", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -118,14 +118,15 @@ TURNS = """wind => {
 # Liefert je Kurs km/h und den gefahrenen Winkel zum Wind über Grund. Dazu die Zeit bis 25 km/h.
 POLAR = """wind => {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = {};
-  const run = (name, ctl) => {
+  const einmal = ctl => {
     Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind, bar: 'einfach' }); T.play(); let sum = 0, n = 0, x = 0, z = 0, t25 = 0;
     for (let i = 0; i < 1800; i++) {
       const o = wrap(T.P.yaw - Math.atan2(T.W.x, T.W.z)); T.inp.ax = ctl(i / 60, Math.sign(o) || 1, Math.abs(o)); T.advance(1 / 60); const v = Math.hypot(T.P.vx, T.P.vz) * 3.6;
       if (!t25 && v > 25) t25 = i / 60; if (i === 600) { x = T.P.x; z = T.P.z; } if (i >= 600) { sum += v; n++; }
     }
-    T.inp.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; out[name] = [Math.round(sum / n), Math.round(Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3), +t25.toFixed(1)];
+    T.inp.ax = 0; const dx = T.P.x - x, dz = T.P.z - z; return [sum / n, Math.acos(-(dx * T.W.x + dz * T.W.z) / Math.hypot(dx, dz) / Math.hypot(T.W.x, T.W.z)) * 57.3, t25];
   };
+  const run = (name, ctl) => { const l = Array.from({ length: 5 }, () => einmal(ctl)), m = i => l.reduce((s, e) => s + e[i], 0) / l.length; out[name] = [Math.round(m(0)), Math.round(m(1)), +m(2).toFixed(1)]; }; // mehrere Läufe, sonst entscheidet eine einzelne Böe
   run('halb', () => 0); run('hoch', (t, s) => t > 6 && t < 7.2 ? -s : 0); run('voll', (t, s) => t > 6 ? -s : 0); run('raum', (t, s, o) => t > 6 ? Math.max(-0.4, Math.min(0.4, (o - 1.25) * 3)) * s : 0);
   return out;
 }"""
@@ -243,6 +244,21 @@ STALL = """([art, bar, wind, kite, retten]) => {
   K.s = 1.5; K.stall = art; K.sz = K.re = 0; K.sd = 0.4; const ky = K.k.y; let t = 0;
   for (let i = 0; i < 900; i++) { const an = retten && i > 24; hin(o.ende ? 1.5 : an ? 1.75 : 0.35); T.inp.ty = o.ende ? 0 : an ? (art === 'front' ? 0.6 : -1) : (art === 'front' ? -0.3 : 0.9); T.advance(1 / 60); if (i % 10 === 0) { T.draw(1 / 60); o.sag = Math.max(o.sag, T.st.sl); if (T.scene.children.some(c => !isFinite(c.position.x))) o.nan = 1; } if (!o.ende && (K.down > 0 || !K.stall)) { o.ende = K.down > 0 ? 'wasser' : 'gefangen'; t = i; o.sek = +(i / 60).toFixed(1); o.msg = T.msg(); o.tiefer = K.k.y < ky; } if (o.ende && i < t + 90) o.ruck = Math.max(o.ruck, Math.round(K.T)); if (o.ende && i > t + 420) break; }
   T.inp.ax = T.inp.ty = 0; o.wieder = K.down <= 0 && !K.stall && K.k.y > 0.1; o.sturz = T.dead > 0 ? T.msg() : ''; return o;
+}"""
+
+# Nach einem normalen Sprung müssen die Leinen straff bleiben. lenk: Stick nach der Landung (0, luv, lee), im Profi-Modus auch zurueck: Kite vor der Landung nach hinten gelenkt, Bar dicht
+LANDUNG = """([bar, spot, wind, kite, lenk, trick]) => {
+  const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), s = () => T.advance(1 / 60), o = { n: 0, stall: 0, lose: 0, wasser: 0, sturz: 0 }; T.R.render = () => {}; T.alle = true;
+  for (const vor of [430, 570]) for (const laden of [30, 75, 120]) {
+    Object.assign(T.cfg, { sport: 'kite', spot, wind, bar, light: 'tag', dir: null, size: 'passt', kite, board: 'twintip', start: 'wasser' }); T.inp.ax = T.inp.tx = T.inp.ty = 0; T.keys.Space = 0; T.play(); for (let i = 0; i < vor; i++) s();
+    if (bar === 'einfach') { T.keys.Space = 1; for (let i = 0; i < laden; i++) s(); T.keys.Space = 0; for (let i = 0; i < 220 && !T.P.air; i++) s(); }
+    else { const sg = Math.sign(T.P.K.phi); for (let i = 0; i < 260 && !T.P.air; i++) { const f = T.P.K.phi * sg; T.inp.tx = f > 0.1 ? -sg * 0.8 : 0; T.inp.ty = f > 0.3 ? -0.2 : 0.9; T.keys.Space = f < 0.2 ? 1 : 0; s(); } T.keys.Space = 0; }
+    if (!T.P.air) continue; if (trick) { for (let i = 0; i < 12; i++) s(); T.choose(trick); } const ks = Math.sign(T.P.K.ks);
+    for (let i = 0; i < 900 && T.P.air; i++) { if (bar === 'profi') { T.inp.ty = lenk === 'zurueck' ? 1 : 0.5; T.inp.tx = lenk === 'zurueck' && T.P.vy < 0 ? -ks : 0; } s(); }
+    T.inp.tx = 0; T.inp.ty = lenk === 'zurueck' ? 1 : 0; if (T.dead > 0) { o.sturz++; continue; } o.n++; const sg = Math.sign(wr(T.P.yaw - Math.atan2(T.W.x, T.W.z))); let st = 0, lo = 0;
+    for (let i = 0; i < 300 && !(T.dead > 0); i++) { T.inp.ax = i < 60 ? (lenk === 'luv' ? -sg : lenk === 'lee' ? sg : 0) * 0.8 : 0; s(); const K = T.P.K; if (K.stall) st = 1; if (K.s > 0.6) lo = 1; if (!isFinite(K.k.x + K.T + T.P.x)) o.nan = 1; if (K.down > 0) { o.wasser++; break; } }
+    o.stall += st; o.lose += lo; }
+  T.inp.ax = T.inp.ty = 0; T.alle = false; return o;
 }"""
 
 # SUP mit Vollgas-Knopf und SUP-Foil: abheben, pumpen, gleiten, Welle, Sprünge
@@ -781,6 +797,15 @@ def main():
             for art in ("front", "back"):
                 r = L(art, "profi", 18, "freeride", 0); print("Nicht gerettet:", art, r)
                 if r["ende"] != "wasser" or art.capitalize() + "stall" not in r["msg"] or not r["wieder"]: errors.append(f"Ohne Rettung {art}: {r}")
+        if ARGS.teil in (None, "landung"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(LANDUNG, list(a)); ges = stalls = 0
+            for a in [("einfach", s, w, k, l, None) for s, w, k in (("gold", 12, "matte"), ("gold", 18, "matte"), ("gold", 25, "freeride"), ("gold", 25, "matte"), ("lauterbourg", 18, "matte"), ("lauterbourg", 25, "wave"), ("lauterbourg", 33, "c"), ("brouwersdam", 18, "freeride")) for l in ("0", "luv")] + [("einfach", "gold", 18, "freeride", "0", "b"), ("einfach", "gold", 25, "freeride", "0", "l")] + [("profi", s, 25, "freeride", l, None) for s in ("gold", "lauterbourg") for l in ("0", "luv")]:
+                r = L(*a); ges += r["n"]; stalls += r["stall"]; print("Nach dem Sprung:", a, r)
+                if r["n"] < 4 or r["stall"] > 1 or r["wasser"] or r.get("nan"): errors.append(f"Stall nach dem Sprung {a}: {r}")
+            print(f"{stalls} Stalls nach {ges} normalen Sprüngen")
+            if stalls > ges * 0.03: errors.append(f"Zu viele Stalls nach dem Sprung: {stalls} von {ges}")
+            r = L("profi", "gold", 25, "freeride", "zurueck", None); print("Kite zurückgelenkt, Bar dicht:", r)
+            if r["stall"] + r["sturz"] + r["wasser"] < 2: errors.append(f"Fehler bei der Landung ohne Folgen: {r}")
         if ARGS.teil in (None, "supfoil"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(SUPFOIL, list(a))
             r = L("normal", "reschensee", 12, "voll", 60, 1.57); print("SUP Vollgas:", r)
