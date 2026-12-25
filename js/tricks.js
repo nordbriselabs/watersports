@@ -109,6 +109,10 @@ export const TURNS_D = [
   { id: 'w', n: 'Wende mit Fußwechsel', pts: 180, sw: false, t: 'Kite auf 12 Uhr, durch den Wind, umspringen' }, { id: 'wr', n: 'Gesprungene Wende', pts: 240, sw: false, t: 'Der Kite hebt dich durch den Wind, Landung auf Toeside' },
   { id: 'ho', n: 'Halse aus Toeside', pts: 80, sw: true, t: 'Kite früh umlenken, Gewicht auf die Fersen' }, { id: 'fo', n: 'Fußwechsel auf Heelside', pts: 60, sw: true, t: 'Kite hoch, erst der hintere Fuß, dann der vordere' }, { id: 'wo', n: 'Wende aus Toeside', pts: 180, sw: true, t: 'Durch den Wind, die Füße bleiben stehen' },
 ];
+// Foilboard: wie das Directional, aber ohne die gesprungene Wende. Das Foil soll dabei im Wasser bleiben
+export const TURNS_F = TURNS_D.filter(t => t.id !== 'wr');
+/* Tricks mit dem Foilboard: Grabs, einfache Rollen und der Kiteloop. Das Brett bleibt an den Füßen, der Mast ist zum Drehen in der Luft zu lang */
+TRICKS.kfoil = TRICKS.direct.filter(t => ['g', 'me', 'bg', 'sf', 'fg', 'tg', 'l', 'b', 'ng', 'f', 'fs', 'bb'].includes(t.id));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, bump = p => ss(0, 0.32, p) * (1 - ss(0.66, 1, p)), TAU = Math.PI * 2;
 // Erfahrung bis zum nächsten Level: Landungen, Bojen, Bögen auf der Welle und Seitenwechsel bringen ihre Punkte, jeder gefahrene Meter einen halben. Jede Sportart zählt für sich
 const STUFEN = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000];
