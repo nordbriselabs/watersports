@@ -342,3 +342,7 @@ python3 tests/play.py --teil 25   # nur ein Teil: intro, fahrten, reviere, revie
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
+
+## Version und Aktualität
+
+Im Startmenü steht neben „Quellen“ die Version, zum Beispiel `v2026.12.25-0919`. Das ist der Zeitpunkt des Deployments in deiner Ortszeit (`Last-Modified` der Seite), sie muss nicht gepflegt werden. `sw.js` fragt jede Datei beim Server nach, damit nach einem Deployment nichts Altes aus dem Browser-Cache kommt.
