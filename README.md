@@ -294,7 +294,10 @@ Die Leinen können durchhängen (`losen`). Trägt der Wind am Kite sein Gewicht 
 - **Frontstall:** Bar offen, oder der Fahrer hat den Kite überholt. Die Nase klappt zum Fahrer, der Kite fällt ins Windfenster und öffnet sich dort mit viel Zug. Rettung: anluven und kurz an der Bar ziehen.
 - **Backstall:** Bar herangezogen, im Profi-Modus auch ohne Lose, wenn man die Bar bei wenig Wind lange dichtzieht. Der Kite fliegt rückwärts und sinkt. Rettung: Bar wegschieben.
 
-Im einfachen Modus stellt der Fahrer die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung und am Anfang eines Seitenwechsels stallt der Kite dort nicht. Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
+Im einfachen Modus stellt der Fahrer die Bar selbst, du musst nur gegen den Wind lenken. Im Sprung, in den ersten Sekunden nach der Landung und am Anfang eines Seitenwechsels stallt der Kite dort nicht.
+
+Kurz vor der Landung taucht der Kite nach Lee ins Windfenster (`tauch` in `kiteSim`), damit er Druck behält, wenn der Fahrtwind von unten wegfällt. Danach läuft das Board erst auf den Kite zu und luvt an, sobald er wieder zieht. Im Profi-Modus entfällt das Tauchen, wenn man den Kite vor der Landung zurücklenkt: Dann werden die Leinen lose. Den Test startet `--teil landung`.
+ Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
 
 Im einfachen Modus führt das Spiel die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
 
