@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "stall", "landung", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -261,6 +261,20 @@ LANDUNG = """([bar, spot, wind, kite, lenk, trick, vors]) => {
     o.stall += st; o.lose += lo; }
   T.inp.ax = T.inp.ty = 0; T.alle = false; return o;
 }"""
+
+# Haltung beim Kiten: Bei viel Wind bleiben beide Hände an der Bar, bei wenig Wind lässt er die hintere ruhig los und greift nicht hektisch nach.
+HAENDE = """([wind, spot]) => { const draw = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot, wind, bar: 'einfach', light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip', start: 'wasser' }); T.play(); for (let i = 0; i < 400; i++) T.advance(1 / 60);
+  const S = T.rider.sw, r = { frei: 0, kurz: 0, arm: 0, rauh: 0 }; let an = false, seit = 0 ; S.t = 0; for (let i = 0; i < 2700; i++) { T.advance(1 / 60); T.draw(1 / 60); const on = S.frei > 0.12; if (on !== an) { if (!on && seit < 45) r.kurz++; an = on; seit = 0; } seit++; r.frei += on / 2700; if (on) r.arm = Math.max(r.arm, S.arm.x.length() * (S.weich ?? 1)); r.rauh = Math.max(r.rauh, S.rauh || 0); }
+  T.R.render = draw; for (const k in r) r[k] = +r[k].toFixed(2); return r; }"""
+# Nach dem Sprung fährt er weiter wie vorher: Ferse nach Luv, auch wenn der Kite beim Aufsetzen tief vor dem Wind kurz von der anderen Seite zieht. bug: 1 erst halsen und auf dem anderen Bug springen
+FUESSE = """([bar, spot, wind, trick, bug]) => { const draw = T.R.render; T.R.render = () => {}; T.alle = true; const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), lee = () => Math.sign(wr(T.P.yaw - Math.atan2(T.W.x, T.W.z))), s = () => T.advance(1 / 60), r = { n: 0, switch: 0, kurs: 0 };
+  for (const vor of [500, 640, 780, 850]) { Object.assign(T.cfg, { sport: 'kite', spot, wind, bar, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip', start: 'wasser' }); T.inp.ax = T.inp.tx = T.inp.ty = 0; T.keys.Space = 0; T.play(); for (let i = 0; i < vor; i++) s();
+    if (bug) { const a = lee(); T.wende('w'); for (let i = 0; i < 700 && (T.P.mv || i < 5); i++) s(); for (let i = 0; i < 240; i++) s(); if (lee() === a) continue; }
+    if (bar === 'einfach') { T.keys.Space = 1; for (let i = 0; i < 90; i++) s(); T.keys.Space = 0; for (let i = 0; i < 220 && !T.P.air; i++) s(); }
+    else { const sg = Math.sign(T.P.K.phi); for (let i = 0; i < 260 && !T.P.air; i++) { const f = T.P.K.phi * sg; T.inp.tx = f > 0.1 ? -sg * 0.8 : 0; T.inp.ty = f > 0.3 ? -0.2 : 0.9; T.keys.Space = f < 0.2 ? 1 : 0; s(); } T.keys.Space = 0; T.inp.tx = 0; T.inp.ty = 0.5; }
+    if (!T.P.air) continue; if (trick) { for (let i = 0; i < 12; i++) s(); T.choose(trick); } const a = lee(); for (let i = 0; i < 1200 && T.P.air; i++) s(); T.inp.ty = 0; if (T.dead > 0) continue; r.n++; if (lee() !== a) r.kurs++;
+    let sw = 0; for (let i = 0; i < 180 && !(T.dead > 0) && !T.P.air; i++) { s(); if (T.st.face * lee() > 0) sw++; } if (sw > 5) r.switch++; }
+  T.inp.ty = 0; T.alle = false; T.R.render = draw; return r; }"""
 
 # SUP mit Vollgas-Knopf und SUP-Foil: abheben, pumpen, gleiten, Welle, Sprünge
 SUPFOIL = """([sup, spot, wind, art, sec, kurs]) => {
@@ -793,6 +807,14 @@ def main():
             for sport, spot, bar in [("kite", p, "einfach") for p in NEU] + [("surf", "fluss", "einfach"), ("surf", "brouwersdam", "einfach"), ("sup", "gold", "einfach"), ("wing", "ellenbogen", "einfach"), ("wind", "reschensee", "einfach"), ("kite", "lauterbourg", "profi")]:
                 r = page.evaluate(FLUG, [sport, spot, bar]); print(f"Überflug {sport} {spot} {bar}: {r}")
                 if r.get("bad") or not (r["zu"] and r["offen"] and r["direkt"]) or not 7 < r["t"] < 8 or r["kurz"] > 1.2 or r["tief"] < 0.3 or r["nah"] > 16 or r["ruck"] > 6 or r["dreh"] > 8 or r["ende"] > 1 or r["v"] < (5 if sport == "sup" else 15): errors.append(f"Überflug {sport}/{spot}: {r}")
+        if ARGS.teil in (None, "haltung"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for wind, spot in ((12, "gold"), (18, "gold"), (25, "gold"), (33, "gold"), (33, "brouwersdam")):
+                r = page.evaluate(HAENDE, [wind, spot]); print(f"Hintere Hand {wind} kn {spot}:", r)
+                if wind >= 25 and r["frei"] > 0 or wind == 12 and not r["frei"] or r["kurz"] or r["arm"] > 0.1: errors.append(f"Hintere Hand schlackert bei {wind} kn {spot}: {r}")
+            for a in (("einfach", "gold", 25, None, 0), ("einfach", "gold", 33, "b", 0), ("einfach", "brouwersdam", 18, None, 0), ("einfach", "gold", 25, None, 1), ("einfach", "brouwersdam", 25, "l", 1), ("profi", "gold", 25, None, 0)):
+                r = page.evaluate(FUESSE, list(a)); print("Füße nach dem Sprung:", a, r)
+                if r["n"] < 2 or r["switch"] or r["kurs"]: errors.append(f"Landet switch {a}: {r}")
         if ARGS.teil in (None, "leben"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:
