@@ -1,4 +1,4 @@
-// Quellen und Lizenzen, im Menü hinter „Quellen“. Mehrere Lizenzen verlangen die Nennung. Kommen neue Daten dazu, hier und in der README eintragen
+// Quellen, Lizenzen und was das Spiel speichert, im Menü hinter „Quellen“. Mehrere Lizenzen verlangen die Nennung. Kommen neue Daten dazu, hier und in der README eintragen
 const BY = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.de'], AHN = ['AHN', 'https://www.ahn.nl'];
 export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text und Links [Text, Adresse]
   ['Luftbilder und Höhen', [
@@ -15,5 +15,8 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
   ]],
   ['Figur und Technik', [
     ['Körpermodell: ', ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], ', MIT. Schrift: ', ['Saira Condensed', 'https://fonts.google.com/specimen/Saira+Condensed'], ', SIL Open Font License'],
+  ]],
+  ['Deine Daten', [
+    ['Einstellungen, Punkte und Level speichert das Spiel nur in deinem Browser. Löschst du dort die Websitedaten, sind sie weg. Es gibt keine Cookies und kein Tracking, und nichts wird von fremden Servern geladen. Alles Weitere steht im ', ['Datenschutz', 'https://nordbriselabs.de/datenschutz.html']],
   ]],
 ];

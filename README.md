@@ -252,7 +252,7 @@ Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Fel
 
 Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
 
-Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der ersten Seite des Menüs hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein:
+Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der ersten Seite des Menüs hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein. Daneben führen Links zu Impressum und Datenschutz von nordbriselabs.de:
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
 - Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)

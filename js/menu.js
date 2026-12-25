@@ -98,7 +98,7 @@ export function createMenu(g) {
 
   function show(s) {
     const all = steps(), buch = s === 'tricks' || s === 'quellen'; if (!all.includes(s) && !buch) s = all.at(-1); step = s; if (s === 'ende') back = false; const i = all.indexOf(s), [title, ...body] = BODY[s](), end = s === 'ende', h = $('wt');
-    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = s !== 'tricks'; $('wq').hidden = s !== 'sport'; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
+    $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('dots').hidden = buch; $('wz').hidden = s !== 'tricks'; $('recht').hidden = s !== 'sport'; $('dots').replaceChildren(...all.map((_, j) => el('i', j <= i ? 'on' : ''))); $('dots').setAttribute('aria-label', `Schritt ${i + 1} von ${all.length}`);
     $('hint').textContent = end ? ((cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : '';
     $('wback').hidden = !i || buch; $('wback').textContent = back ? 'Abbrechen' : 'Zurück'; $('go').textContent = end ? 'Aufs Wasser' : back || s === 'quellen' ? 'Fertig' : i ? 'Weiter' : g.seen ? 'Wie zuletzt' : 'Weiter'; h.focus({ preventScroll: true }); $('menu').scrollTop = 0;
   }
