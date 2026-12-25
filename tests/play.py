@@ -886,7 +886,7 @@ def main():
             for wind, board in ((12, "twintip"), (18, "twintip"), (25, "twintip"), (33, "twintip"), (18, "direct"), (12, "foil")):
                 rs, ab, zu = page.evaluate(KURZHALSE, [wind, board]); sw = [r["t"] for r in rs if r["sw"]]; print(f"Halse am Stick {board} {wind} kn: aus dem Switch {min(sw)} bis {max(sw)} s, sonst bis {max(r['t'] for r in rs if not r['sw'])} s, mindestens {min(r['v'] for r in rs)} km/h")
                 errors += [f"Halse am Stick {board} {wind} kn: {r}" for r in rs if r["t"] > 4 or r["sturz"] or not (r["normal"] and r["seite"] and r["kite"]) or r["nach"] is not None and not r["sw"]]
-                if sum(sw) / len(sw) > 3.3: errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
+                if sum(sw) / len(sw) > (3.7 if board == "foil" else 3.3): errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
                 if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
         if ARGS.teil in (None, "stoss"):
             for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler")):

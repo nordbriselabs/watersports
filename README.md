@@ -114,7 +114,7 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 | Wende | normal | normal | neu |
 | Wende mit 180° Rotation | normal | switch | neu |
 
-Die Halse am Stick ist eine kurze Kurve, auch aus dem Switch zurück in die normale Stellung: Vom Druck auf den Stick bis zum Halbwindkurs auf der neuen Seite vergehen bei 18 Knoten rund 2,5 Sekunden, bei 12 Knoten mit großem Kite rund 3. Einmal angefangen, läuft sie von selbst durch, egal wie weit der Stick ausgelenkt ist. Gegenlenken bricht sie ab. Den Bogen rechnet `halsBogen` (`js/game.js`), den Test startet `--teil kurzhalse`.
+Die Halse am Stick ist eine kurze Kurve, auch aus dem Switch zurück in die normale Stellung: Vom Druck auf den Stick bis zum Halbwindkurs auf der neuen Seite vergehen bei 18 Knoten rund 2,5 Sekunden, bei 12 Knoten mit großem Kite rund 3. Auf dem Foil sind es rund 3,5, denn dort begrenzt die Schräglage den Bogen, sonst käme die Flügelspitze aus dem Wasser. Einmal angefangen, läuft sie von selbst durch, egal wie weit der Stick ausgelenkt ist. Gegenlenken bricht sie ab. Den Bogen rechnet `halsBogen` (`js/game.js`), den Test startet `--teil kurzhalse`.
 
 Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
