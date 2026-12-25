@@ -114,6 +114,8 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 | Wende | normal | normal | neu |
 | Wende mit 180° Rotation | normal | switch | neu |
 
+Die Halse am Stick ist eine kurze Kurve, auch aus dem Switch zurück in die normale Stellung: Vom Druck auf den Stick bis zum Halbwindkurs auf der neuen Seite vergehen bei 18 Knoten rund 2,5 Sekunden, bei 12 Knoten mit großem Kite rund 3. Einmal angefangen, läuft sie von selbst durch, egal wie weit der Stick ausgelenkt ist. Gegenlenken bricht sie ab. Den Bogen rechnet `halsBogen` (`js/game.js`), den Test startet `--teil kurzhalse`.
+
 Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
 Das Directional hat eine eigene Liste (`TURNS_D`):
@@ -383,7 +385,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

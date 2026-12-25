@@ -291,11 +291,12 @@ function turnTo(id) {
 function turnEnd(ok) {
   const m = P.mv, d = techniken().find(t => t.id === m.id); P.mv = null; P.jibe = 0; if (ok) { P.tw = m.id === 'hi' || m.id === 'wr' || m.id === 'fi' || (m.id === 'e' || m.id === 'w') && direkt(); P.umst = m.id === 'e' && P.tw ? 0.55 : 0; /* nach der einfachen Halse fährt das Directional kurz auf den Zehen, dann wechselt er die Füße */ P.rec = 1; if (d) add(d.pts, d.n, P.tw ? direkt() ? 'du fährst auf den Zehen' : 'du fährst switch' : ''); }
 }
+const halsBogen = sg => sg * lerp(0.7, 1.7, clamp((P.K.phi * sg + 0.75) / 0.9, 0, 1)); // Boardlenker in der Halse: Das Board carvt sofort los und zieht den Bogen eng, sobald der Kite herüberkommt
 function turnStep(dt, v, turn, rate) { // liefert den Boardlenker
-  const m = P.mv, K = P.K, off = leeOff(), o = Math.abs(off), over = (Math.sign(off) || 1) !== m.sg; m.t += dt; if (m.t > 7 || P.dry > 0.35 || K.down > 0) { turnEnd(false); return turn; } // abgebrochen: am Strand, Kite im Wasser
+  const m = P.mv, K = P.K, off = leeOff(), o = Math.abs(off), over = (Math.sign(off) || 1) !== m.sg; m.t += dt; if (m.t > 7 || P.dry > 0.35 || K.down > 0) { if (over && m.id === 'ho') P.tw = false; /* auf der neuen Seite steht er schon richtig */ turnEnd(false); return turn; } // abgebrochen: am Strand, Kite im Wasser
   if (m.id === 'e' || m.id[0] === 'h') { // Halsen: durch den Vorwindkurs
-    if (m.id === 'hf' && !m.ph && m.t > 0.4 && o < 0.5) { m.ph = 1; snd.splash(0.05); } if (!P.jibe && (m.stick || !over || o > 1.45)) { turnEnd(over); return turn; } if (m.stick) return turn; m.kite = m.sg * (Math.abs(off) < 1.2 ? 1.12 : 0.95); if (m.t < 0.3 && !m.late) return -m.sg * 0.4; /* leicht anluven, der Kite fliegt schon */
-    return m.sg * (P.jibe ? lerp(0.7, 1.7, clamp((K.phi * m.sg + 0.75) / 0.9, 0, 1)) : 1); }
+    if (m.id === 'hf' && !m.ph && m.t > 0.4 && o < 0.5) { m.ph = 1; snd.splash(0.05); } if (!P.jibe && (m.stick || !over || o > 1.45)) { turnEnd(over); return turn; } m.kite = m.sg * (Math.abs(off) < 1.2 ? 1.12 : 0.95); if (m.stick) return turn; if (m.t < 0.3 && !m.late) return -m.sg * 0.4; /* leicht anluven, der Kite fliegt schon */
+    return P.jibe ? halsBogen(m.sg) : m.sg; }
   if (m.id[0] === 'f') { // Fußwechsel: Kurs halten, Kite hoch, umstellen
     m.kite = -m.sg * (m.id === 'fi' ? 0.26 : 0.52); if (!m.ph && (Math.abs(K.phi - m.kite) < 0.14 || m.t > 2.2)) { m.ph = 1; P.tw = !P.tw; snd.splash(0.06); } if (m.ph && (m.t1 += dt) > 0.75) { const ok = m.id === 'fi'; turnEnd(true); P.tw = ok; } return m.ph ? 0 : o < 1.95 ? -m.sg * 0.3 : 0; }
   const wr = m.id === 'wr'; // Wenden: durch den Wind
@@ -414,10 +415,10 @@ function step(dt) {
   if (craft.kite) { const off = wrap(P.yaw - Math.atan2(wdir.x, wdir.z)), o = Math.abs(off), sg = Math.sign(off) || 1; turn = ix;
     const go = sstep(3.8, P.foil > 0.5 ? 5.4 : 7, v), am = (bau().hoch + (kf() ? 0.17 * P.foil : craft.direct ? 0.02 : 0)) * go, hi = lerp(1.66, P.tw ? 1.94 : 2.05, go) + am, keep = lerp(1.62, P.tw ? 1.87 : 1.98, go) + am, lo = lerp(1.5, 1.18, go); /* Höhe gibt es nur mit Fahrt: Wird das Board langsam, fällt es von selbst ab und nimmt neu Fahrt auf */
     if (P.jibe) P.rec = 1; else if (o > 1.63 || Math.abs(ix) > 0.12) P.rec = 0;
-    if (o > hi - 0.3 && -turn * sg > 0) turn *= clamp((hi - o) / 0.3, 0, 1); if (-turn * sg > 0 && o > 1.5) turn *= 0.62; /* mit Zug an den Wind ziehen, nicht reißen */ if (!P.jibe && turn * sg > 0 && o < lo + 0.15) turn *= clamp((o - lo + 0.15) / 0.3, 0, 1); if (o > hi && !P.jibe) turn += sg * Math.min(0.5, (o - hi) * 3);
+    if (o > hi - 0.3 && -turn * sg > 0) turn *= clamp((hi - o) / 0.3, 0, 1); if (-turn * sg > 0 && o > 1.5) turn *= 0.62; /* mit Zug an den Wind ziehen, nicht reißen */ if (!P.jibe && turn * sg > 0 && o < lo + 0.15 && Math.abs(ix) <= 0.5) turn *= clamp((o - lo + 0.15) / 0.3, 0, 1); /* weiter ausgelenkt will er halsen, das geht auch mit wenig Fahrt */ if (o > hi && !P.jibe) turn += sg * Math.min(0.5, (o - hi) * 3);
     if (Math.abs(ix) < 0.12) { if (P.jibe) turn = P.jibe; else if (o > keep) turn = sg * Math.min(0.5, (o - keep) * 3); else if (o < (P.rec ? 1.65 : lo)) turn = -sg * Math.min(0.7, ((P.rec ? 1.7 : lo) - o) * 2.2); } /* losgelassen bleibt der gewählte Kurs, nach der Halse geht es wieder leicht an den Wind */
     if (nachSprung() < 4 && !P.jibe && -turn * sg > 0) turn *= lerp(0.12, 1, sstep(90, 380, P.K.T)); /* nach der Landung erst laufen lassen und anluven, wenn der Kite wieder zieht */
-    if (P.jibe && turn * P.jibe > 0) { const pr = clamp((P.K.phi * P.jibe + 0.75) / 1.1, 0, 1); turn *= lerp(0.3, 1.1, pr); } }
+    if (P.jibe && turn * P.jibe > 0) turn = halsBogen(P.jibe); /* angefangen läuft die Halse durch, egal wie weit der Stick ausgelenkt ist. Gegenlenken bricht sie ab */ }
   if (P.wish) { const id = P.wish; P.wish = null; turnTo(id); } if (P.mv) turn = turnStep(dt, v, turn, rate); if (P.jb?.w) turn = P.jb.x < 2 * Math.PI - 1.65 ? -P.jb.s : 0;
   if (windy() && v < 1.6 && !P.jb?.w && !(P.mv?.ph || P.mv?.id[0] === 'w')) { const up = Math.cos(P.yaw - Math.atan2(-wdir.x, -wdir.z)); if (up > 0.6) turn += Math.sign(Math.sin(P.yaw - Math.atan2(-wdir.x, -wdir.z))) * -0.8; }
   const carve = sport === 'surf' && P.on || P.foil > 0.5 && !craft.kite; if (carve) { // Kurven fährt man über die Schräglage: erst umlegen, dann zieht das Brett herum. Je schneller, desto weiter der Bogen

@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -152,6 +152,11 @@ SICHT = """() => {
     let k = false; for (let t = 0.05; t < 0.95; t += 0.03) k ||= T.waves.height(c.x + (P.x - c.x) * t, c.z + (P.z - c.z) * t) + 0.25 > c.y + (P.y + 0.4 - c.y) * t; n++; if (k) { zu++; lang = Math.max(lang, ++lauf); } else lauf = 0; v = Math.max(v, Math.abs(c.y - y) * 60); y = c.y; }
   T.inp.btn = false; T.inp.ax = 0; T.R.render = zeichne; return { zu: +(zu / n * 100).toFixed(1), lang: +(lang / 60).toFixed(1), v: +v.toFixed(1), n };
 }"""
+# Halse am Stick, vor allem aus dem Switch: eine kurze Kurve und fertig, auch mit wenig Fahrt und halb ausgelenktem Stick. t: Sekunden vom Druck auf den Stick bis zum Halbwindkurs auf der neuen Seite
+KURZHALSE = """([wind, board]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, o = [], wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), run = n => { for (let i = 0; i < n; i++) T.advance(D); };
+  const start = nach => { Object.assign(T.cfg, { sport: 'kite', spot: 'reschensee', wind, board, kite: 'freeride', size: 'passt', light: 'tag', dir: null, start: 'wasser' }); T.play(); T.inp.ax = 0; run(600); if (nach === null) return; T.wende('hi'); for (let i = 0; i < 600 && T.P.mv; i++) run(1); run(Math.round(nach * 60)); };
+  for (const nach of [null, 0, 0.5, 1, 4]) for (const stick of [1, 0.55, 'tipp']) { start(nach); const sw = !!T.P.tw, s = Math.sign(off()); T.inp.ax = s * (stick === 'tipp' ? 1 : stick); let t = 0, vmin = 99, T0 = 1e4; while (t < 12 && !(T.dead > 0) && !(off() * s < -1.4)) { run(1); if (!T.P.air) t += D; /* ein Hüpfer über eine Welle zählt nicht */ vmin = Math.min(vmin, T.P.u); if (stick === 'tipp' && T.P.jibe) T.inp.ax = 0; } /* tipp: nur anstoßen, dann loslassen */ T.inp.ax = 0; run(240); o.push({ nach, stick, sw, t: +t.toFixed(1), v: Math.round(vmin * 3.6), normal: !T.P.tw, seite: off() * s < 0, sturz: T.dead > 0, kite: !(T.P.K.down > 0) }); }
+  /* nur etwas abfallen, ohne Halse, und eine angefangene Halse mit Gegenlenken abbrechen */ start(4); let s = Math.sign(off()); T.inp.ax = s; run(14); T.inp.ax = 0; run(240); const ab = off() * s > 0 && !!T.P.tw; start(4); s = Math.sign(off()); T.inp.ax = s; for (let i = 0; i < 200 && !T.P.jibe; i++) run(1); run(12); T.inp.ax = -s; run(60); T.inp.ax = 0; run(240); const zu = off() * s > 0 && !!T.P.tw && !T.P.mv; T.R.render = draw; return [o, ab, zu]; }"""
 WENDEKNOPF = """() => {
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); T.turnMenu(0.01); }, wm = document.getElementById('wm'), wk = document.getElementById('wk'), e = { preventDefault() {} }, key = code => dispatchEvent(new KeyboardEvent('keydown', { code })), lee = () => Math.sign(Math.sin(T.P.yaw - Math.atan2(T.W.x, T.W.z)));
   const start = sport => { Object.assign(T.cfg, { sport, spot: 'reschensee', wind: 18 }); T.play(); T.inp.ax = 0; run(600); }, open = () => wm.classList.contains('show'), ids = () => [...wm.children].map(b => b.dataset.id).join(), out = {};
@@ -863,6 +868,12 @@ def main():
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
         if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
+        if ARGS.teil in (None, "kurzhalse"):
+            for wind, board in ((12, "twintip"), (18, "twintip"), (25, "twintip"), (33, "twintip"), (18, "direct"), (12, "foil")):
+                rs, ab, zu = page.evaluate(KURZHALSE, [wind, board]); sw = [r["t"] for r in rs if r["sw"]]; print(f"Halse am Stick {board} {wind} kn: aus dem Switch {min(sw)} bis {max(sw)} s, sonst bis {max(r['t'] for r in rs if not r['sw'])} s, mindestens {min(r['v'] for r in rs)} km/h")
+                errors += [f"Halse am Stick {board} {wind} kn: {r}" for r in rs if r["t"] > 4 or r["sturz"] or not (r["normal"] and r["seite"] and r["kite"]) or r["nach"] is not None and not r["sw"]]
+                if sum(sw) / len(sw) > 3.3: errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
+                if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
         if ARGS.teil in (None, "skala"): skala(page, errors)
         if ARGS.teil in (None, "foiler"):
             liste, rest = page.evaluate(FOILER, [None, *range(0, 360, 45)])
