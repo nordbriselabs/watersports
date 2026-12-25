@@ -71,6 +71,17 @@ Maße, Farben und Beiwerte stehen in `KITE` (`js/kites.js`). Die Beiwerte sind F
 
 Das **Directional** ist ein Wellenbrett ohne Schlaufen mit drei Finnen. Die Nase bleibt immer vorn, deshalb wechselt nach der Halse der Fahrer die Füße und nicht das Board die Richtung. Bis dahin fährst du auf den Zehen (Toeside). Es gleitet früher an als das Twintip, carvt stärker über die Kante und springt niedriger ab. In der Luft hält eine Hand das Board oder der Wind drückt es an die Füße.
 
+Das **Foilboard** steht nur bei 12 Knoten zur Wahl (`FOILWIND`). Bei mehr Wind stellt das Spiel auf Twintip um und sagt es im Menü. Das Board schwimmt bis etwa 15 km/h, dann hebt es ab. Oben bremst das Wasser kaum noch, deshalb reichen kleinere Kites (`foil` in `KITE`). Auf dem Foil bleibt man auch in Halse und Wende. Wird es zu schnell, kommt eine Warnung, danach hebelt das Foil aus. Das passiert, wenn du die S-Kurve zu lange hältst: Loslassen genügt. Sprünge fallen niedriger aus, mit Fahrt landest du wieder auf dem Foil. Es braucht etwa einen Meter Wasser: Beim Strandstart geht der Fahrer deshalb tiefer hinein, im Flachen steckt es im Sand.
+
+Gemessen bei 12 Knoten mit Freeride-Kite:
+
+| Board | Kite | Halber Wind | Volle Höhe, Winkel zum Wind |
+|---|---|---|---|
+| Twintip | 17 m² | 33 km/h | 75° mit 21 km/h |
+| Foilboard | 10 m² | 30 km/h | 61° mit 18 km/h |
+
+Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swim`, `tooFast`). Widerstand und Seitenhalt rechnet `foilFahrt` in `js/game.js`. Die Werte sind geschätzt und von Hand abgestimmt. Die Tests starten `--teil kfoil`, `kfoil2` und `kfoil3`.
+
 ### Seitenwechsel beim Kiten
 
 Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
@@ -99,7 +110,7 @@ Das Directional hat eine eigene Liste (`TURNS_D`):
 | Fußwechsel auf Heelside | Toeside | Heelside | gleich |
 | Wende aus Toeside | Toeside | Heelside | neu |
 
-Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Springt der Fahrer um, dreht das Board mit, und das andere Ende fährt voran. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
+Mit dem Foilboard gilt dieselbe Liste ohne die gesprungene Wende (`TURNS_F`). Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Springt der Fahrer um, dreht das Board mit, und das andere Ende fährt voran. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
 
 ### Strandstart in Lauterbourg
 
@@ -130,6 +141,8 @@ Einige Tricks laufen auf dem Wasser, ohne Sprung. Beim Surfen sind das Soul Arch
 Backrolls und Backloops drehen die Nase nach Luv, Frontrolls und Frontloops nach Lee.
 
 **Quellen und Grenzen.** Kiten: Namen und grobe Reihenfolge folgen dem Trickbaum von [kitesurfingofficial.com](https://kitesurfingofficial.com/tricks), der für diese Liste nur über Suchergebnisse einsehbar war. Windsurfen: Schwierigkeitsgrade der [Fahrtechnik bei dailydose.de](https://www.dailydose.de/windsurf-fahrtechnik/index.htm), dort haben die meisten Sprünge denselben höchsten Grad, die Reihenfolge darin ist eigen. Wingfoilen: Anleitungen von [GONG](https://www.gong-galaxy.com/en/blogs/how-to/frontside-360) und Grundpunkte der GWA-Trickliste 2023, die nur im Suchauszug lesbar war. Surfen: [Trickliste von ombe](https://www.ombe.co/guides/the-ultimate-list-of-surfing-tricks). Für SUP gibt es keine feste Trickliste, die Auswahl stützt sich auf [SUP Mag UK](https://standuppaddlemag.co.uk/2023/12/18/sup-freestyle/) und ist zum Teil eigen. Die Verteilung auf Level ist überall eigen. Die Tricks stehen in `TRICKS`, die Stufen in `STUFEN` (`js/tricks.js`), Freischaltung und Plätze in `frei` und `slots` (`js/game.js`), das Trickbuch in `js/menu.js`. Die Tests starten `--teil stufen` bis `--teil stufen6`.
+
+Das Foilboard hat zwölf Tricks aus der Liste des Directionals (`TRICKS.kfoil`): Grabs, einfache Rollen und den Kiteloop, aber keine Brettdrehungen. Auch dafür merkt sich das Spiel eine eigene Auswahl.
 
 Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfahrung ist dieselbe wie beim Twintip, die Auswahl der sechs Tricks merkt sich das Spiel je Board:
 
@@ -344,7 +357,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
