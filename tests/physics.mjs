@@ -3,6 +3,7 @@ import { Waves, SEA } from '../js/waves.js';
 import { BoardBody } from '../js/board.js';
 import { Ragdoll } from '../js/ragdoll.js';
 import { rauigkeit, windfeld, lies } from '../js/wind.js';
+import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, spannung, zeiger, zone } from '../js/skala.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -26,6 +27,15 @@ for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25
   const lim = [-300, 1500, -900, 900], R = rauigkeit(x => (x < 0 ? 1 : -3), x => (x < 0 ? 1 : 0), lim, 15), h = 16, reihe = (F, k) => [3, 5, 10, 20, 60].map(n => lies(F, n * h, 0, k));
   for (const [n, a] of [['quer', 0], ['schräg', 0.6]]) { const F = windfeld(R, lim, Math.cos(a), Math.sin(a), 900), u = reihe(F, 0), o = reihe(F, 1), t = reihe(F, 2), s = reihe(F, 3), auf = r => r.every((v, i) => !i || v >= r[i - 1] - 0.01); ok(`Windschatten ${n}`, auf(u) && auf(o) && auf(s) && auf(t.map(v => -v)) && u[1] > 0.3 && u[1] < 0.55 && u[2] > 0.5 && u[2] < 0.8 && u[4] > 0.9 && o[1] > u[1] + 0.05 && t[0] > 0.8 && t[4] < 0.35 && s[0] < 0.35, `Wind in 3, 5, 10, 20, 60 Waldhöhen ${u.map(v => v.toFixed(2)).join(' ')}, am Kite ${o.map(v => v.toFixed(2)).join(' ')}, Wellen ${s.map(v => v.toFixed(2)).join(' ')}`); }
   const F = windfeld(R, lim, -1, 0, 900); ok('Auflandiger Wind', lies(F, 160, 0, 0) > 0.85 && lies(F, 160, 0, 2) < 0.3 && lies(F, 160, 0, 3) > 0.9, `160 m vor dem Ufer ${lies(F, 160, 0, 0).toFixed(2)}`);
+}
+
+// ---------- Sprung-Skala ----------
+{
+  const nah = (a, b) => Math.abs(a - b) < 1e-9; ok('Zeiger läuft hin und her', nah(zeiger(0, 2), 0) && nah(zeiger(1, 2), 0.5) && nah(zeiger(2, 2), 1) && nah(zeiger(3, 2), 0.5) && nah(zeiger(4, 2), 0) && nah(zeiger(5, 2), 0.5));
+  ok('Zonen', [0, 0.27, 0.3, 0.41, 0.5, 0.59, 0.7, 0.73, 1].map(zone).join() === 'frueh,frueh,gelb,gruen,gruen,gruen,gelb,spaet,spaet' && ZONEN.at(-1)[1] === 1);
+  ok('Wert je Zone', WERT.gruen === 1 && WERT.gelb > WERT.frueh && WERT.gelb < 1 && WERT.frueh >= 0 && WERT.spaet < 0);
+  let am = 0, auf = true; for (let x = 0; x <= 1; x += 0.01) { if (spannung(x) > spannung(am)) am = x; if (x > 0.01 && x < 0.4) auf &&= spannung(x) > spannung(x - 0.01); } ok('Spannung ist bei Grün am größten', zone(am) === 'gruen' && auf && spannung(0) < 0.05 && nah(spannung(0.5), 1) && spannung(1) < 0.4, `am größten bei ${am.toFixed(2)}`);
+  for (const [n, b] of [['Kite', BAHN_KITE], ['sonst', BAHN]]) { const g = ZONEN.find(z => z[0] === 'gruen')[1] - 0.4; ok(`Grün ist treffbar, ${n}`, g * b > 0.18 && g * b < 0.6 && LAEUFE === 3, `${Math.round(g * b * 1000)} ms breit`); }
 }
 
 // ---------- Sturz ----------

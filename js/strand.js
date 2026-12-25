@@ -1,5 +1,6 @@
 // Strandstart beim Kiten: Platz auf der Landzunge suchen und die Haltung an Land. Den Ablauf führt game.js
 import * as THREE from 'three';
+import { stellBar } from './rider.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const TIEF = 0.75, UNTEN = 1.44; // Wassertiefe für den Wasserstart in m, Uhrposition des Kites beim Helfer (Bogenmaß vom Zenit)
 
@@ -29,7 +30,7 @@ export function landPose(o, R, st, dt) {
   const l = st.land, T = schritt(l.g, l.v), q = sm(l.sitz), s = l.luv, L = st.lineDir, d = o.deck, grip = {};
   if (L.z < 0.9) { T.look.x += L.x * 0.5; T.look.y += 0.12 * (1 - q); } else T.look.y += 0.05;
   if (q > 0) { T.pel.lerp(V(s * 0.52, -0.2, 0), q); T.che.lerp(V(s * 0.84, 0.2, 0), q); const f = e => V(0, d, o.direct ? -0.15 + e * 0.35 : e * 0.27); T.fL.lerp(f(s), q); T.fR.lerp(f(-s), q); T.ax.lerp(V(0.02, 0, s), q); T.look.lerp(V(-s, 0.15, 0.1), q); T.kn.lerp(V(-s * 0.7, 0.7, 0), q); }
-  const bc = T.che.clone().addScaledVector(L, 0.42).add(V(0, -0.2, 0)), bx = T.ax.clone().addScaledVector(L, -T.ax.dot(L)); if (bx.lengthSq() < 0.02) bx.copy(st.barAxis || T.ax); bx.normalize(); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar; o.bar.position.copy(B); o.bar.quaternion.setFromUnitVectors(V(0, 1, 0), bx); st.barAxis = bx;
+  const bc = T.che.clone().addScaledVector(L, 0.42).add(V(0, -0.2, 0)), bx = T.ax.clone().addScaledVector(L, -T.ax.dot(L)); if (bx.lengthSq() < 0.02) bx.copy(st.barAxis || T.ax); bx.normalize(); st._bar = (st._bar || bc.clone()).lerp(bc, 1 - Math.exp(-dt * 14)); const B = st._bar; o.bar.position.copy(B); stellBar(o.bar, bx, L); st.barAxis = bx;
   T.hL = B.clone().addScaledVector(bx, 0.15); const frei = B.clone().addScaledVector(bx, -0.15); grip.L = bx; T.hR = frei; const c = sm(l.trag) * (1 - q), m = sm(l.daumen); if (c < 0.3 && m < 0.3) grip.R = bx; T.hR.lerp(o.direct ? V(-0.4, 0.66, 0.1) : V(-0.4, 0.72, 0.1), c).lerp(V(-0.42, 1.72, 0.38), m);
   /* Board: liegt neben ihm, klemmt dann unter dem rechten Arm und sitzt im Wasser an den Füßen */ const b = o.bd; b.position.set(-0.85, 0.05, 0.2).lerp(V(o.direct ? -0.27 : -0.33, 0.93, 0.05), c).lerp(V(0, 0, 0), q); b.rotation.set(-0.12 * c, 0.5 * (1 - c) * (1 - q), o.foil ? Math.PI * (1 + q) + 1.66 * c : 1.48 * c); /* mit Foil liegt es auf dem Kopf, unterm Arm zeigt der Mast nach außen */
   R.body.harness.visible = true; R.body.vest.visible = o.bar ? true : false; R.pose(T, dt, 16, 12, grip, o.direct && c > 0.3 ? { elR: V(-0.9, -0.5, -0.4) } : {}); /* das breitere Brett liegt innen am Arm */
