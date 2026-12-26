@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "kitestart", "wasserstart", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "kitestart", "wasserstart", "groesse", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -279,6 +279,15 @@ KITESTART = """([wind, art, lenk, kite, board]) => {
     for (; t < 900 && los < 600; t++) { const ab = K.down > 0; if (ab) T.inp.ax = lenk ? -Math.sign(off()) : 0; else hin(1.6); T.advance(1 / 60); T.draw(1 / 60); const q = K.down > 0; if (los < 60) { o.ruck = Math.max(o.ruck, w(k, K.k), q ? w(c, ob()) : 0); } k.copy(K.k); c = ob(); if (!q) { if (!los) o.sek = +(t / 60).toFixed(1); los++; } if (q && !war) o.wieder++; war = q; o.v = Math.min(o.v, T.P.u); o.sitzt = Math.max(o.sitzt, T.st.auf || 0); if (q && K.nw?.f >= 1) for (const r of T.craft.kite.rand) { p.set(...r).applyMatrix4(g.matrixWorld); o.taucht = Math.min(o.taucht, p.y - T.waves.height(p.x, p.z)); } if (T.dead > 0) { o.sturz = T.msg(); break; } if (!isFinite(K.k.x + K.T + T.P.x + g.position.y)) o.nan = 1; }
     T.inp.ax = 0; o.ruck = +o.ruck.toFixed(1); o.taucht = +o.taucht.toFixed(2); o.v = +o.v.toFixed(1); o.sitzt = +o.sitzt.toFixed(1); L.push(o); }
   return L; }"""
+# Kitegröße: 60 s auf Halbwind ('halb', 'lenkt': steuert gegen den Wind, sobald der Ring halb voll ist), am Wind ('luv') oder mit „Power“ ('power'). Alle 5 s zurück zum Start, sonst käme das Ufer.
+# v: Tempo, luv: Höhe gegen den Wind in km/h, zug: N, ring: höchster Stand, warnt: wie oft er über die Hälfte steigt, sturz: Meldung, sek: wann. bahn: Fingerabdruck der Fahrt
+GROESSE = """([wind, size, art, kite, board, spot]) => {
+  const wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), mal = Math.random; let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; T.R.render = () => {}; T.inp.ax = T.inp.ay = 0; T.inp.pb = false;
+  Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag', start: 'wasser', dir: null, kite, board, size }); (T.best.kite ||= {}).xp = 0; T.play(); for (let i = 0; i < 600; i++) { T.P.ov = 0; T.advance(1 / 60); } const x = T.P.x, z = T.P.z, o = { v: 0, luv: 0, zug: 0, ring: 0, warnt: 0, sturz: '', sek: 60, qm: T.P.K.A }; let n = 0, war = 0;
+  if (art === 'luv') for (let i = 0; i < 300; i++) { T.inp.ax = -Math.sign(off()); T.advance(1 / 60); } T.inp.pb = art === 'power';
+  for (let i = 0; i < 3600; i++) { if (i % 300 === 0) { T.P.x = x; T.P.z = z; } const P = T.P, r = P.ov || 0; T.inp.ax = art === 'luv' || art === 'lenkt' && r > 0.5 ? -Math.sign(off()) : 0; T.advance(1 / 60); if (T.dead > 0) { o.sturz = T.msg(); o.sek = +(i / 60).toFixed(1); break; }
+    const w = Math.hypot(T.W.x, T.W.z); n++; o.v += P.u * 3.6; o.luv -= (P.vx * T.W.x + P.vz * T.W.z) / w * 3.6; o.zug += P.K.T; const q = P.ov || 0; o.ring = Math.max(o.ring, q); if (q >= 0.5 && war < 0.5) o.warnt++; war = q; if (!isFinite(P.x + P.K.T)) o.nan = 1; }
+  Math.random = mal; T.inp.ax = 0; T.inp.pb = false; for (const k of ['v', 'luv', 'zug']) o[k] = +(o[k] / n).toFixed(1); o.ring = +o.ring.toFixed(2); return o; }"""
 # Kite fällt mitten in Halse, Wende, Kurswechsel, Sprung oder Sturz ins Wasser, oder der Fahrer springt und wendet während des Starts: 13 s später (bei 12 kn 18 s) fährt er wieder normal. Ohne Lenken käme er bei viel Wind danach am Strand an
 STARTRAND = """([spot, wind, board, kite]) => {
   T.R.render = () => {}; const out = {}, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), s = n => { for (let i = 0; i < n; i++) { T.advance(1 / 60); T.draw(1 / 60); } }, ab = () => { T.P.K.down = 1; }, halse = n => { for (let i = 0; i < 200 && !T.P.jibe; i++) { T.inp.ax = Math.sign(off()); s(1); } s(n); ab(); T.inp.ax = 0; };
@@ -1193,6 +1202,22 @@ def main():
                 L = page.evaluate(WASSERSTART, [wind, kite, board, spot]); print(f"Wasserstart {wind} kn {kite} {board} {spot}: {L}")
                 for r in L:
                     if not 0.8 < r["sitzt"] < (3 if wind == 12 else 2.4) or r["vsitz"] > 11 or r["unten"] < -0.5 or r["hoch0"] < 65 or r["gegen"] > -0.05 or not 100 <= r["kurs"] <= 125 or r["v4"] < (12 if board == "foil" else 15 if wind == 12 else 20) or not 78 <= r["ende"] <= 100 or r["wieder"]: errors.append(f"Wasserstart {wind} kn {kite} {board} {spot}: {r}")
+        if ARGS.teil in (None, "groesse"): # Lehrbuch S. 11 und 31: Zu groß zieht nach Lee und reißt in Böen um, zu klein braucht mehr „Power“
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); mittel = lambda l: {**l[0], **{n: round(sum(y[n] for y in l) / len(l), 2) for n in ("v", "luv", "zug", "sek")}, "sturz": next((y["sturz"] for y in l if y["sturz"]), ""), "ring": max(y["ring"] for y in l), "warnt": max(y["warnt"] for y in l)} # eine einzelne Fahrt streut mit den Böen
+            for wind, kite, board in ((12, "freeride", "twintip"), (12, "freeride", "foil"), (18, "freeride", "twintip"), (25, "matte", "direct"), (25, "freeride", "twintip"), (33, "freeride", "twintip"), (33, "c", "twintip")):
+                L = lambda size, art: mittel([page.evaluate(GROESSE, [wind, size, art, kite, board, spot]) for spot in {"halb": ["brouwersdam"] * (3 if size == "gross" and wind > 18 else 1), "lenkt": ["brouwersdam"], "luv": ["reschensee"] * 2, "power": ["reschensee"] * 3}[art]]); r = {s: {a: L(s, a) for a in ("halb", "luv", "power") + (("lenkt",) if s == "gross" else ())} for s in ("klein", "passt", "gross")}; k, p, g = r["klein"], r["passt"], r["gross"]; F = []
+                for s, x in r.items(): print(f"Kitegröße {wind} kn {kite} {board} {x['halb']['qm']} m²: " + ", ".join(f"{a} {y['v']} km/h, Luv {y['luv']}, {y['zug']} N, Ring {y['ring']}" + (f", {y['sturz']} nach {y['sek']} s" if y["sturz"] else "") for a, y in x.items()))
+                if any(y.get("nan") for x in r.values() for y in x.values()): F.append("keine Zahl")
+                if not k["halb"]["zug"] < 0.93 * p["halb"]["zug"] or not g["halb"]["zug"] > 1.05 * p["halb"]["zug"]: F.append("Zug wächst nicht mit der Größe")
+                if k["halb"]["sturz"] or k["luv"]["sturz"] or p["halb"]["sturz"] or p["halb"]["ring"] or k["halb"]["ring"]: F.append("klein oder passend stürzt ohne Power")
+                if not k["halb"]["v"] < p["halb"]["v"] or k["halb"]["v"] < 0.75 * p["halb"]["v"] or k["power"]["v"] < k["halb"]["v"] + 3: F.append("klein: Tempo")
+                hoehe = lambda s, a="luv": r[s][a]["luv"] / p["luv"]["luv"]; grenzen = {12: ((0.45, 0.93), (0.9, 1.4)), 18: ((0.6, 0.95), (0.7, 0.97)), 25: ((0.8, 1.15), (0.4, 0.85)), 33: ((0.8, 1.15), (0.3, 0.75))}[wind]
+                for s, (lo, hi) in zip(("klein", "gross"), grenzen):
+                    if not lo <= hoehe(s) <= hi: F.append(f"{s}: Höhe {hoehe(s):.2f} statt {lo} bis {hi}")
+                if wind > 12 and not k["power"]["sek"] > p["power"]["sek"] > g["power"]["sek"]: F.append("Power hält nicht umso länger, je kleiner der Kite ist")
+                if wind <= 18 and g["halb"]["sturz"] or wind == 12 and g["halb"]["ring"] > 0.1 or wind == 33 and g["halb"]["sturz"] != "Vom Kite umgerissen" or wind == 25 and not g["halb"]["warnt"]: F.append("groß: Böen")
+                if g["lenkt"]["sturz"] or g["luv"]["sturz"]: F.append("groß: Gegenlenken hilft nicht")
+                errors += [f"Kitegröße {wind} kn {kite} {board}: {f}" for f in F]
         if ARGS.teil in (None, "landung"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); L = lambda *a: page.evaluate(LANDUNG, list(a)); ges = stalls = 0
             for a in [(s, w, k, l, None) for s, w, k in (("gold", 12, "matte"), ("gold", 18, "matte"), ("gold", 25, "freeride"), ("gold", 25, "matte"), ("lauterbourg", 18, "matte"), ("lauterbourg", 25, "wave"), ("lauterbourg", 33, "c"), ("brouwersdam", 18, "freeride")) for l in ("0", "luv")] + [("gold", 18, "freeride", "0", "b"), ("gold", 25, "freeride", "0", "l")]:

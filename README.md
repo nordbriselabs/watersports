@@ -120,6 +120,28 @@ Gemessen mit Twintip bei 18 Knoten, Sprünge bei Grün vor dem Brouwersdam im Mi
 | C-Kite 12 m² | 45 km/h | 28 km/h (68°) | 10 km/h | 5,0 m | 4,2 s | 1,6 s |
 | Matte 12 m² | 45 km/h | 28 km/h (63°) | 13 km/h | 6,5 m | 5,8 s | 2,5 s |
 
+**Größe:** „Passend“ ist die übliche Größe für den Wind. Mehr Tuch zieht stärker, und bei viel Wind wird das zum Problem, wie im Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, S. 11 und 31). Gemessen mit Freeride-Kite und Twintip:
+
+| Wind | Größe | halber Wind | Höhe gegen den Wind | „Power“ halten bis zum Sturz |
+|---|---|---|---|---|
+| 12 kn | 14 m² | 28 km/h | 5,5 km/h | hält |
+| | 17 m² | 33 km/h | 6,4 km/h | hält |
+| | 19 m² | 33 km/h | 6,3 km/h | fast eine Minute |
+| 18 kn | 10 m² | 41 km/h | 10,7 km/h | 13 s |
+| | 12 m² | 44 km/h | 11,9 km/h | 5 s |
+| | 14 m² | 44 km/h | 10,9 km/h | 4 bis 5 s |
+| 25 kn | 7 m² | 48 km/h | 13 km/h | 17 s |
+| | 9 m² | 52 km/h | 14 km/h | 5 s |
+| | 11 m² | 48 km/h | 8 km/h | 2,5 s |
+| 33 kn | 5 m² | 54 km/h | 14 km/h | 13 s und mehr |
+| | 6 m² | 55 km/h | 14 km/h | 7 s |
+| | 7 m² | 54 km/h | 6 km/h | 3 s |
+
+- **Zu klein bei wenig Wind:** Ein stehender Kite zieht zu schwach. Mit „Power“ fliegt er S-Kurven, dann stimmt das Tempo wieder.
+- **Zu groß ab 25 Knoten:** Er zieht dich nach Lee. In Böen füllt sich der Ring um „Power“ von selbst. Kommt „Böe! Gegen den Wind lenken“, bleiben mindestens zwei Sekunden, sonst reißt dich der Kite um. Wer nie gegenlenkt, stürzt je nach Revier im Schnitt alle 30 s bis 2 min. Mit höherem Level hältst du länger dagegen. Bei 18 Knoten bleibt es bei der Warnung.
+
+Es zählt der Wind am Kite: Im Windloch schadet ein großer Kite auch bei viel Wind nicht. Die Tagesfahrt fahren alle mit der passenden Größe. Die Rechnung steht bei `passung`, `zuGross`, `zuKlein` und `boeRing` (`js/game.js`), den Test startet `--teil groesse`.
+
 Maße, Farben und Beiwerte stehen in `KITE` (`js/kites.js`). Die Beiwerte sind Faktoren zum Freeride-Kite. Sie sind geschätzt und folgen dem, was Hersteller und Tests über solche Kites schreiben, nicht eigenen Messungen.
 
 Das **Directional** ist ein Wellenbrett ohne Schlaufen mit drei Finnen. Die Nase bleibt immer vorn, deshalb wechselt nach der Halse der Fahrer die Füße und nicht das Board die Richtung. Bis dahin fährst du auf den Zehen (Toeside). Es gleitet früher an als das Twintip, carvt stärker über die Kante und springt niedriger ab. In der Luft hält eine Hand das Board oder der Wind drückt es an die Füße.
@@ -183,7 +205,7 @@ Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Hel
 
 Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone, von etwa halb elf oder halb zwei bis dicht über das Wasser. Antippen fliegt eine Kurve, der Kite kommt dabei auf etwa 15° über dem Wasser herunter. Halten fliegt weiter, dann sind es rund 10°, also gut 4 m. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
 
-Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um.
+Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um. Mit einem größeren Kite füllt er sich schneller, mit einem kleineren langsamer.
 
 Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
 
