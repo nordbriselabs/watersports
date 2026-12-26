@@ -129,7 +129,9 @@ Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt e
 
 Die Halse am Stick ist eine kurze Kurve, auch aus dem Switch zurück in die normale Stellung: Vom Druck auf den Stick bis zum Halbwindkurs auf der neuen Seite vergehen bei 18 Knoten rund 2,5 Sekunden, bei 12 Knoten mit großem Kite rund 3. Auf dem Foil sind es rund 3,5, denn dort begrenzt die Schräglage den Bogen, sonst käme die Flügelspitze aus dem Wasser. Einmal angefangen, läuft sie von selbst durch, egal wie weit der Stick ausgelenkt ist. Gegenlenken bricht sie ab. Den Bogen rechnet `halsBogen` (`js/game.js`), den Test startet `--teil kurzhalse`.
 
-Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
+Bei der Wende auf dem Twintip fährst du in den Wind hinein. Der Kite steigt auf 12 Uhr, der Fahrer stemmt die Kante ins Wasser und bremst in rund zwei Sekunden fast bis zum Stillstand. Dann zieht der Kite zur anderen Seite, und das bisher hintere Boardende fährt voran. Die Nase geht dabei nie durch den Wind, und die Füße bleiben, wo sie sind. Drei Sekunden später fährt er bei 18 Knoten wieder gut 30 km/h. Den Ablauf rechnet `gleitWende`, die Fahrtrichtung kehrt `umkehren` um (`js/game.js`): Dort dreht alles mit, was sich Board, Körper und Kamera gemerkt haben, damit im Bild nichts springt. Den Test startet `--teil gleitwende`. Anluven allein wechselt die Seite nicht, sonst ließe sich keine Höhe laufen.
+
+Switch heißt, dass der Zug auf den Zehen statt auf der Ferse liegt. Du läufst dann etwas weniger Höhe. Während der Technik führt das Spiel den Kite. Beim Sprung stellt sich der Fahrer wieder normal hin und landet auch so, außer bei Tricks mit Landung auf der Zehenkante. Das prüft `--teil haltung`, ebenso die hintere Hand: Bei viel Wind bleibt sie an der Bar. Die Abläufe folgen den [Wendetechniken der Kiteschule NRW](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/), die Wende der Trambahnhalse unter [Richtungswechsel](https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/richtungswechsel/). Namen und Punkte stehen in `TURNS` (`js/tricks.js`), der Ablauf in `turnStep` (`js/game.js`).
 
 Das Directional hat eine eigene Liste (`TURNS_D`):
 
@@ -144,7 +146,7 @@ Das Directional hat eine eigene Liste (`TURNS_D`):
 | Fußwechsel auf Heelside | Toeside | Heelside | gleich |
 | Wende aus Toeside | Toeside | Heelside | neu |
 
-Mit dem Foilboard gilt dieselbe Liste ohne die gesprungene Wende (`TURNS_F`). Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Springt der Fahrer um, dreht das Board mit, und das andere Ende fährt voran. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
+Mit dem Foilboard gilt dieselbe Liste ohne die gesprungene Wende (`TURNS_F`). Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Beim Fußwechsel springt der Fahrer um und dreht das Board mit. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
 
 ### Strandstart in Lauterbourg
 
@@ -156,7 +158,7 @@ Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Hel
 
 ### Power und Loop beim Fahren
 
-Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone. Antippen fliegt eine Kurve, Halten fliegt weiter. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
+Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone, von etwa halb elf oder halb zwei bis dicht über das Wasser. Antippen fliegt eine Kurve, der Kite kommt dabei auf etwa 15° über dem Wasser herunter. Halten fliegt weiter, dann sind es rund 10°, also gut 4 m. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
 
 Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um.
 
@@ -420,7 +422,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
