@@ -1,4 +1,4 @@
-"""Alles rund um die Fahrt: Pause, Ton, Tagesfahrt und Spielen ohne Netz. Gestartet von tests/play.py mit --teil pause, tagesfahrt, tagesfahrt2 oder offline."""
+"""Alles rund um die Fahrt: Pause, Ton, Tagesfahrt, Spielen ohne Netz und Installieren. Gestartet von tests/play.py mit --teil pause, tagesfahrt, tagesfahrt2, offline oder installieren."""
 
 
 def oeffne(b, serve, errors, name, hash="#test", vorher=None, uhr=None, bereit="window.T", w=390, h=664, **k):
@@ -169,3 +169,41 @@ def offline(b, errors, root):
     g = fenster(); g.clock.set_fixed_time("2026-12-31T15:00:00"); regel[0] = lambda p: 3 if "brouwersdam" in p else 0; lade(g); g.click("#wb [data-go=tag]"); g.click("#go"); soll("Ladehinweis", "wird geladen" in g.inner_text("#hint")); g.click("#wback"); soll("nach Zurück nicht gesperrt", g.is_enabled("#go")); g.wait_for_timeout(3500); soll("bleibt im Menü", g.is_visible("#menu"))
     g.click("#wb [data-go=tag]"); g.click("#go"); g.wait_for_selector("#uhr", state="visible"); regel[0] = lambda p: 0; g.context.close()
     g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"installierte App: {len(da)} Dateien gespeichert"); g.context.close(); aus(s)
+
+
+# Angebot des Browsers zum Installieren, wie es Chrome und Edge schicken. prompt() darf je Angebot nur einmal laufen
+ANGEBOT = """window.gefragt = 0; window.anbieten = () => { const e = new Event('beforeinstallprompt', { cancelable: true }); let n = 0;
+  e.prompt = async () => { if (n++) throw new Error('prompt() zweimal'); window.gefragt++; }; e.userChoice = new Promise(f => { window.waehle = outcome => f({ outcome }); }); dispatchEvent(e); return e.defaultPrevented; };"""
+FRUEH = "document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') window.frueh = anbieten(); });" # die Seite steht, die Module laufen noch nicht
+IPHONE = "Object.defineProperty(navigator, 'standalone', { value: %s });"
+APP = "const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"
+
+
+def installieren(b, serve, errors):
+    """Eintrag „Als App installieren“ im Startmenü: Android und PC bekommen den Dialog des Browsers, das iPhone eine Anleitung."""
+    def soll(was, ist, wert=True):
+        if ist != wert: errors.append(f"Installieren, {was}: {ist} statt {wert}")
+    def seite(vorher, **k):
+        g = oeffne(b, serve, errors, "Installieren", vorher=ANGEBOT + vorher, **k); g.set_default_timeout(8000); g.evaluate("T.menu(), T.wizard.show('haupt')"); return g
+    da = lambda: g.is_visible("#wi"); offen = lambda: g.is_visible("#blatt")
+    # Android und PC
+    g = seite(""); soll("ohne Angebot kein Eintrag", da(), False); soll("Angebot angenommen", g.evaluate("anbieten()")); soll("Eintrag da", da()); soll("Text", g.inner_text("#wi"), "Als App installieren")
+    g.evaluate("(document.getElementById('wi').click(), document.getElementById('wi').click())"); g.wait_for_timeout(100); soll("Dialog genau einmal", g.evaluate("gefragt"), 1); soll("keine Anleitung", offen(), False)
+    g.evaluate("waehle('dismissed')"); g.wait_for_timeout(100); soll("abgelehnt, Angebot verbraucht", da(), False); g.evaluate("anbieten()"); soll("neues Angebot", da()); g.click("#wi"); soll("fragt wieder", g.evaluate("gefragt"), 2)
+    g.evaluate("anbieten(), T.wizard.show('wind')"); soll("nur auf der Startseite", da(), False); g.evaluate("T.wizard.show('haupt')"); soll("zurück auf der Startseite", da()); g.evaluate("dispatchEvent(new Event('appinstalled'))"); soll("über die Adresszeile installiert", da(), False); g.context.close()
+    g = seite(FRUEH); soll("Angebot vor den Modulen", [g.evaluate("frueh"), da()], [True, True]); g.click("#wi"); soll("frühes Angebot fragt", g.evaluate("gefragt"), 1); g.context.close()
+    # Schon als App geöffnet
+    g = seite(APP); g.evaluate("anbieten()"); soll("als App unter Android und am PC", da(), False); g.context.close()
+    g = seite(IPHONE % "true"); soll("als App auf dem iPhone", da(), False); g.context.close()
+    # iPhone: Anleitung statt Dialog
+    g = seite(IPHONE % "false"); soll("Eintrag auf dem iPhone", da()); g.click("#wi"); soll("Anleitung", [offen(), g.inner_text("#blatt h1"), g.locator("#blatt ol li").count()], [True, "Als App installieren", 3])
+    text = g.inner_text("#blatt"); soll("Schritte", [w for w in ("„Teilen“", "„Zum Home-Bildschirm“", "„Hinzufügen“", "Level") if w not in text], []); soll("Menü darunter gesperrt", g.evaluate("document.getElementById('menu').inert"))
+    g.keyboard.press("Escape"); soll("Esc schließt", [offen(), g.evaluate("document.getElementById('menu').inert"), g.evaluate("document.activeElement.id")], [False, False, "wi"]); g.click("#wi"); g.click("#blatt button"); soll("Knopf schließt", offen(), False)
+    for w, h in ((320, 568), (390, 664), (667, 331), (844, 390), (1280, 720)):
+        g.set_viewport_size({"width": w, "height": h}); g.evaluate("T.wizard.show('haupt')")
+        r = g.evaluate("""() => { const q = [...document.querySelectorAll('#recht>*')].map(e => [e.textContent, e.getBoundingClientRect()]), m = document.getElementById('menu'), o = [];
+          for (const [t, a] of q) { if (a.left < 0 || a.right > innerWidth) o.push(t + ' ragt heraus'); for (const [u, c] of q) if (t < u && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) o.push(t + ' auf ' + u); }
+          if (m.scrollWidth > m.clientWidth) o.push('Menü zu breit'); const w = q.find(x => x[0].startsWith('Als App'))[1], v = q.at(-1)[1]; if (Math.abs(w.top - v.top) > 2) o.push('nicht in der Zeile mit der Version'); return o; }"""); soll(f"Fußzeile {w}x{h}", r, [])
+        g.click("#wi"); soll(f"Anleitung im Bild {w}x{h}", g.evaluate("[...document.querySelectorAll('#blatt h1, #blatt li, #blatt button')].map(e => e.getBoundingClientRect()).every(q => q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight)")); g.click("#blatt button")
+    # Danach fährt es sich normal: Esc hält an, statt eine alte Anleitung zu schließen
+    g.click("#go"); g.wait_for_function("document.getElementById('menu').hidden"); g.evaluate("T.play()"); g.keyboard.press("Escape"); soll("Pause geht noch", g.inner_text("#blatt h1"), "Pause"); g.context.close(); print("Installieren geprüft")

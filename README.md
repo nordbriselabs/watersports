@@ -250,9 +250,10 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Startseite mit allen Einstellungen, Windrose, Trickbuch |
-| `js/blatt.js` | Blatt über dem angehaltenen Spiel: Pause und Ergebnis |
+| `js/blatt.js` | Blatt über dem angehaltenen Spiel: Pause und Ergebnis, im Menü die Anleitung zum Installieren |
 | `js/tagesfahrt.js` | Tagesfahrt: Datum zu Revier, Wind und Aufgaben, Punkte, Rekord, Text zum Teilen |
 | `js/ohnenetz.js` | Meldet `sw.js`, welche Dateien ohne Netz da sein müssen |
+| `js/installieren.js` | „Als App installieren“ im Startmenü |
 | `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
@@ -290,7 +291,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
-| `tests/ablauf.py` | Die Teile Pause, Tagesfahrt und Spielen ohne Netz, gestartet von `tests/play.py` |
+| `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
 
 Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
 
@@ -424,7 +425,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
@@ -437,4 +438,6 @@ Im Startmenü steht neben „Quellen“ die Version, zum Beispiel `v2026.12.25-0
 
 Mit Netz gilt immer die Fassung vom Server, ohne Netz startet das Spiel aus dem Speicher des Browsers. Dasselbe passiert, wenn die Seite nach vier Sekunden nicht angekommen ist. `sw.js` führt dafür zwei Speicher: In `neu` landet, was gerade geladen wird. Erst wenn das Spiel damit vollständig gestartet ist, meldet es sich (`js/ohnenetz.js`), und die Dateien wandern nach `luv`, die Fassung für ohne Netz. So treffen auch nach einem Deployment bei schlechtem Empfang nie alte und neue Dateien aufeinander.
 
-Über „Zum Home-Bildschirm“ (iPhone) oder „App installieren“ (Android, Chrome am PC) wird das Spiel zur App. Dann lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
+Unten im Startmenü steht „Als App installieren“. Unter Android und am PC (Chrome, Edge) öffnet ein Tipp den Dialog des Browsers, auf iPhone und iPad erscheint eine Anleitung, denn dort darf eine Seite nicht selbst fragen. In der installierten App und in Browsern ohne Installation fehlt der Eintrag. Auf dem iPhone hat die App einen eigenen Speicher: Level und Rekorde aus Safari kommen nicht mit. Den Test dazu startet `--teil installieren`.
+
+Ist das Spiel als App geöffnet, lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
