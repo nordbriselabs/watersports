@@ -14,7 +14,7 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize },
+      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -43,12 +43,16 @@ export class Water {
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
       ${CLOUD}
-      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx;
+      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
+      // Regen: Jeder Tropfen schlägt einen Ring, der sich weitet und verläuft. Zwei Raster, je Zelle ein Tropfen mit eigenem Takt. xy: Neigung der Ringe, z: Krone beim Einschlag
+      float rh(vec2 c){ c=mod(c,251.); vec2 p=fract(c*vec2(.1031,.1030)+.137); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+      vec3 tropfen(vec2 p,float t){ vec3 o=vec3(0.); for(int i=0;i<2;i++){ vec2 q=p*(i==0?2.6:4.3)+float(i)*19.7, c=floor(q); float r1=rh(c), r2=rh(c+71.3), a=fract(t*(1.3+.6*r1)+r2*9.); if(r2>.25+.75*uRg) continue; /* bei wenig Regen bleiben Zellen leer */
+        vec2 d=fract(q)-.5-(vec2(r1,r2)-.5)*.42; float l=length(d), x=(l-.03-a*.25)*34., w=(1.-a)*(1.-a); o.xy-=d/max(l,1e-3)*sin(2.*x)*exp(-x*x)*w; o.z+=smoothstep(.045,.0,l)*smoothstep(.16,.0,a); } return o; }
       varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
-      void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW)); /* im Windschatten ist das Wasser glatt */
+      void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW))*(1.+.3*uRg); /* Regen nimmt dem Wasser den Glanz */ /* im Windschatten ist das Wasser glatt */
         vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
@@ -63,6 +67,7 @@ export class Water {
         // Kräuseln sammeln sich in Flecken, dazwischen bleibt es blanker
         float fl=.62+.75*vG+.9*(n2.x+n3.x);
         vec2 dn=((nk*.85+n0*1.1)*near*fl+n1*1.6*mix(1.,fl,.5)*mid+n2*1.35+n3*.6)*ro;
+        float rk=0.; if(uRg>.01&&dist<42.){ vec3 rt=tropfen(vQ,uT)*smoothstep(42.,24.,dist); dn+=rt.xy*.6; rk=rt.z; }
         // Brett: Abstand zur Kante, Bugwelle und Kontaktschatten
         float bd=9.; if(uBs.x>0.&&dist<30.){ vec2 hb=uBs.yx*.5,bq=abs(bl.xz)-hb+hb.x*.96; bd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-hb.x*.96; bd=max(bd,0.)+max(bl.y-uBs.z,0.)*1.5+max(-bl.y-.12,0.)*3.; }
         float bw=exp(-bd*7.); if(bw>.01){ vec3 bn=vec3(sign(bl.x)*(1.-smoothstep(.5,1.,bz)),0.,sign(bl.z)*smoothstep(.55,1.,bz))*mat3(uBd); dn-=bn.xz*bw*(.12+.5*uBv)*(.5+.9*n1.x+.8*n0.y); }
@@ -110,7 +115,7 @@ export class Water {
         float re=0.; if(fo>.03&&dist<60.) re=clamp((h-(textureLod(uFt,p*.117+n1*.05+uSun.xz*.006,lo).r*.52+textureLod(uFt,rc*p*.31+n1*.09+n0*.03+rc*uSun.xz*.012,lo+1.4).r*.40+f3.b*.12))*2.6*near,-.5,.5);
         vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.93,.96,.98)*uAmb*mix(1.,.62+.62*f1.a,smoothstep(.3,.9,fr)*.7)*.98*(.42+.42*max(dot(Nf,uSun),0.)+re*.55*uShadow+.16*f3.b*near+.13*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.35)*(1.-.30*sh);
         c=mix(c,fc*mix(1.,cd,.8),fo*mix(.62,.95,thick));
-        c*=1.-.10*vG*exp(-dist*.002);
+        c*=1.-.10*vG*exp(-dist*.002); c+=vec3(.55,.6,.62)*rk*uAmb;
         vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog,1.3)); c=mix(c,hz,fg);
         gl_FragColor=vec4(c,smoothstep(-.01,.025,vD)*max(mix(.5,1.,smoothstep(.0,.5,vD)),max(fo,F)));
         #include <tonemapping_fragment>

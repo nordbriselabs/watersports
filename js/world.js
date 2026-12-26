@@ -4,6 +4,7 @@ import { REAL, foot } from './spots.js';
 import { Blobs } from './life.js';
 import { lamps } from './houses.js';
 import { tageslicht, BEGINN } from './tageslauf.js';
+import { wetterlicht, ANFANG } from './wetter.js';
 import { trees, grassTex, shadeMap, marks } from './trees.js';
 
 // ---------- Tonkurve ----------
@@ -34,6 +35,7 @@ export const LIGHTS = { // fog: Dichte des Nebels, amb: Helligkeit des Wassers
   nebel: { az: 0.9, el: 0.5, zen: [0.62, 0.66, 0.69], hor: [0.74, 0.77, 0.79], sun: [1, 0.97, 0.92], si: 1.1, glow: 0.1, cover: 0.9, exp: 0.85, env: 1, fog: 0.0042, amb: 0.95 },
   grau: { cu: 0.62, hell: 0.52, az: 0.5, el: 0.6, zen: [0.33, 0.40, 0.48], hor: [0.66, 0.71, 0.76], sun: [0.9, 0.93, 1], si: 1.5, glow: 0.12, cover: 0.27, exp: 0.85, env: 1 },
   lauf: { dyn: true }, // Tageslauf: Werte aus tageslauf.js, sie ändern sich während der Fahrt
+  wechsel: { dyn: 'wetter' }, // Wechselhaft: Werte aus wetter.js, gemischt aus tag, grau und regen
 };
 // Die Himmelskuppel liegt als Quadrat in der Textur: Mitte ist der Zenit, der Rand der Horizont. Dort ist sie am feinsten, und nichts läuft oben zu Streifen zusammen
 export const KUPPEL = /* glsl */`
@@ -76,7 +78,7 @@ export class Sky {
         vec3 cl=mix(mix(zen,hor,.55)*.75,mix(vec3(1.02),sunC,.45)*1.12,lit); cl+=sunC*pow(sd,10.)*.5*(1.-den)*glow;
         c=mix(c,mix(cl,hor,exp(-y*7.)*.75),den*.92);
         if(cu>0.&&y>.02){ // Schicht zwischen 1 und 1,3 Einheiten Höhe, von vorn nach hinten durchlaufen, mit zwei Blicken zur Sonne
-          float T=1.,h0=1./(y+.025); vec3 L=vec3(0.); vec2 dir=d.xz*h0; vec3 lo=mix(mix(zen,hor,.7),vec3(dot(hor,vec3(.33))),.45), hi=mix(vec3(1.),sunC,.6)*1.62*hell; vec3 sl=vec3(normalize(sun.xz+1e-3)*max(length(sun.xz),.35),max(sun.y,.18)); float jit=h(gl_FragCoord.xy*.137)*.8, dk=1.; if(hell<1.){ vec2 q=dir*.8+17.; dk=n(q*.8+5.)*.55+n(q*2.3+n(q*1.7)*1.5)*.3+n(q*5.7)*.15; dk=mix(1.32,.50,smoothstep(.22,.72,dk)); } /* geschlossene Decke: dicke Stellen sind von unten dunkel */
+          float T=1.,h0=1./(y+.025); vec3 L=vec3(0.); vec2 dir=d.xz*h0; vec3 lo=mix(mix(zen,hor,.7),vec3(dot(hor,vec3(.33))),.45), hi=mix(vec3(1.),sunC,.6)*1.62*hell; vec3 sl=vec3(normalize(sun.xz+1e-3)*max(length(sun.xz),.35),max(sun.y,.18)); float jit=h(gl_FragCoord.xy*.137)*.8, dk=1.; if(hell<1.){ vec2 q=dir*.8+17.; dk=n(q*.8+5.)*.55+n(q*2.3+n(q*1.7)*1.5)*.3+n(q*5.7)*.15; dk=mix(1.,mix(1.32,.50,smoothstep(.22,.72,dk)),smoothstep(1.,.8,hell)); /* zieht es zu, kommt das Muster allmählich */ } /* geschlossene Decke: dicke Stellen sind von unten dunkel */
           for(int i=0;i<38;i++){ float k=(float(i)+jit)/38.; vec2 q=dir*(1.+.3*k)*.8+17.; float s=cum(q,k,true); if(s>0.){ float o=1.-exp(-s*mix(6.,2.2,smoothstep(.12,.6,y))), a1=max(cum(q+sl.xy*.045,k+sl.z*.15,true),0.), a2=max(cum(q+sl.xy*.13,k+sl.z*.42,false),0.), li=exp(-2.2*a1-1.5*a2);
             vec3 cc=lo*dk*(.60+.60*k+.26*exp(-s*5.))+hi*li*(.34+.66*k)*(1.-.35*exp(-s*9.)); cc+=sunC*pow(sd,12.)*.6*exp(-s*5.); L+=T*o*cc; T*=1.-o; } if(T<.02) break; }
           float hz=exp(-y*9.); L=mix(L,hor*(1.-T),hz*.8); T=mix(T,1.,smoothstep(.07,.02,y)); c=c*T+L*(1.-smoothstep(.07,.02,y)); den=max(den,1.-T); }
@@ -100,13 +102,16 @@ export class Sky {
     Object.assign(this.sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 60 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.02;
     scene.add(this.sun, this.sun.target);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.fill); // Streulicht: oben vom Himmel, unten vom Wasser zurückgeworfen
-    this.pm = new THREE.PMREMGenerator(renderer); this.uhr = BEGINN;
+    this.pm = new THREE.PMREMGenerator(renderer); this.uhr = BEGINN; this.wuhr = ANFANG;
     // Blätter und Gras blenden ihre Kanten über die Deckkraft weich. Die darf nicht im fertigen Bild stehen bleiben, sonst scheint die Seite dahinter durch und ferne Bäume bekommen dunkle Punkte
     const gl = renderer.getContext(); scene.onAfterRender = () => { if (renderer.getRenderTarget()) return; gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); };
   }
   set(name, storm = 0) {
     const key = `${name} ${storm.toFixed(2)}`; if (key === this.key) return; this.key = key; // gleicher Himmel, nichts neu zu malen
-    this.storm = storm; this.L = LIGHTS[name].dyn ? tageslicht(this.uhr, this.lauf ||= {}) : LIGHTS[name]; this.farben(); this.malen(); this.umgebung();
+    this.storm = storm; const D = LIGHTS[name]; if (D.dyn) { this.wx = D.dyn === 'wetter'; this.lauf = this.wx ? this.lw ||= {} : this.lt ||= {}; } this.L = D.dyn ? this.rechne() : D; this.farben(); this.malen(); this.umgebung();
+  }
+  // Licht, das sich während der Fahrt ändert: Tageslauf nach der Uhr, wechselhaftes Wetter nach seiner eigenen (wuhr)
+  rechne() { return this.wx ? wetterlicht(this.wuhr, LIGHTS, this.lauf) : tageslicht(this.uhr, this.lauf);
   }
   // Farben und Lichter aus this.L
   farben() {
@@ -130,7 +135,7 @@ export class Sky {
   }
   // Tageslauf: Die Uhr läuft weiter, je Bild entsteht ein schmaler Streifen Himmel neu. In zwei Sekunden ist er einmal durch, so sieht man keinen Wechsel. Liefert true, wenn auch das Umgebungslicht neu ist
   tick(dt) {
-    if (this.L !== this.lauf || !this.lauf) return false; this.uhr += dt; tageslicht(this.uhr, this.L); this.farben(); this.acc = Math.min(4, (this.acc || 0) + dt * 32); for (; this.acc >= 1; this.acc--) { this.str = ((this.str || 0) + 1) % 64; this.malen(this.str, this.str + 1, 64); }
+    if (this.L !== this.lauf || !this.lauf) return false; if (this.wx) this.wuhr += dt; else this.uhr += dt; this.rechne(); this.farben(); this.acc = Math.min(4, (this.acc || 0) + dt * 32); for (; this.acc >= 1; this.acc--) { this.str = ((this.str || 0) + 1) % 64; this.malen(this.str, this.str + 1, 64); }
     this.ut = (this.ut || 0) + dt; if (this.ut < 6) return false; this.ut = 0; this.umgebung(); return true;
   }
   follow(p, cam) { this.dome.position.copy(cam); this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.u.uSun.value, 30); }

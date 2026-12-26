@@ -9,6 +9,7 @@ import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
 import { Foil, FLUEGEL, ca, cw, winkel, WASSER } from '../js/foil.js';
 import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/aero.js';
 import { H, Takt, Zwischen } from '../js/takt.js';
+import { wetter, wetterlicht, RUNDE, ZU, REGEN, NACH } from '../js/wetter.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -173,6 +174,19 @@ for (const [name, W] of [['wing', 942], ['kite', 900], ['sup', 960]]) {
   ok('Fester Takt: 20 Sekunden sind bei jeder Bildrate 1200 Schritte', r.every(x => Math.abs(x[1] - 1200) <= 1 && x[3] >= 0 && x[3] < 1), r.map(x => `${x[0]}: ${x[1]}`).join(', '));
   const t = new Takt(); let gut = true; for (let i = 0; i < 5000; i++) gut &&= t.schritte(H) === 1; ok('Fester Takt: ein Bild von 1/60 s ist genau ein Schritt', gut);
   const o = { x: 0, a: 3.1 }, f = [[o, 'x'], [o, 'a', 1], [null, 'x']], z = new Zwischen(); z.merke(f); o.x = 1; o.a = -3.1; z.setze(f, 0.25); const x = o.x, a = o.a; z.zurueck(f); ok('Zwischenbild', Math.abs(x - 0.25) < 1e-12 && Math.abs(Math.cos(a) - Math.cos(3.1208)) < 1e-4 && Math.sin(a) > 0 && o.x === 1 && o.a === -3.1, `ein Viertel des Wegs, Winkel auf dem kurzen Weg: ${a.toFixed(3)}`);
+}
+
+// ---------- Wechselhaftes Wetter ----------
+{
+  const o = {}, w = []; let sprung = 0, summe = true, l = null; for (let u = 0; u <= RUNDE; u += 0.5) { const x = { ...wetter(u, o) }; w.push(x); summe &&= Math.abs(x.sonne + x.grau + x.dunkel - 1) < 1e-9 && x.sonne >= 0 && x.grau >= -1e-9 && x.dunkel >= 0; if (l) sprung = Math.max(sprung, ...['sonne', 'grau', 'dunkel', 'regen', 'wind', 'dreh'].map(k => Math.abs(x[k] - l[k]))); l = x; }
+  const an = (f, k = 'regen') => w.findIndex(x => f(x[k])) * 0.5, sonne = w.filter(x => x.sonne > 0.98).length * 0.5, nass = w.filter(x => x.regen > 0.5).length * 0.5, wmax = Math.max(...w.map(x => x.wind)), wmin = Math.min(...w.map(x => x.wind));
+  ok('Wetter: Anteile ergeben immer einen ganzen Himmel, nichts springt', summe && sprung < 0.04, `größter Schritt in einer halben Sekunde ${sprung.toFixed(3)}`);
+  ok('Wetter: Die Runde schließt sich', ['sonne', 'grau', 'dunkel', 'regen', 'wind', 'dreh'].every(k => Math.abs(w[0][k] - w[w.length - 1][k]) < 1e-6) && w[0].sonne === 1 && w[0].regen === 0);
+  ok('Wetter: erst Sonne, dann Schauer', sonne > 60 && nass > 45 && nass < 110 && wetter(ZU - 1).sonne === 1 && wetter((REGEN + NACH) / 2).regen === 1, `${sonne} s Sonne, ${nass} s Regen`);
+  ok('Wetter: Die Böenfront kommt vor dem Regen', an(v => v > 0.5, 'front') < an(v => v > 0.5) - 5 && an(v => v > 1.1, 'wind') < an(v => v > 0.5), `Front ab ${an(v => v > 0.5, 'front')} s, Regen ab ${an(v => v > 0.5)} s`);
+  ok('Wetter: Wind frischt höchstens um ein Sechstel auf, dahinter ein Loch', wmax > 1.12 && wmax <= 1.17 && wmin < 0.92 && wmin > 0.85, `${wmin.toFixed(2)} bis ${wmax.toFixed(2)}`);
+  const S = { tag: { zen: [0, 0, 1], hor: [1, 1, 1], sun: [1, 1, 1], si: 3.6, glow: 0.3, exp: 0.8, env: 0.7, amb: 1.4, cu: 0.43, az: 0.9, el: 0.7, cover: 0.5 }, grau: { zen: [0.3, 0.4, 0.5], hor: [0.6, 0.7, 0.8], sun: [1, 1, 1], si: 1.5, glow: 0.1, exp: 0.85, env: 1, cu: 0.62, hell: 0.52 }, regen: { zen: [0.2, 0.2, 0.3], hor: [0.4, 0.5, 0.5], sun: [1, 1, 1], si: 0.9, glow: 0.05, exp: 0.85, env: 0.95, cu: 0.7, hell: 0.26, fog: 0.0012, amb: 0.72 } };
+  const a = wetterlicht(0, S, {}), si0 = a.si, cu0 = a.cu, b = wetterlicht((REGEN + NACH) / 2, S, {}); ok('Wetter: Himmel wie „Sonnig“ und im Schauer wie „Regen“', si0 === 3.6 && cu0 === 0.43 && Math.abs(b.si - 0.9) < 1e-9 && Math.abs(b.fog - 0.0012) < 1e-9 && Math.abs(b.hell - 0.26) < 1e-9 && b.el === 0.7 && b.regen === 1, `Sonne ${si0} und ${b.si.toFixed(1)}, Dunst ${b.fog}`);
 }
 
 process.exitCode = bad ? 1 : 0;

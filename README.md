@@ -324,6 +324,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
 | `js/qualitaet.js` | Vier Grafikstufen und die Automatik dazu |
 | `js/tageslauf.js` | Stand der Sonne und Farben im Lauf eines Tages |
+| `js/wetter.js` | Wechselhaftes Wetter: Himmel, Regen, Böenfront und Winddreher aus einer Uhr |
 | `js/glanz.js` | Sonne und Glitzern überstrahlen |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
@@ -356,7 +357,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Sprung-Skala, Kitestart und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Wetter, Sprung-Skala, Kitestart und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 | `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
@@ -453,6 +454,19 @@ Im Menü unter „Grafik“ stehen vier Stufen und „Automatisch“. Was eine S
 
 Beim Wetter „Tageslauf“ wandert die Sonne in 13 Minuten von Morgen bis Abend, die Nacht dauert 24 Sekunden Dämmerung. `Sky.tick` malt je Bild nur einen schmalen Streifen Himmel neu und alle 6 s das Umgebungslicht. Den Test startet `--teil tageslauf`. In der Tagesfahrt kommt dieses Wetter nicht vor.
 
+### Wechselhaftes Wetter
+
+Beim Wetter „Wechselhaft“ zieht in gut fünf Minuten ein Schauer durch: 70 s Sonne, dann schließt sich die Decke, nach zweieinhalb Minuten regnet es gut eine Minute lang, danach reißt es wieder auf. `js/wetter.js` leitet alles aus einer Uhr ab (`sky.wuhr`), ohne Grafik:
+
+| Wert | Wirkung |
+|---|---|
+| `sonne`, `grau`, `dunkel` | Der Himmel mischt die festen Wetter „Sonnig“, „Bedeckt“ und „Regen“ und malt wie beim Tageslauf in Streifen nach |
+| `front` | Vor dem Regen frischt der Wind um ein Sechstel auf und dreht 12 Grad nach rechts, das Wasser raut auf und wirft mehr Schaumkronen |
+| `regen` | Fäden in der Luft, Ringe und Kronen auf dem Wasser, Dunst, Rauschen im Ton |
+| `wind`, `dreh`, `boe` | gehen in denselben Wind ein, den Kite, Segel und Wing spüren. Im Schauer ist er böiger, dahinter kommt ein Loch von 13 % |
+
+Der Seegang selbst (Höhe und Länge der Wellen) bleibt beim gewählten Wind: Er braucht in echt länger als ein Schauer dauert. Die festen Wetter kennen weder Front noch Regenstärke und fahren sich wie bisher. In der Tagesfahrt kommt dieses Wetter nicht vor. `node tests/physics.mjs` prüft den Ablauf, `--teil wetter` Himmel, Wind und Stürze in der Front.
+
 Bugwellen und Ringe nach Landungen rechnet die Schaumkarte in ihren zwei freien Kanälen als Wellengleichung mit. Sie verändern nur das Bild, das Brett spürt sie nicht.
 
 ### Kitephysik
@@ -543,7 +557,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, bildrate, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

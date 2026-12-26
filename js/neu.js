@@ -3,6 +3,7 @@
 // Neue Einträge kommen oben dazu, mit der nächsten Nummer. Kurze Sätze für Spieler, keine Technik
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 3, was: ['Neues Wetter „Wechselhaft“: Erst scheint die Sonne, dann zieht es zu. Vor dem Schauer frischt der Wind auf und dreht, dahinter kommt ein Loch.', 'Regen fällt in feinen Fäden und schlägt Ringe aufs Wasser.'] },
   { nr: 2, was: ['Foil: Es trägt jetzt wie ein echter Flügel. Zu langsam sinkst du ab, in Böen und steilen Wellen musst du mehr ausgleichen.', 'Kiten: Böen treffen den Kite sofort und ziehen über das Wasser, du siehst und spürst sie kommen.', 'Neues Wetter „Tageslauf“: Die Sonne zieht vom Morgen bis zum Abend.', 'Im Menü unter „Grafik“ stellst du ein, wie fein das Bild ist. „Automatisch“ passt sich deinem Gerät an.'] },
   { nr: 1, was: ['Wingfoilen: Der Stick vor und zurück ist jetzt dein Gewicht. Nach vorn sinkt das Foil, nach hinten steigt es. Zu weit hinten kommt es aus dem Wasser.', 'Wingfoilen: „Wenden“ öffnet eine Auswahl mit Duck Jibe, Foil 360, Halsen und Wenden auf und aus Toeside und dem Fußwechsel.'] },
 ];
