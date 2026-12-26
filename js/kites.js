@@ -42,10 +42,10 @@ const huelle = (m, u, tuch) => { m.onBeforeCompile = s => { s.uniforms.kt = u.t;
 const faden = seg => { const q = new Float32Array(seg.length * 6); seg.forEach(([a, b], i) => { a.toArray(q, i * 6); b.toArray(q, i * 6 + 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.6 })); l.frustumCulled = false; return l; };
 const gitter = (p, uv, wf, ix) => { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', p, 3], ['uv', uv, 2], ['wf', wf, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 
-// g: Modell (erstes Kind ist das Tuch, nur das trägt eine Textur), u: Uniforms, tip/mid: Ansatz der Steuer- und Frontleinen, hand(q): Griff des Helfers an der Anströmkante
+// g: Modell (erstes Kind ist das Tuch, nur das trägt eine Textur), u: Uniforms, tip/mid: Ansatz der Steuer- und Frontleinen, hand(q): Griff des Helfers an der Anströmkante, rand: Punkte am Umriss
 export function buildKite(art, stoff, groesse) {
   const S = KITE[art] || KITE.freeride, f = S.form, F = flaeche(f), u = { t: { value: 0 }, f: { value: 0.3 }, l: { value: 0.8 }, s: { value: 0 } }, k = (f.zellen ? matte : tube)(S, f, F, u, stoff, groesse);
-  k.g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); const xyz = v => [v.x, v.y, v.z]; return { g: k.g, u, art, tip: xyz(k.tip), mid: xyz(k.mid), hand: q => xyz(F.at(q * 0.5, 0, 0)) };
+  k.g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); const xyz = v => [v.x, v.y, v.z]; return { g: k.g, u, art, tip: xyz(k.tip), mid: xyz(k.mid), hand: q => xyz(F.at(q * 0.5, 0, 0)), rand: [-1, -0.75, -0.4, 0, 0.4, 0.75, 1].flatMap(a => [0, 0.5, 1].map(v => xyz(F.at(a, v)))) };
 }
 function tube(S, f, F, u, stoff, groesse) {
   const g = new THREE.Group(), K = S.farbe, L = f.latten, rl = a => lerp(f.rohr[0], f.rohr[1], Math.pow(Math.abs(a), 1.4));

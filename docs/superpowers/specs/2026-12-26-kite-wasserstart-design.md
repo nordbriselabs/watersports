@@ -1,6 +1,6 @@
 # Kitestart aus dem Wasser, Wasserstart und Höhelaufen
 
-**Ziel:** Drei Abläufe beim Kiten sollen so aussehen wie im Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, Seiten 5, 17, 27, 30 und 32). Gemessen vor der Änderung, Freeride-Kite, Twintip, Reschensee:
+**Ziel:** Drei Abläufe beim Kiten sollen so aussehen wie im Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, Seiten 5, 27, 30 und 32). Gemessen vor der Änderung, Freeride-Kite, Twintip, Reschensee:
 
 | | Lehrbuch | Spiel bisher |
 |---|---|---|

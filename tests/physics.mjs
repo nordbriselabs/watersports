@@ -5,6 +5,7 @@ import { Ragdoll } from '../js/ragdoll.js';
 import { rauigkeit, windfeld, lies } from '../js/wind.js';
 import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, spannung, zeiger, zone } from '../js/skala.js';
 import { beruehrt, weiche } from '../js/verkehr.js';
+import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -70,6 +71,17 @@ for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25
   ok('Wert je Zone', WERT.gruen === 1 && WERT.gelb > WERT.frueh && WERT.gelb < 1 && WERT.frueh >= 0 && WERT.spaet < 0);
   let am = 0, auf = true; for (let x = 0; x <= 1; x += 0.01) { if (spannung(x) > spannung(am)) am = x; if (x > 0.01 && x < 0.4) auf &&= spannung(x) > spannung(x - 0.01); } ok('Spannung ist bei Grün am größten', zone(am) === 'gruen' && auf && spannung(0) < 0.05 && nah(spannung(0.5), 1) && spannung(1) < 0.4, `am größten bei ${am.toFixed(2)}`);
   for (const [n, b] of [['Kite', BAHN_KITE], ['sonst', BAHN]]) { const g = ZONEN.find(z => z[0] === 'gruen')[1] - 0.4; ok(`Grün ist treffbar, ${n}`, g * b > 0.18 && g * b < 0.6 && LAEUFE === 3, `${Math.round(g * b * 1000)} ms breit`); }
+}
+
+// ---------- Kitestart aus dem Wasser ----------
+{
+  const L = 22, V = (x, y, z) => new THREE.Vector3(x, y, z), rand = [[-3.6, -3, 0], [3.6, -3, 0], [0, 0, 1.6], [0, 0, -2]], ab = (a, b) => Math.acos(Math.min(1, a.dot(b))) * 57.3, wo = [['mitten im Fenster', V(0.98, 0.05, 0.2), V(-0.1, -1, 0)], ['am Rand', V(0.3, 0.05, 0.95), V(-1, 0, 0.3)], ['auf der falschen Seite', V(0.6, 0.05, -0.8), V(-0.8, 0.2, -0.6)], ['hoch oben', V(-0.13, 0.75, 0.65), V(-1, 0, 0)]], dauer = [];
+  for (const [name, k, h] of wo) {
+    k.normalize(); h.addScaledVector(k, -h.dot(k)).normalize(); const b = beginn(k, h, L), T = b.T * zaeh(12, 9.3), F = fallzeit(k.y, L), a = bahn(b, 0, 0); dauer.push(T); let l = a, weg = 0, dreh = 0, unter = 0, x; for (let t = 0; t <= F + T; t += 1 / 60) { x = bahn(b, Math.min(1, t / F), Math.max(0, t - F) / T); weg = Math.max(weg, ab(l.k, x.k)); dreh = Math.max(dreh, ab(l.c, x.c), ab(l.n, x.n)); unter = Math.min(unter, x.k.y); l = x; } x = bahn(b, 1, 1);
+    const hoch = Math.asin(x.k.y) * 57.3; ok(`Kitestart ${name}`, ab(a.k, k) < 0.1 && ab(a.n, h) < 0.1 && weg * 60 / 57.3 * L < 26 && dreh < 6 && unter > -0.01 && ab(x.c, x.k) < 0.5 && Math.abs(x.n.dot(x.k)) < 0.01 && hoch > 45 && hoch < 60 && x.nass === 0 && x.k.x > 0.2, `${T.toFixed(1)} s, höchstens ${(weg * 60 / 57.3 * L).toFixed(0)} m/s, je Bild ${dreh.toFixed(1)}° gedreht, am Ende ${hoch.toFixed(0)}° hoch`);
+  }
+  ok('Kitestart dauert bei wenig Wind länger', dauer[0] > 3 && dauer[0] < 4.5 && dauer[2] > dauer[0] && zaeh(17, 6.2) > 1.5 && zaeh(6, 17) < 1 && zaeh(17, 0) < 2, [[17, 6.2], [12, 9.3], [9, 12.9], [6, 17]].map(q => (dauer[1] * zaeh(...q)).toFixed(1)).join(', ') + ' s');
+  ok('Kite schwimmt', tiefgang(rand, V(0, -1, 0), V(-1, 0, 0), 0.8) < 0.1 && tiefgang(rand, V(0, 0, 1), V(-1, 0, 0), 0.8) > 2.5 && tiefgang(rand, V(1, 0, 0), V(0, -1, 0), 0.8) > 1, 'auf dem Rücken flach, auf der Flügelspitze hoch, auf der Vorderkante dazwischen');
 }
 
 // ---------- Sturz ----------
