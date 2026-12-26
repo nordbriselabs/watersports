@@ -22,7 +22,7 @@ import { loadBody } from './body.js';
 import { Ragdoll } from './ragdoll.js';
 import { TRICKS, TURNS, TURNS_D, TURNS_F, Tricks, rate, trick, stufe, spanne, STUFEN } from './tricks.js';
 import { zeichne } from './tasten.js';
-import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, treffer, spannung, verlauf, zeiger, zone } from './skala.js';
+import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, haelt, hoeher, koennen, schwung, treffer, spannung, verlauf, zeiger, zone } from './skala.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -179,6 +179,7 @@ const LERN = { kite: 1, wind: 1, wing: 1, surf: 2, sup: 2 }; // gleicht aus, das
 const frei = t => !t.lv || (fahrt ? fahrt.tag.tricks.includes(t.id) : frei4all || !!mein().alles || t.lv <= stufe(xp())), nachLevel = id => { const t = trick(liste(), id); tip(`${t.n} gibt es ab Level ${t.lv}`, 1.8); };
 function lernen(n) { if (frei4all || mode !== 'play') return; const a = stufe(xp()); mein().xp += n * (river() ? 0.6 : LERN[cfg.sport]); if (stufe(xp()) > a) { lvNeu = a + 1; save(); } }
 const sprungLevel = () => fahrt ? 6 : stufe(xp()); // so hoch springt er beim Kiten. In der Tagesfahrt haben alle dasselbe Können
+const UEBLICH = { 12: 28, 18: 40, 25: 52, 33: 58 }, fahrtR = () => Math.abs(P.u) * 3.6 / UEBLICH[cfg.wind]; // km/h beim Absprung aus ruhiger Fahrt auf Level 1, gemessen. fahrtR: Tempo im Verhältnis dazu
 const punkte = n => { score += n; lernen(n); }; // Punkte ohne Meldung in der Bildmitte
 /* Mit einem Foil unter dem SUP gehen keine Pivots und keine Boardflips */ const OHNE = ['v', 'kf', 'bv', 'pv', 'np', 'fv'], auswahl = () => sf() ? TRICKS.sup.filter(t => !OHNE.includes(t.id)) : TRICKS[liste()];
 // Sechs Plätze passen ins Menü in der Luft. Ohne eigene Wahl im Trickbuch: die zwei neuesten Tricks, dazu die Klassiker. Der einfache Kiteloop hat seinen eigenen Knopf
@@ -233,7 +234,7 @@ function sKurve(dt) {
   if (inp.zug) K.sr = S_TAKT(K.A); K.sr = Math.max(0, (K.sr || 0) - dt); const on = frei && !K.loop && (inp.pb || kraftTaste() || K.sr > 0);
   if (inp.loop) { inp.loop = false; if (P.dry >= 0.2) tip('Den Loop gibt es auf dem Wasser', 1.4); else P.lw = 0.6; } P.lw = Math.max(0, (P.lw || 0) - dt); if ((P.lw || loopTaste()) && !K.loop && loopGeht() && loopFrei()) { P.lw = 0; startDownloop(K); K.sr = 0; tip('Downloop', 1); } /* geht es gerade nicht, wartet der Tipp kurz, das Halten so lange wie nötig */ inp.zug = false; if (!frei) K.sr = 0; if (on && !(P.sk > 0.02)) { K.sp = 0; snd.zug(0.2); } P.sk = damp(P.sk || 0, on ? 1 : 0, on ? 5 : 2.2, dt); if (P.sk < 0.02 && !on) P.sk = 0;
   const q = K.sp || 0; if (P.sk) K.sp = q + dt * 6.2832 / S_TAKT(K.A); if (on && Math.floor(q / 6.2832) !== Math.floor(K.sp / 6.2832)) snd.zug(clamp(K.T / 1500, 0.2, 1));
-  /* Zu viel Zug auf Dauer: Der Fahrer kann nicht mehr gegenhalten. Bei wenig Wind passiert das nicht */ const o0 = P.ov || 0; P.ov = clamp(o0 + (on ? clamp((K.T - 1100) / 1000, -0.35, 0.6) * sstep(6.8, 9, wKite(K)) : K.loop && !imSprung() ? 0.4 / 6.2832 * Math.abs(K.turn) * sstep(6.8, 9, wKite(K)) /* je Runde 0,4 */ : -0.5) * dt, 0, 1); if (o0 < 0.5 && P.ov >= 0.5) tip('Zu viel Power! Kite ruhig stellen', 1.6);
+  /* Zu viel Zug auf Dauer: Der Fahrer kann nicht mehr gegenhalten. Bei wenig Wind passiert das nicht */ const o0 = P.ov || 0; P.ov = clamp(o0 + (on ? (K.T > 1100 ? 1 - 0.45 * koennen(sprungLevel()) : 1) /* mit Können hält er länger gegen */ * clamp((K.T - 1100) / 1000, -0.35, 0.6) * sstep(6.8, 9, wKite(K)) : K.loop && !imSprung() ? 0.4 / 6.2832 * Math.abs(K.turn) * sstep(6.8, 9, wKite(K)) /* je Runde 0,4 */ : -0.5) * dt, 0, 1); if (o0 < 0.5 && P.ov >= 0.5) tip('Zu viel Power! Kite ruhig stellen', 1.6);
   if (P.ov >= 1 && mode === 'play' && !fly) { P.ov = 0; P.sk = 0; P.vx += K.k.x * 4; P.vz += K.k.z * 4; crash('Vom Kite umgerissen'); tip('Zu viel Power bei dem Wind: nur kurz ziehen oder einmal loopen, dann den Kite ruhig stellen', 4); }
 }
 // Lose Leinen: Trägt der Wind am Kite sein Gewicht nicht mehr, kommt er auf den Fahrer zu. K.s: Lose in Metern, K.sv: wie schnell sie wächst.
@@ -368,7 +369,7 @@ function kiteBoard(dt, u, lat, fx, fz, iy, slope, cross) {
   const e = P.edge = damp(P.edge, P.hz ? 0.62 + 0.38 * P.load : clamp(0.62 + (iy < 0 ? -0.35 * iy : 0) + 0.25 * sstep(0.05, -0.4, (fx * wdir.x + fz * wdir.z)), 0.1, 1), 7, dt); // Kante
   if (kf()) return foilFahrt(dt, u, lat, Fl, Fu, Fz, v, slope);
   const dk = !!craft.direct /* Finnen halten auch ohne Kante, das Volumen gleitet früher an, bremst aber bei hohem Tempo */, grip = (dk ? (260 + 66 * v * v) * (0.7 + 0.45 * e) : (180 + 60 * v * v) * (0.35 + 0.9 * e)) * wet, Kl = (dk ? 300 + 110 * v : 260 + 95 * v) * wet + 1e-3, side = clamp(Kl * lat, -grip, grip); lat += (Fl - side) / MASS * dt; if (Math.abs(side) < grip) lat = lerp(lat, clamp(Fl / Kl, -9, 9), 1 - Math.exp(-Kl / MASS * dt)); lat -= G * cross * 0.5 * wet * dt;
-  const pl = dk ? sstep(1.3, 3.1, v) : sstep(1.7, 3.7, v), hump = (dk ? 10 : 13) * v * v * (1 - pl), D = wet * (hump + pl * (0.065 * N + (dk ? 0.56 : 0.52) * v * v + (dk ? 0.024 : 0.016) * v * v * v) + 0.13 * (0.6 + 0.8 * e) * Math.abs(side) + Math.abs(P.yr) * v * (P.mv && !P.mv.stick ? 4 : 9) + 60 * Math.max(0, B.nose - 0.14) * v * v) + 0.45 * (1 - wet) * v * v + 0.14 * MASS * G * clamp(B.load - 1, 0, 4); // Nase im Wasser und hartes Aufsetzen bremsen
+  const pl = dk ? sstep(1.3, 3.1, v) : sstep(1.7, 3.7, v), hump = (dk ? 10 : 13) * v * v * (1 - pl), D = wet * (1 - 0.3 * koennen(sprungLevel()) * pl) /* wer besser fährt, hält das Board flacher und ruhiger und wird schneller */ * (hump + pl * (0.065 * N + (dk ? 0.56 : 0.52) * v * v + (dk ? 0.024 : 0.016) * v * v * v) + 0.13 * (0.6 + 0.8 * e) * Math.abs(side) + Math.abs(P.yr) * v * (P.mv && !P.mv.stick ? 4 : 9) + 60 * Math.max(0, B.nose - 0.14) * v * v) + 0.45 * (1 - wet) * v * v + 0.14 * MASS * G * clamp(B.load - 1, 0, 4); // Nase im Wasser und hartes Aufsetzen bremsen
   u += (Fu - Math.sign(u) * Math.min(D, MASS * v / dt)) / MASS * dt - G * slope * (dk ? 0.95 : 0.75) * wet * dt;
   P.sink = damp(P.sink, (1 - sstep(1.2, 4, v)) * (P.mv && !P.mv.stick ? 0.15 : 1), 3, dt); P.lean = Math.atan2(Math.abs(Fl), Math.max(120, N)); { const n = -Math.sign(Fl); if (!st.sideT || Math.abs(Fl) > 25 && n * leeOff() > 0) st.sideT = n || 1; } /* Die Seite wechselt erst, wenn auch der Kurs durch den Wind ist: Nach einem Sprung fährt er tief vor dem Wind, da zieht der Kite kurz von der anderen Seite, die Füße bleiben aber stehen */ P.lift = Fz / (MASS * G); P.pull = Math.min(1600, Math.max(Math.abs(side), damp(P.pull, Math.abs(side), 3, dt)));
   if (Math.abs(lat) > 7.5) lat = clamp(lat, -7.5, 7.5); if (v < 4 && K.down <= 0) u += (4 - v) * 1.1 * dt; // kleine Anfahrhilfe
@@ -679,7 +680,7 @@ function airStep(dt, y0, ix, iy) {
 // Absprung: Der Kite muss tragen (lift = Zug nach oben / Gewicht), die Kante liefert den Pop
 function kiteJump(dt) {
   const K = P.K; if (K.stall || K.s > 0.8) { if (P.pr) tip('Ohne Zug kein Sprung: erst die Leinen straffen', 1.4); return absetzen(); } if (K.loop || P.mv && !P.mv.stick) return absetzen(); // erst die Technik zu Ende fahren
-  let w = halten(dt); if (w === null) return; if (w < 0) return verreisst(); const t = w === 1 ? treffer(skX) : 0, M = w === 1 ? hoeher(sprungLevel(), t) : 1; w = w === 0.5 ? gelbWert(skX) : w; P.pw = Math.max(0.12, w);
+  let w = halten(dt); if (w === null) return; if (w < 0) return verreisst(); const t = w === 1 ? treffer(skX) : 0, M = (w === 1 ? hoeher(sprungLevel(), t) : 1) * schwung(fahrtR(), sprungLevel(), t); if (w) skR = fahrtR(); w = w === 0.5 ? gelbWert(skX) : w; P.pw = Math.max(0.12, w);
   const l = clamp(Math.max(P.lift, 0.95 * w), 0, 1.6), side = Math.max(clamp((P.pull || 0) / 800, 0, 1), w) /* mit voller Kante hält er bis zum Schluss dagegen, die Leinen sind geladen */, pop = (1 + (craft.direct ? 2.5 : 3.6) * side * P.edge) * clamp(l, 0.25, 1.1) + Math.max(0, P.gvy) * 0.6; P.toff = l; jump(Math.max(pop, 2.6) * lerp(0.6, { 12: 1.32, 18: 1.47, 25: 1.5, 33: 1.53 }[cfg.wind], P.pw) * bau().H * (kf() ? 0.86 : 1) * Math.sqrt(SPOTS[spotKey].hub ?? 0.93) * M ** 0.5); P.big = M; P.zug = w; P.loops = 0; K.sheet = Math.max(K.sheet, lerp(0.5, 0.85, P.pw)); snd.whoosh();
 }
 // Tricks in der Luft: linker Stick links Backroll, rechts Frontroll, hoch Grab, runter Board-off. Halten hängt weitere Rollen an.
@@ -919,11 +920,11 @@ function leiste() {
   zeichne(el, { sport: cfg.sport, start: !!P.ss, weg: an('weg'), land: P.dry > 0.35, act: $('act').textContent, foil: P.foil > 0.5, supfoil: sf(), welle: !!P.on, kraft: $('pump').textContent, seite: wbt.textContent, e: an('pump'), f: an('lp') && !lp.classList.contains('aus'), q: an('wk') });
 }
 // Beim Kiten steht darunter, wie hoch es auf diesem Level gehen kann, und nach dem Loslassen, wie gut der Absprung saß. Die Höhen sind gemessen (--teil weite), hub zählt mit 1,65
-const bisHoch = () => ({ 12: 4, 18: 5.8, 25: 7.4, 33: 8 }[cfg.wind] * (SPOTS[spotKey].hub ?? 1) ** 1.65 * bau().H / bau().B ** 0.4 * (kf() ? 0.86 : 1) * hoeher(sprungLevel(), 1));
-const gutText = x => { const z = zone(x), t = treffer(x); return z === 'gruen' ? t === 1 ? 'Perfekt!' : t > 0.6 ? 'Sehr gut' : t > 0.25 ? 'Gut' : 'Knapp' : z === 'gelb' ? x < 0.5 ? 'Etwas zu früh' : 'Etwas zu spät' : ''; };
-let skM = null, skS = '';
+const bisHoch = () => ({ 12: 4, 18: 5.8, 25: 7.4, 33: 8 }[cfg.wind] * (SPOTS[spotKey].hub ?? 1) ** 1.65 * bau().H / bau().B ** 0.4 * (kf() ? 0.86 : 1) * hoeher(sprungLevel(), 1) * schwung(fahrtR(), sprungLevel(), 1));
+const gutText = x => { const z = zone(x), t = treffer(x); return z === 'gruen' ? t === 1 ? skR < 0.8 ? 'Perfekt, aber zu langsam' : 'Perfekt!' : t > 0.6 ? 'Sehr gut' : t > 0.25 ? 'Gut' : 'Knapp' : z === 'gelb' ? x < 0.5 ? 'Etwas zu früh' : 'Etwas zu spät' : ''; };
+let skM = null, skS = '', skR = 1;
 function skalaZeigen(dt) { const kite = !!craft.kite; if (skM !== kite) { skM = kite; $('skala').style.background = verlauf(kite); }
-  { const s = !kite ? '' : P.hz > 0 && !P.air ? `Level ${sprungLevel()}: bis ${Math.round(bisHoch())} m` : skT > 0 ? gutText(skX) : skS; if (s !== skS) { $('guete').textContent = skS = s; $('guete').classList.toggle('voll', s === 'Perfekt!'); } }
+  { const s = !kite ? '' : P.hz > 0 && !P.air ? `${Math.round(P.u * 3.6)} km/h: bis ${Math.round(bisHoch())} m` : skT > 0 ? gutText(skX) : skS; if (s !== skS) { $('guete').textContent = skS = s; $('guete').classList.toggle('voll', s === 'Perfekt!'); } }
   const an = P.hz > 0 && !P.air && dead <= 0; skT = an ? 0 : skT - dt; $('skala').classList.toggle('show', an || skT > 0); $('skala').classList.toggle('sup', cfg.sport === 'sup' && !sf()); /* dort sitzt der Sprungknopf im Weg */ $('hud').classList.toggle('laden', an); if (an || skT > 0) $('zeiger').style.transform = `translateX(${(skX * 100).toFixed(1)}%)`; }
 function hud(dt) {
   windloch(dt); skalaZeigen(dt);

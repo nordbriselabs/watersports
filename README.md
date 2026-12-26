@@ -67,7 +67,15 @@ Solange du den Sprungknopf hältst, läuft ein Zeiger über einen Balken von Rot
 | Grün | volle Höhe |
 | Rot rechts | zu spät: Der Fahrer stürzt kopfüber nach vorn |
 
-Beim Kiten zählt außerdem, wie genau du triffst und wie gut du bist. Der helle Streifen in der Mitte ist der perfekte Absprung, zum Rand von Grün hin wird der Sprung niedriger. Jedes Level hebt die Decke: Auf Level 1 sind es an der Küste bei 25 Knoten 7 m, auf Level 6 rund 13 m, auf Level 12 rund 20 m. Wer dort nur knapp Grün trifft, kommt trotzdem nicht höher als ein Anfänger mit perfektem Absprung. Unter dem Balken steht beim Halten, wie hoch es mit Level, Wind, Kite und Revier etwa gehen kann, und nach dem Loslassen, wie gut der Absprung saß. Ab 10 m heißt der Sprung „Big Air“. In der Tagesfahrt springen alle wie auf Level 6. Die Formel steht in `hoeher` (`js/skala.js`), die Höhen misst `--teil bigair`.
+Beim Kiten zählt außerdem, wie genau du triffst und wie gut du bist. Der helle Streifen in der Mitte ist der perfekte Absprung, zum Rand von Grün hin wird der Sprung niedriger. Jedes Level hebt die Decke, und auch das Tempo beim Absprung zählt (`schwung`): Langsam fehlt der Druck auf der Kante, mit Anlauf geht es höher. Wer besser fährt, wird schneller, hält „Power“ länger durch und kann die Kante bei mehr Tempo noch halten. Gemessen an der Küste bei 25 Knoten, perfekt getroffen:
+
+| Level | langsam | ruhige Fahrt | mit Power angefahren |
+|---|---|---|---|
+| 1 | 4 m | 7 m | 8 m |
+| 6 | 7 m | 12 m | 14 m |
+| 12 | 10 m | 18 m | 24 m |
+
+Wer nur knapp Grün trifft, kommt trotzdem nicht höher als ein Anfänger mit perfektem Absprung. Unter dem Balken steht beim Halten, wie hoch es mit deinem Tempo, Level, Wind, Kite und Revier etwa gehen kann, und nach dem Loslassen, wie gut der Absprung saß. Ab 10 m heißt der Sprung „Big Air“. In der Tagesfahrt springen alle wie auf Level 6. Die Formel steht in `hoeher` (`js/skala.js`), die Höhen misst `--teil bigair`.
 
 Von einem Ende zum anderen braucht der Zeiger 1,1 Sekunden, beim Kiten 1,8. Wer nach drei Läufen noch hält, springt nicht, und der Balken verschwindet ohne Strafe. Beim Surfen erscheint er oben an der Welle, unten pumpt der Knopf weiter für Tempo.
 
@@ -371,7 +379,7 @@ Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen.
 
 ### Kitephysik
 
-Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es auf Level 1 mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m, mit höherem Level bis zum Zweieinhalbfachen. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
+Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es auf Level 1 mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m, mit höherem Level und viel Tempo bis zum Dreifachen. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
 
 Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar, aber erst ab gut einer halben Drehung. Vorher berühren sich die Leinen nicht. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
