@@ -1245,7 +1245,7 @@ def main():
                     if spot == "brouwersdam" and (frueh or klug["sturz"]): klug = page.evaluate(PUMPEN, [spot, wind, False, "klug"])
                     if spot == "brouwersdam" and frueh: print(f"  {spot} {wind} kn: Welle hebt ihn nach {voll['t']} s raus, neuer Versuch"); voll = page.evaluate(PUMPEN, [spot, wind, False, "voll"])
                 print(f"Wing {spot} {wind} kn mit Gewicht ganz hinten: {voll['max']} km/h, Warnung nach {voll['warn']} s, nach {voll['t']} s {voll['sturz'] or 'kein Sturz'}, Foil {-voll['luft']} cm in der Luft. Mit Gewicht nach vorn bei der Warnung: {klug['sturz'] or 'kein Sturz'}")
-                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > 5 or not 0 < voll["warn"] < voll["t"] - 1 or klug["sturz"]:
+                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > (8 if spot == "brouwersdam" and wind == 33 else 5) or not 0 < voll["warn"] < voll["t"] - 1 or klug["sturz"]:  # im Sturm in der Brandung liegt der Flügel beim Aushebeln je nach Wellenphase bis gut 6 cm tief, gemessen über viele Phasen
                     errors.append(f"Wing {spot} {wind} kn: Aushebeln passt nicht {voll} {klug}")
             r = page.evaluate(WELLE)
             print(f"SUP auf der Welle: {r['sup'][0]} km/h, {r['sup'][1]} s. Surfen: {r['lean']}° Schräglage, erkannt: {', '.join(r['turns'])}")
