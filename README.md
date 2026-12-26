@@ -10,7 +10,7 @@ Es gibt keinen Build-Schritt, ein einfacher Webserver reicht:
 npm start        # http://localhost:8080
 ```
 
-Three.js 0.180.0 liegt in `js/lib`, die Schrift Saira Condensed (SIL Open Font License) in `assets/schrift`, jeweils mit Lizenztext. Das Spiel lädt nichts von fremden Servern. Nach einem Update von `three` in `package.json` die beiden Dateien aus `node_modules/three/build` neu kopieren, `tests/play.py` prüft, dass sie gleich sind.
+Three.js 0.180.0 liegt in `js/lib`, die Schriften Space Grotesk und JetBrains Mono (SIL Open Font License) in `assets/schrift`, jeweils mit Lizenztext. Das Spiel lädt nichts von fremden Servern. Nach einem Update von `three` in `package.json` die beiden Dateien aus `node_modules/three/build` neu kopieren, `tests/play.py` prüft, dass sie gleich sind.
 
 ## Intro
 
@@ -20,7 +20,7 @@ Das Spiel lädt dahinter. Alles im Intro bewegt sich nur über `transform` und `
 
 `js/game.js` kennt vom Intro nur zwei Stellen: `Intro.laden` startet das Spiel, `Intro.ruht` hält die Schleife an, solange das Bild verdeckt ist. Fehlt `js/intro.js`, startet das Spiel wie ohne Intro. Mit `#test` läuft es nicht, `#intro` an der Adresse zeigt immer die lange Fassung. Den Test startet `--teil intro`.
 
-Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeichnet sie aus der Logodatei des Vereins nach, auf dunklem Grund wird Schwarz zu Hell und das Rot bleibt. E-Mail, Webadresse, Buggy und Landboard fehlen, die Leine läuft dort durch, wo im Original die Adresse steht. Die Schriftzüge sind Umrisse aus [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) und [Saira Condensed](https://github.com/Omnibus-Type/Saira), alle unter der [SIL Open Font License 1.1](https://openfontlicense.org/).
+Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeichnet sie aus der Logodatei des Vereins nach, auf dunklem Grund wird Schwarz zu Hell und das Rot bleibt. E-Mail, Webadresse, Buggy und Landboard fehlen, die Leine läuft dort durch, wo im Original die Adresse steht. Die Schriftzüge sind Umrisse aus [Space Grotesk](https://github.com/floriankarsten/space-grotesk) und [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), beide unter der [SIL Open Font License 1.1](https://openfontlicense.org/).
 
 ## Steuerung
 
@@ -34,12 +34,25 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
 | Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
-| Kamera, Menü | Symbole oben rechts, Kamera und Ton erscheinen nach einem Tipp ins Bild | C, Esc |
+| Kamera | Symbol oben rechts, erscheint nach einem Tipp ins Bild | C |
+| Pause | Symbol oben rechts | Esc |
 | Tastenleiste ein/aus | | H |
 
 Am PC trägt jeder Knopf seine Taste, und unten steht eine Leiste mit allen Tasten der Sportart. Was gerade nicht geht, ist blass. Die Einträge stehen in `js/tasten.js`, den Test startet `--teil tasten`. X, J und L wirken weiter wie E, Sprung und F.
 
 Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Sprung“ und im Bogen darum die übrigen. Beim Kiten sitzt ganz unten rechts der „Loop“, „Sprung“ liegt darüber. In der Luft verschwindet alles bis auf die Höhe, eine flache Leiste mit den Tricks und beim Kiten den Loop-Knopf, die Kamera rückt näher an den Fahrer. Am Handy erscheint die Leiste erst nach dem Loslassen. Beim Aufladen machen Karte, Tipp und Nebenknöpfe dem Balken Platz. Die Zustände heißen `luft`, `laden`, `tricks`, `turns` und `ruhig` (Klassen an `#hud`, gesetzt in `trickMenu`, `skalaZeigen` und `hud`). Ob der Fahrer im Sprung frei im Bild steht, prüft `--teil luft`, überdeckte Knöpfe findet `--teil quer`.
+
+### Pause und Ton
+
+Der Menüknopf und Esc halten das Spiel an, statt die Fahrt zu beenden: „Weiter“ fährt an derselben Stelle weiter, „Ins Menü“ hört auf. Wer die App wechselt oder das Handy sperrt, findet das Spiel danach angehalten vor. Im Hintergrund ist der Ton still, und „Ton aus“ bleibt bis zum nächsten Mal gespeichert. Das Blatt mit den Knöpfen steht in `js/blatt.js`, den Test startet `--teil pause`.
+
+### Tagesfahrt
+
+Jeden Tag gibt es eine Fahrt, die für alle gleich ist: Sportart, Revier, Wind, Wetter, Material, Bojen und drei Aufgaben hängen nur am Datum. Zwei Minuten, jede geschaffte Aufgabe bringt 500 Punkte zu denen für Bojen, Sprünge und Tricks. Läuft die Zeit im Sprung ab, zählt er noch. Danach zeigt ein Blatt das Ergebnis und den eigenen Rekord des Tages. „Teilen“ gibt einen Text für die Vereinsgruppe weiter, der Link darin (`#tag` an der Adresse) öffnet die Tagesfahrt direkt. Böen und Wellen sind bei jeder Fahrt etwas anders.
+
+Es gibt keinen Server und keine gemeinsame Rangliste, der Rekord liegt nur im Browser (`luv-tag` im localStorage). Eigene Einstellungen bleiben unberührt und gelten danach wieder. Die Punkte der Tagesfahrt zählen für den Level, aber nicht für den Rekord beim freien Fahren. Alle Tricks der Aufgaben sind frei, auch wenn dein Level sie noch nicht hat.
+
+`js/tagesfahrt.js` leitet den Tag aus dem Datum ab. `ORTE` legt je Sportart fest, wo gefahren wird und wie viele Bojen, welche Sprunghöhe und welches Tempo dort verlangt werden. Wer daran etwas ändert, ändert auch die kommenden Tage. Der Kurs (`kurs` in `js/game.js`) legt die Bojen quer zum Wind mit leichtem Zug nach Lee und startet deshalb so weit in Luv, wie Platz ist. `--teil tagesfahrt2` und `tagesfahrt3` lassen einen Autopiloten jedes Revier fahren und melden, wenn eine Aufgabe nicht zu schaffen ist. `node tests/tagesfahrt.mjs` prüft die Regeln ohne Browser, `--teil tagesfahrt` den Ablauf.
 
 ### Springen
 
@@ -221,12 +234,21 @@ Die Regeln und Werte stehen in `js/verkehr.js`, `PLATZ` und `KURZ` bestimmen, wi
 
 Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt aufsetzen. Langsam rutschst du auf den Sand und bleibst stehen, bei Tempo hakt die Finne oder das Foil ein. Mit dem Knopf „Ins Wasser“ (Leertaste) startest du von dort neu.
 
+## Aussehen
+
+Farben, Schriften und Zeichen folgen der Corporate Identity von nordbriselabs (`nordbriselabs/corporate-identity`), und zwar der dunklen Fassung wie auf nordbriselabs.de: Tiefsee `#0e2a47` als Fläche, Schaum `#e8f4f3` für Text, Gischt `#5fd3c9` als einziger Akzent, Space Grotesk für alles, JetBrains Mono für Uhr, Windstärke, Datum und Version. Flächen sind einfarbig, ohne Verlauf, die Kante zum Bild ist die Welle. Die Werte stehen als Variablen oben in `index.html`. Gelb und Rot sind keine Schmuckfarben: Sie warnen auf der Sprung-Skala, bei der Ausdauer und bei riskanten Tricks. Orange bleibt die Boje, damit man sie auf dem Wasser findet.
+
+Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen Produktmarken: Raster 120 × 120, runde Striche der Stärke 13. `tools/build_symbole.py` macht daraus die App-Symbole und mit einer Szene aus dem Spiel das Vorschaubild für geteilte Links (`assets/teilen.jpg`).
+
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Startseite mit allen Einstellungen, Windrose, Trickbuch |
+| `js/blatt.js` | Blatt über dem angehaltenen Spiel: Pause und Ergebnis |
+| `js/tagesfahrt.js` | Tagesfahrt: Datum zu Revier, Wind und Aufgaben, Punkte, Rekord, Text zum Teilen |
+| `js/ohnenetz.js` | Meldet `sw.js`, welche Dateien ohne Netz da sein müssen |
 | `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
@@ -256,11 +278,15 @@ Das Wasser läuft auf den Strand auf, und der Grund ist echt: Zu flach heißt au
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
+| `sw.js`, `manifest.webmanifest` | Spielen ohne Netz und als installierte App |
+| `tools/build_symbole.py` | Baut App-Symbole und Vorschaubild neu, das Spiel braucht es nicht |
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
 | `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala und Sturz ohne Browser |
+| `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
+| `tests/ablauf.py` | Die Teile Pause, Tagesfahrt und Spielen ohne Netz, gestartet von `tests/play.py` |
 
 Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
 
@@ -394,7 +420,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
@@ -402,3 +428,9 @@ Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` s
 ## Version und Aktualität
 
 Im Startmenü steht neben „Quellen“ die Version, zum Beispiel `v2026.12.25-0919`. Das ist der Zeitpunkt des Deployments in deiner Ortszeit (`Last-Modified` der Seite), sie muss nicht gepflegt werden. `sw.js` fragt jede Datei beim Server nach, damit nach einem Deployment nichts Altes aus dem Browser-Cache kommt.
+
+## Ohne Netz und als App
+
+`sw.js` behält jede Datei, die der Server geliefert hat. Ohne Netz startet das Spiel aus diesem Speicher. Kommt die Seite nach vier Sekunden nicht an, nimmt es ihn auch, dann aber für alle Dateien, damit alte und neue nicht aufeinandertreffen. Mit Netz gilt immer die Fassung vom Server.
+
+Über „Zum Home-Bildschirm“ (iPhone) oder „App installieren“ (Android, Chrome am PC) wird das Spiel zur App. Dann lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, die schon einmal geöffnet waren. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
