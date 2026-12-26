@@ -85,7 +85,15 @@ P6 und P7 ändern das Fahrgefühl am stärksten und reißen die meisten Prüfung
 - [ ] Bildzeit im Software-Renderer vorher und nachher
 
 ### Etappe 5: Fahrer, Material und Modelle (A)
-Wird nach dem Audit ergänzt.
+Das Audit hat acht Punkte gefunden. Der Reihe nach, was man beim Fahren am meisten sieht:
+
+**Files:** Modify `js/rider.js`, `js/kites.js`
+- [ ] A1 Foil: gepfeilter Flügel mit Profil, Mast mit Tropfenprofil statt Quadern (`hydrofoil()`)
+- [ ] A2 Fußschlaufen als gepolsterte Bänder, Füße des Windsurfers stehen darin, Mastfuß am Brett (`strap()`, `buildCraft`, `buildSail`)
+- [ ] A3 Wing: Fronttube und Strut mit Bauch, Tuch mit Segmenten, Griffe (`buildWing()`)
+- [ ] A4 Segeltuch gibt im Wind nach, statt starr zu stehen (`buildSail().set`)
+
+Später, nach einer Probefahrt: Mitfahrer als Kapselpuppen (`person()` in `js/spots.js`, `js/foiler.js`), der Wing kippt das Bild nach der Halse um 51 Grad, Haare und Boje.
 
 ### Etappe 6: Flusswelle (G1)
 **Files:** Modify `js/world.js`
