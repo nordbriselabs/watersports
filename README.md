@@ -527,7 +527,7 @@ Beim Aufladen stemmt der Fahrer die Kante gegen den Kite, das kostet 15 bis 20 %
 
 ### Segel, Wing und SUP
 
-Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo.
+Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo. Die Fläche passt zum Wind (`rig`): bei 12 Knoten das Anderthalbfache, bei 33 Knoten gut zwei Drittel. So gleitet das Brett auch bei 12 Knoten auf allen Kursen von 75° bis 130° zum Wind, und der Wing hält das Foil bis etwa 65°.
 
 Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht über die Schräglage. Ab `HOT` hebt das Foil aus, ebenso bei zu viel Druck aus dem Pumpen (`P.dk` in `pump`). Das Windsurfsegel spürt Böen stärker als der Wing. Mit dem Tempo rückt die Kamera bei beiden näher ans Wasser, weitet den Blick und legt sich mit in die Kurve. `jump` begrenzt den Absprung, weil die Wellenbewegung an einer brechenden Kante kurz hochschießt.
 

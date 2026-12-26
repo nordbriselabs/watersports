@@ -136,7 +136,7 @@ const wasserlicht = () => { const L = sky.L, u = water.u, k = u.uAmb.value = L.a
 function setup() {
   spotKey = cfg.spot = spotFor(cfg.sport, cfg.spot); if (spotKey !== 'fluss') home = spotKey; const D = SPOTS[spotKey], w = D.water, u = water.u, wa = cfg.dir == null || river() ? D.wind : toAng(cfg.dir) - (D.dreh || 0);
   if (landKey !== spotKey) { if (land) scene.remove(land); land = lands[spotKey] ||= buildLand(spotKey); landKey = spotKey; scene.add(land); }
-  wms = cfg.wind * 0.5144; rig = Math.min(1, (27 / cfg.wind) ** 1.7); /* bei Sturm kleineres Material */ wdir.set(Math.cos(wa), 0, Math.sin(wa)); const f = wms / 9.3;
+  wms = cfg.wind * 0.5144; rig = cfg.wind < 18 ? 18 / cfg.wind : Math.min(1, (27 / cfg.wind) ** 1.7); /* bei Sturm kleineres Material, bei wenig Wind größeres: mit 12 Knoten das Anderthalbfache an Segel und Wing */ wdir.set(Math.cos(wa), 0, Math.sin(wa)); const f = wms / 9.3;
   if (!river()) waves.setSea(SEA[spotKey][cfg.wind], wa, cfg.sport === 'surf' ? 0.42 : 1, cfg.wind);
   else { waves.setChop([7, 5, 3.7, 2.8, 2.1, 1.5, 1.3, 1, 1], [0.03, 0.03, 0.03, 0.025, 0.02, 0.016, 0.01, 0, 0], -1.57); waves.u.uHs.value = 0.2; }
   if (oceanSurf()) { const [H, c] = { 12: [1.5, 6.3], 18: [2.3, 7.1], 25: [3.1, 7.8], 33: [3.8, 8.4] }[cfg.wind]; const h = H * D.wave; waves.setSwell({ H: h, c, L: 13.4 * c, bz: -340, vp: c * 0.79, wf: 1.4 * h, wb: 4 * h, mode: 1 }); }
