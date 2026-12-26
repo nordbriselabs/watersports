@@ -812,7 +812,16 @@ def tasten(b, page, errors):
 # Intro: läuft vor dem Spiel und liegt darüber. Geprüft wird, was danach bedienbar ist, und dass kein Tipp durchrutscht.
 def intro(b, errors):
     import time
-    LAGE = """() => { const i = document.getElementById('intro'), m = document.getElementById('menu'), t = document.querySelector('#wb [aria-pressed=true]'); return { intro: !!i, lade: !!document.getElementById('load'), menue: !m.hidden && !m.inert && getComputedStyle(m).visibility === 'visible', schritt: document.getElementById('wt').textContent, wahl: t && t.dataset.v, kopf: getComputedStyle(document.querySelector('#wtop b')).opacity, fokus: document.activeElement.id, gesehen: (() => { try { return localStorage.getItem('luv-intro'); } catch { return 'gesperrt'; } })() }; }"""
+    LAGE = """() => { const i = document.getElementById('intro'), m = document.getElementById('menu'), t = document.querySelector('#wb [aria-pressed=true]'); return { intro: !!i, lade: !!document.getElementById('load'), menue: !m.hidden && !m.inert && getComputedStyle(m).visibility === 'visible', schritt: document.getElementById('wt').textContent, wahl: t && t.dataset.v, kopf: getComputedStyle(document.querySelector('#wtop b')).opacity, fokus: document.activeElement.id }; }"""
+    # Der Loop: Die Leinenenden drehen sich einmal ganz umeinander (drehung in Grad), dabei zeigt die Kappe immer vom Fahrer weg (kappe: wie viel weiter weg als die Leinenenden ihre Mitte mindestens ist, 1 heißt gleich weit), und immer ist genau ein Bild des Kites zu sehen (luecken)
+    LOOP = """() => { const A = e => document.getAnimations().filter(a => a.effect.target === e), L = [...document.querySelectorAll('#intro .leine')], F = [...document.querySelectorAll('#intro .flug')], alle = [...L, ...F].flatMap(A), zeit = alle.map(a => [a, a.currentTime, a.playState]); if (L.length !== 2 || !F.length) return { drehung: 0, kappe: 0, luecken: 0 };
+      const t0 = Math.min(...F.flatMap(A).map(a => a.effect.getTiming().delay)), t1 = Math.max(...F.flatMap(A).map(a => a.effect.getComputedTiming().endTime)) - 260, r = { drehung: 0, kappe: 9, luecken: 0 }; let w0 = null; for (const a of alle) a.pause();
+      const ende = e => { const m = new DOMMatrix(getComputedStyle(e).transform), b = parseFloat(e.style.width); return [m.e, m.f, m.e + m.a * b, m.f + m.b * b]; };
+      for (let t = t0 + 1; t < t1; t += 1000 / 60) { for (const a of alle) a.currentTime = t; const [p, q] = L.map(ende), w = Math.atan2(q[3] - p[3], q[2] - p[2]); if (w0 !== null) r.drehung += Math.atan2(Math.sin(w - w0), Math.cos(w - w0)) * 57.3; w0 = w; const S = F.filter(e => +getComputedStyle(e).opacity > 0.5); if (S.length !== 1) { r.luecken++; continue; }
+        const o = L[0].parentNode.getBoundingClientRect(), k = S[0].getBoundingClientRect(), x = k.x + k.width / 2 - o.x - p[0], y = k.y + k.height / 2 - o.y - p[1], sx = (p[2] + q[2]) / 2 - p[0], sy = (p[3] + q[3]) / 2 - p[1]; r.kappe = Math.min(r.kappe, (x * sx + y * sy) / (sx * sx + sy * sy)); }
+      for (const [a, z, s] of zeit) { a.currentTime = z; if (s === 'running') a.play(); } r.drehung = Math.round(Math.abs(r.drehung)); r.kappe = +r.kappe.toFixed(2); return r; }"""
+    def loop(name, page):
+        r = page.evaluate(LOOP); print(f"Intro, {name}, Loop: {r}"); pruef(name, r["drehung"] > 330 and r["kappe"] > 1 and not r["luecken"], f"kein richtiger Loop: {r}")
 
     def seite(hash="", w=390, h=664, vorher=None, ohne=None, **k):
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=0.5, has_touch=True, is_mobile=True, **k); page = ctx.new_page(); page.set_default_timeout(60_000)
@@ -822,7 +831,7 @@ def intro(b, errors):
         page.goto("http://game.test/" + hash, wait_until="commit"); page.wait_for_function("window.Intro" if hash != "#test" else "window.T"); return page
 
     def fertig(name, page, t0, **soll):
-        page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(500); r = page.evaluate(LAGE); gut = {"intro": False, "menue": True, "schritt": "Was fährst du?", "wahl": "kite", "kopf": "1", "fokus": "wt", "gesehen": "1", **soll}
+        page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(500); r = page.evaluate(LAGE); gut = {"intro": False, "menue": True, "schritt": "Was fährst du?", "wahl": "kite", "kopf": "1", "fokus": "wt", **soll}
         print(f"Intro, {name}: nach {time.time() - t0:.1f} s im Menü"); falsch = {k: r[k] for k, v in gut.items() if r[k] != v}
         if falsch: errors.append(f"Intro, {name}: {falsch}")
 
@@ -834,26 +843,26 @@ def intro(b, errors):
 
     page = seite("#test"); pruef("Testmodus", page.evaluate("!document.getElementById('intro') && !window.Intro && !document.getElementById('menu').inert"), "läuft trotz #test"); page.context.close()
     t0 = time.time(); page = seite(); page.wait_for_timeout(400); r = page.evaluate("() => { const e = document.getElementById('intro'), m = document.getElementById('menu'); return { ...Intro.stand, deckt: document.elementFromPoint(200, 600)?.id, inert: m.inert, logos: e.querySelectorAll('svg').length, laut: e.getAttribute('aria-label') }; }")
-    pruef("erster Start", r["deckt"] == "intro" and r["inert"] and not r["kurz"] and r["logos"] > 30 and "Kitefun e.V." in r["laut"], r); fertig("ganz", page, t0)
+    pruef("erster Start", r["deckt"] == "intro" and r["inert"] and r["logos"] > 30 and "Kitefun e.V." in r["laut"], r); fertig("ganz", page, t0)
     page.add_init_script("addEventListener('pointerdown', () => { window.getroffen ??= !!document.getElementById('intro'); }, true)") # vor dem Intro angemeldet, sonst schluckt es den Tipp vorher
-    t0 = time.time(); page.reload(wait_until="commit"); page.wait_for_function("window.Intro"); pruef("zweiter Start", page.evaluate("Intro.stand.kurz"), "nicht die kurze Fassung")
+    t0 = time.time(); page.reload(wait_until="commit"); page.wait_for_function("window.Intro"); pruef("zweiter Start", page.evaluate("document.querySelectorAll('#intro .flug').length > 20"), "nicht das ganze Intro")
     # Zwei Animationen auf derselben Eigenschaft laufen im Hauptthread: Das Element fehlt, solange setup() rechnet. Ohne game.js bleibt der Plan stehen und lässt sich zählen
-    for name, start in (("ganz", ""), ("kurz", "localStorage.setItem('luv-intro', '1')")):
-        c = b.new_context(viewport={"width": 390, "height": 664}); p = c.new_page(); p.route("**/*", lambda r: r.fulfill(body="", content_type="text/javascript") if "game.js" in r.request.url else serve(r)); p.add_init_script(start); p.goto("http://game.test/", wait_until="commit"); p.wait_for_function("window.Intro")
+    for name, w, h in (("hoch", 390, 664), ("quer", 844, 390)):
+        c = b.new_context(viewport={"width": w, "height": h}); p = c.new_page(); p.route("**/*", lambda r: r.fulfill(body="", content_type="text/javascript") if "game.js" in r.request.url else serve(r)); p.goto("http://game.test/", wait_until="commit"); p.wait_for_function("window.Intro")
         r = p.evaluate("""() => { const m = new Map(); let n = 0; for (const a of document.getAnimations()) { const e = a.effect.target; if (!e.closest('#intro')) continue; n++; for (const k of ['opacity', 'transform']) if (a.effect.getKeyframes().some(b => k in b)) { const s = m.get(e) || {}; s[k] = (s[k] || 0) + 1; m.set(e, s); } }
-          return { n, doppelt: [...m].filter(([, s]) => Object.values(s).some(x => x > 1)).map(([e]) => `${e.tagName} ${e.getAttribute('class') || ''} ${e.style.cssText.slice(0, 40)}`) }; }"""); pruef(f"Compositor, {name}", r["n"] > 15 and not r["doppelt"], f"{r['n']} Animationen, doppelt belegt: {r['doppelt']}"); c.close()
-    # Das kurze Intro geht gleich von selbst zu Ende. Auf einem ausgelasteten Rechner kommt der Tipp dann zu spät und trifft zu Recht den Knopf darunter: neu laden und noch einmal
+          return { n, doppelt: [...m].filter(([, s]) => Object.values(s).some(x => x > 1)).map(([e]) => `${e.tagName} ${e.getAttribute('class') || ''} ${e.style.cssText.slice(0, 40)}`) }; }"""); pruef(f"Compositor, {name}", r["n"] > 15 and not r["doppelt"], f"{r['n']} Animationen, doppelt belegt: {r['doppelt']}"); loop(name, p); c.close()
+    # Auf einem ausgelasteten Rechner kommt der Tipp vielleicht zu spät und trifft zu Recht den Knopf darunter: neu laden und noch einmal
     for _ in range(6):
         page.wait_for_function("window.Intro?.stand.frei || !document.getElementById('intro')"); page.touchscreen.tap(*knopf(page)); page.wait_for_function("window.getroffen !== undefined")
         if page.evaluate("window.getroffen"): break
         t0 = time.time(); page.reload(wait_until="commit"); page.wait_for_function("window.Intro")
-    else: errors.append("Intro, kurz: der Tipp kam sechsmal erst nach dem Intro an")
-    fertig("kurz und mit Tipp auf „Aufs Wasser“ übersprungen", page, t0); page.touchscreen.tap(*knopf(page))
+    else: errors.append("Intro, zweiter Start: der Tipp kam sechsmal erst nach dem Intro an")
+    fertig("zweiter Start, mit Tipp auf „Aufs Wasser“ übersprungen", page, t0); page.touchscreen.tap(*knopf(page))
     try: page.wait_for_function("document.getElementById('menu').hidden && !document.getElementById('hud').hidden", timeout=30_000)
     except Exception: errors.append(f"Intro, danach: „Aufs Wasser“ startet das Spiel nicht: {page.evaluate(LAGE)}")
     page.context.close()
     t0 = time.time(); page = seite("#intro"); page.wait_for_timeout(150); page.keyboard.press("Enter"); r = page.evaluate("Intro.stand"); pruef("früh übersprungen", r["phase"] == "ruhe" and not r["frei"], r); x, y = knopf(page); page.mouse.move(x, y); page.mouse.down(); page.wait_for_function("window.Intro?.stand.frei || !window.Intro"); page.wait_for_timeout(900); da = page.evaluate("!!document.getElementById('intro')"); page.mouse.up(); fertig("mit Enter vor dem Laden übersprungen, dann Taste lange gehalten", page, t0); pruef("lang gehalten", da, "räumt ab, während der Finger noch liegt"); page.context.close()
-    t0 = time.time(); page = seite("", 667, 331, "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })", reduced_motion="reduce"); page.wait_for_timeout(300); r = page.evaluate("() => document.getAnimations().filter(a => a.effect.target.closest?.('#intro') && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none' && k.transform !== 'translateY(0px)')).length"); pruef("ruhig", r == 0, f"{r} Bewegungen trotz weniger Bewegung"); fertig("quer, ruhig und ohne Speicher", page, t0, gesehen="gesperrt"); page.context.close()
+    t0 = time.time(); page = seite("", 667, 331, "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })", reduced_motion="reduce"); page.wait_for_timeout(300); r = page.evaluate("() => document.getAnimations().filter(a => a.effect.target.closest?.('#intro') && a.effect.getKeyframes().some(k => k.transform && k.transform !== 'none' && k.transform !== 'translateY(0px)')).length"); pruef("ruhig", r == 0, f"{r} Bewegungen trotz weniger Bewegung"); fertig("quer, ruhig und ohne Speicher", page, t0); page.context.close()
     page = seite("", ohne="three.module"); page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(1700); r = page.evaluate("() => { const l = document.getElementById('lt'); return [l.textContent, getComputedStyle(l).opacity, document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#load')?.id]; }"); print("Intro, Spiel lädt nicht:", r[0]); pruef("Fehlermeldung", "konnte nicht starten" in r[0] and r[1:] == ["1", "load"], r); page.context.close()
 
 
