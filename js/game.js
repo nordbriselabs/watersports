@@ -63,7 +63,7 @@ const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(sp
 const auto = new Automatik(phone), glanz = new Glanz(); let bildStufe = null; const grafik = () => STUFE[cfg.grafik] ? cfg.grafik : auto.stufe;
 function qualitaet() {
   const n = grafik(), q = STUFE[n]; R.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio || 1, q.aufl) * (STUFE[cfg.grafik] ? 1 : auto.teil))); resize(); if (n === bildStufe) return; bildStufe = n;
-  water.fein(q.netz, q.schaum, q.ringe); water.spare(!q.spiegel); water.u.uFe.value = q.fern ? 1 : 0; spray.menge(q.gischt); if (!q.glanz) glanz.weg();
+  water.fein(q.netz, q.schaum, q.ringe); water.spare(!q.spiegel); water.schlicht(!!q.schlicht); water.u.uFe.value = q.fern ? 1 : 0; spray.menge(q.gischt); if (!q.glanz) glanz.weg();
   const s = sky.sun.shadow; if (s.mapSize.x !== q.schatten) { s.mapSize.set(q.schatten, q.schatten); s.map?.dispose(); s.map = null; }
 }
 qualitaet();

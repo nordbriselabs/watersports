@@ -1,8 +1,8 @@
 // Qualitätsstufen: Was ein Bild kosten darf. Die Physik bleibt in allen Stufen dieselbe.
 // aufl: höchste Auflösung (Bildpunkte je CSS-Pixel), netz: Feinheit der Wasserfläche, schaum: Kantenlänge der Schaumkarte, schatten: der Schattenkarte, gischt: Teilchen,
-// spiegel: Fahrer und Kite spiegeln sich, Foil und Beine scheinen durchs Wasser, fern: ferne Wellen je Bildpunkt, ringe: Bugwellen und Ringe laufen übers Wasser, glanz: Sonne und Glitzern überstrahlen
+// spiegel: Fahrer und Kite spiegeln sich, Foil und Beine scheinen durchs Wasser, fern: ferne Wellen je Bildpunkt, ringe: Bugwellen und Ringe laufen übers Wasser, glanz: Sonne und Glitzern überstrahlen, schlicht: Wasser ohne feinste Kräusel, Lichtnetz am Grund und Schaumrelief
 export const STUFE = {
-  niedrig: { n: 'Niedrig', d: 'Für ältere Handys und schwache Rechner', aufl: 1, netz: 240, schaum: 256, schatten: 512, gischt: 500, spiegel: false, fern: false, ringe: false, glanz: false },
+  niedrig: { n: 'Niedrig', d: 'Für ältere Handys und schwache Rechner', aufl: 1, netz: 240, schaum: 256, schatten: 512, gischt: 500, spiegel: false, fern: false, ringe: false, glanz: false, schlicht: true },
   mittel: { n: 'Mittel', d: 'Für die meisten Handys', aufl: 2, netz: 240, schaum: 256, schatten: 1024, gischt: 1000, spiegel: false, fern: false, ringe: true, glanz: false },
   hoch: { n: 'Hoch', d: 'Für Laptops und Rechner', aufl: 2, netz: 480, schaum: 512, schatten: 1024, gischt: 1500, spiegel: true, fern: true, ringe: true, glanz: true },
   ultra: { n: 'Ultra', d: 'Für starke Grafikkarten', aufl: 3, netz: 640, schaum: 1024, schatten: 2048, gischt: 2600, spiegel: true, fern: true, ringe: true, glanz: true },
