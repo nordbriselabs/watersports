@@ -92,7 +92,7 @@ export class Water {
         vec3 R=reflect(-V,N); float re0=.012+ro*.17; R.y=sqrt(R.y*R.y+re0*re0)+ro*.04*(1.-near); /* weich gespiegelt, sonst zieht der Horizont eine dunkle Linie um jede kleine Welle */ R=normalize(R); vec3 refl=textureLod(uRef,kup(R),1.5+ro+1.5*(1.-near)).rgb;
         // Fahrer, Brett, Kite und Bojen spiegeln sich aus einem eigenen Bild von unterhalb der Wasserfläche. Eine geneigte Welle verschiebt das Spiegelbild, als stünde das Gespiegelte drei Meter hinter ihr
         if(uNah>.5&&dist<400.){ vec3 Rs=reflect(-V,N); vec4 pq=uPm*vec4(vP+(Rs-reflect(-V,vec3(0.,1.,0.)))*3.,1.); vec4 pr=textureLod(uPr,pq.xy/pq.w,ro*1.6); refl=mix(refl,pr.rgb,pr.a*step(0.,pq.w)*smoothstep(400.,250.,dist)*(1.-.35*ro)); }
-        vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.15,.055,near)*(.7+.4*ro), r2=rg*rg, gd=nh*nh*(r2*r2-1.)+1.;
+        vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.15,.055,near)*(.7+.4*ro), r2=mix(rg*rg,.05+.15*min(ro,1.3),1.-near), gd=nh*nh*(r2*r2-1.)+1.; /* fern sind die kleinen Wellen feiner als ein Bildpunkt: Ihre Neigungen streuen die Sonne zu einer breiten Bahn, je rauer das Wasser, desto breiter */
         float gl=mix(1.,.35+3.2*smoothstep(.60,.80,f3.b+1.6*nk.x+.9*n0.y),.75*mid); // Glitzern: einzelne Splitter statt einer Fläche
         vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*3.4*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
         // Wasserkörper: Tiefe, Grund und Licht, das durch die Kämme scheint
