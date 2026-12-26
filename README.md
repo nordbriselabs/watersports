@@ -92,7 +92,11 @@ Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen
 
 ### Kiten
 
-Du lenkst nur links und rechts, den Kite fliegt das Spiel. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer.
+Du lenkst nur links und rechts, den Kite fliegt das Spiel. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer. Der Kite steht dabei 35 bis 40° über dem Wasser.
+
+Fällt der Kite ins Wasser, startet er von selbst wieder: Er dreht sich auf den Rücken, krabbelt an den Rand des Windfensters, stellt sich dort auf und steigt in zwei Stufen. Bei 18 Knoten dauert das vom Absturz an rund 4 s, bei 12 Knoten rund 7 s. Liegt er auf der falschen Seite, kommen etwa 1,5 s dazu. Lenkst du gegen den Wind, geht es rund ein Drittel schneller. Ohne Zug wird das Board langsam, und du setzt dich ins Wasser.
+
+Nach einem Sturz sitzt du etwa zwei Sekunden im Wasser. Dann taucht der Kite durch die Powerzone ab und zieht dich aufs Board. Du fährst erst ein Stück nach Lee, bis das Board gleitet, danach auf Halbwind.
 
 Eine Landehilfe fängt hohe Sprünge ab.
 
@@ -171,7 +175,7 @@ Beim Kiten in Lauterbourg beginnt die Fahrt auf der Landzunge. Ein Helfer hält 
 
 In Plobsheim beginnt die Fahrt auf dem Damm: Der Fahrer steht oben auf der Krone bei der Kitefun-Flagge, der Helfer hält den Kite unten auf der Wiese am Gegenkanal. Danach geht es die Betonböschung hinunter ins Wasser. Das klappt bei Wind aus Nord über Ost bis Süd. Bei Südwest bis Nordwest startet das Spiel im Wasser, dann läge der Kite im Windschatten. In `strand` (`js/spots.js`) steht dafür mit `oben` die Mindesthöhe des Fahrers und mit `wiese` der Höhenbereich des Helfers.
 
-„Überspringen“ (Enter) startet sofort auf dem Wasser. Im Menü beim Kite lässt sich der Strandstart auch ganz abschalten. Nach einem Sturz geht es wie bisher im Wasser weiter.
+„Überspringen“ (Enter) startet sofort auf dem Wasser. Im Menü beim Kite lässt sich der Strandstart auch ganz abschalten. Nach einem Sturz geht es im Wasser weiter.
 
 Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Helfer steht an Land quer zum Wind, der Weg zum Wasser ist frei, und vom Einstieg aus sind 200 m Platz zum Losfahren. Bis zum Wasserstart folgt der Kite einer festen Bahn, danach rechnet die Flugphysik. Den Test startet `--teil strand`.
 
@@ -288,6 +292,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/foiler.js` | Die anderen Wingfoiler und Windsurfer (Epplesee, Plobsheim): Bahnen, Halsen, Pumpen |
 | `js/verkehr.js` | Verkehr auf dem Wasser: wie die anderen ausweichen, wann sich zwei berühren, Sturz der anderen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
+| `js/relaunch.js` | Kitestart aus dem Wasser: Bahn und Lage des Kites vom Absturz bis zum Fliegen |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
 | `js/spots.js` | Die sieben echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
@@ -305,7 +310,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala, Kitestart und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 | `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
@@ -414,14 +419,18 @@ Nach einem sauberen Absprung führt das Spiel den Leinenzug (`hebt`, `hubZug`, `
 Kurz vor der Landung taucht der Kite nach Lee ins Windfenster (`tauch` in `kiteSim`), damit er Druck behält, wenn der Fahrtwind von unten wegfällt. Danach läuft das Board erst auf den Kite zu und luvt an, sobald er wieder zieht. Den Test startet `--teil landung`.
  Wie lange ein Kite lose Leinen verzeiht, steht als `S` in `js/kites.js`: der Wave-Kite am längsten, die Matte am kürzesten. Diese Zeiten sind geschätzt. Den Test startet `--teil stall`.
 
+Den **Kitestart aus dem Wasser** beschreibt `js/relaunch.js` als feste Bahn, die Reihenfolge stammt aus dem Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, S. 27). `kiteStarten` in `js/game.js` führt den Kite darauf, solange `K.down` größer als null ist, und legt seinen tiefsten Punkt auf die Welle. Danach übernimmt die Flugphysik ohne Sprung. In den ersten 5 s wird er nicht wieder richtig lose, sonst fiele er bei wenig Wind gleich noch einmal. Die Dauer wächst mit dem Weg zum Rand und mit der Wurzel aus der Fläche, viel Wind verkürzt sie. Die Zeiten sind geschätzt. Den Test startet `--teil kitestart`.
+
+Der **Wasserstart** (`wasserstart`, `wasserstartStep`, Lehrbuch S. 30) fliegt mit der Flugphysik: Der Kite steht kurz auf der Gegenseite, taucht dann ab, und der Fahrer steht auf, sobald er über den Zenit ist oder das Board losfährt. Bis es gleitet, fährt er rund 110° zum Wind. Das „Los“ beim Strandstart nutzt dasselbe. Schwimmen am Kite ohne Board und das Auslösen der Sicherheit fehlen. Den Test startet `--teil wasserstart`.
+
 Das Spiel führt die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu stark, öffnet es. Höhe gibt es nur mit Fahrt. Wird das Board langsam, fällt es von selbst ab, bis es wieder gleitet. Gemessen mit Freeride-Kite und Twintip auf flachem Wasser (Tempo in km/h, dahinter der Winkel zum Wind über Grund):
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
 |---|---|---|---|---|---|
-| 12 kn | 17 m² | 34 (91°) | 36 (111°) | 22 (73°) | 6 |
-| 18 kn | 12 m² | 44 (89°) | 50 (110°) | 27 (68°) | 10 |
-| 25 kn | 9 m² | 53 (90°) | 57 (110°) | 34 (69°) | 12 |
-| 33 kn | 6 m² | 57 (91°) | 59 (111°) | 37 (72°) | 11 |
+| 12 kn | 17 m² | 34 (91°) | 36 (111°) | 23 (71°) | 7 |
+| 18 kn | 12 m² | 44 (89°) | 50 (110°) | 30 (68°) | 11 |
+| 25 kn | 9 m² | 53 (90°) | 57 (110°) | 37 (70°) | 13 |
+| 33 kn | 6 m² | 57 (91°) | 59 (111°) | 42 (72°) | 13 |
 
 „Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
 
