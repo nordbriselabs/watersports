@@ -53,14 +53,15 @@ export class Foiler {
     bahnen.forEach((o, i) => { const v = this.vor[(o.art === 'wind' ? 1000 : 0) + i] ||= o.art === 'wind' ? { g: surferNetz(i), w: segelNetz(i) } : { g: fahrerNetz(i), w: wingNetz(i) }; this.scene.add(v.g, v.w); this.alle.push({ ...v, ...o, B: breit(o.A), t: i * 2.4 + Math.random(), v: 5, hoch: 1, s: 0, ph: Math.random() * 6, ab: 8 + Math.random() * 40, tief: 0, kipp: 0, ks: 1, ziel: clamp(5.6 + wms * 0.24, 5.5, 10) * (0.88 + 0.24 * ((i * 0.618) % 1)), ox: 0, oz: 0, roll: 0, neu: true }); if (o.art === 'wind') { const f = this.alle.at(-1); f.hoch = 0; f.ziel *= 1.12; f.auf = 0; } });
   }
   get dabei() { return this.alle; }
-  step(dt, P, hoehe, spritz, tief = () => true) {
+  // regeln: ob gerade die Vorfahrtsregeln gelten
+  step(dt, P, hoehe, spritz, tief = () => true, regeln = false) {
     const { wd, q } = this; if (!dt) return;
     for (const f of this.alle) {
       const c = Math.cos(f.t), d1 = f.A * c, d2 = -2 * f.B * Math.cos(2 * f.t), l = Math.hypot(d1, d2); // Ableitung der Acht: quer zum Wind und nach Lee
       const um = f.um > 0; if (liegt(f, dt)) f.tief = 4.4; else if (um) f.v = 0.5; /* aufgerappelt: Wasserstart, anpumpen, wieder aufs Foil */ const kipp = f.kipp;
       const surf = f.art === 'wind'; f.ab -= dt; if (f.ab < 0 && !surf) { f.tief = 4 + Math.random() * 4; f.ab = 25 + Math.random() * 45; } f.tief = Math.max(0, f.tief - dt); const pump = f.tief > 0 && f.tief < 2.6 ? 1 : 0;
       f.v = damp(f.v, f.um > 0 ? 0 : f.tief > 2.6 ? 1.8 : pump ? 4.6 : f.ziel * (0.82 + 0.18 * Math.abs(c)), f.um > 0 ? 3 : f.tief > 2.6 ? 1.1 : 0.8, dt); f.hoch = surf ? 0 : damp(f.hoch, ss(3.4, 4.8, f.v), 2.2, dt); f.t += f.v * dt / l; f.ph += dt * (pump ? 7 : 2);
-      const e = f.A * Math.sin(f.t), n = -f.B * Math.sin(2 * f.t), px = f.x + q[0] * e + wd.x * n, pz = f.z + q[1] * e + wd.z * n; const ex = (q[0] * d1 + wd.x * d2) / l, ez = (q[1] * d1 + wd.z * d2) / l; weiche(f, dt, px + f.ox, pz + f.oz, ex * f.v, ez * f.v, P, tief, f.um > 0);
+      const e = f.A * Math.sin(f.t), n = -f.B * Math.sin(2 * f.t), px = f.x + q[0] * e + wd.x * n, pz = f.z + q[1] * e + wd.z * n; const ex = (q[0] * d1 + wd.x * d2) / l, ez = (q[1] * d1 + wd.z * d2) / l; weiche(f, dt, px + f.ox, pz + f.oz, ex * f.v, ez * f.v, P, tief, f.um > 0, regeln ? wd : null);
       const x = f.x0 = px + f.ox, z = f.z0 = pz + f.oz, vx = f.vx = ex * f.v + f.wx, vz = f.vz = ez * f.v + f.wz, vf = Math.max(f.v, 3), yaw = kipp > 0.5 && !f.neu ? f.yaw : Math.atan2(ex * vf + f.wx, ez * vf + f.wz), quer = Math.cos(yaw) * wd.x - Math.sin(yaw) * wd.z, s = -clamp(quer * 2.2, -1, 1), dy = f.neu ? 0 : Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) / dt; f.yaw = yaw; f.s = f.neu ? s : damp(f.s, s, 5, dt); /* s: Luvseite, 1 links */
       f.roll = damp(f.roll, clamp(Math.atan(f.v * dy / G), -0.5, 0.5) * f.hoch + f.s * (0.05 + 0.13 * f.hoch), 4, dt); const y = hoehe(x, z) * (1 - 0.6 * f.hoch) + 0.09 + 0.5 * f.hoch + 0.04 * f.hoch * Math.sin(f.ph) + pump * 0.05 * Math.sin(f.ph) - 0.12 * kipp;
       f.g.position.set(x, y, z); f.g.rotation.set(f.hoch * 0.02 - pump * 0.05 * Math.sin(f.ph), yaw, -f.roll * (1 - kipp) - f.ks * 1.42 * kipp, 'YXZ'); f.g.scale.x = f.s > 0 ? -1 : 1; f.g.updateMatrixWorld();

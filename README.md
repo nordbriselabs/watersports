@@ -271,11 +271,22 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ### Die anderen auf dem Wasser
 
-Die anderen Kiter, Wingfoiler und Windsurfer schauen drei Sekunden voraus und machen dir Platz. Dafür nehmen sie die kleinste Kursänderung, mit der sie im Abstand von 3,5 m an dir vorbeikommen, und fahren danach in Ruhe auf ihre Bahn zurück. In der letzten Sekunde plant keiner mehr um: Lenkst du da noch auf jemanden ein, kracht es.
+Auf dem Wasser gelten Vorfahrtsregeln, wie im Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, S. 21 und 22). Die erste passende zählt:
+
+1. **Wer überholt, weicht aus.** Es überholt, wer aus mehr als 22,5° hinter querab kommt.
+2. **Wind von rechts vor Wind von links.**
+3. **Lee vor Luv**, wenn beide den Wind von derselben Seite haben.
+
+- **Du hast Vorfahrt:** Halte Kurs, der andere weicht aus. Er schaut drei Sekunden voraus, nimmt die kleinste Kursänderung, mit der er im Abstand von 3,5 m an dir vorbeikommt, und fährt danach in Ruhe auf seine Bahn zurück. In der letzten Sekunde plant er nicht mehr um: Lenkst du da noch auf ihn ein, kracht es.
+- **Er hat Vorfahrt:** Oben steht „Ausweichen!“ mit Grund, ein gelber Pfeil zeigt auf ihn, notfalls vom Bildrand aus. Du hast dafür mindestens zweieinhalb Sekunden. Er hält Kurs und reißt erst im letzten Augenblick herum.
+- **Sonderfälle:** Wer gerade halst, weicht dir aus. Springst du, wartest du, fährst du erst an (unter 14 km/h) oder stehst du auf dem SUP, weichen dir alle aus.
+- **45-Grad-Regel:** Passieren sich zwei Kiter, fliegt der in Luv den Kite höher als 45° und der in Lee tiefer. Das macht das Spiel für beide von selbst.
+
+Gemessen mitten im vollen Feld auf dem Epplesee, je 35 Minuten: etwa 1,5 Mal je Minute musst du ausweichen, 2,5 Mal hast du Vorfahrt. Wer den Hinweisen folgte, kam keinem Vorfahrtberechtigten näher als 4 m. Wer sie ignorierte, stieß bei 56 Begegnungen dreimal zusammen und kam ein Dutzend Mal sehr knapp vorbei.
 
 Bei einem Zusammenstoß stürzt ihr beide. Du fliegst nach vorn über das Board und startest ein paar Meter neben dem anderen neu. Er liegt fünf Sekunden im Wasser, rappelt sich auf und fährt weiter. Es kracht nur, wenn du selbst schneller als 7 km/h fährst, also nie im Warten. In den ersten drei Sekunden nach einem Start oder Neustart passiert nichts, und wer hoch genug springt, fliegt über den anderen hinweg. Kites und Leinen verheddern sich nicht.
 
-Die Regeln und Werte stehen in `js/verkehr.js`, `PLATZ` und `KURZ` bestimmen, wie leicht man jemanden erwischt. Gemessen ohne jede Rücksicht mitten durch das volle Feld auf dem Epplesee: etwa ein Zusammenstoß in zwölf Minuten. Die Tests dazu sind `node tests/physics.mjs` und `--teil stoss`.
+Die Regeln und Werte stehen in `js/verkehr.js`, `PLATZ` und `KURZ` bestimmen, wie leicht man jemanden erwischt, `ENG` und `FRIST`, ab wann eine Regel greift, und `ZULETZT`, wie spät ein anderer mit Vorfahrt herumreißt. Die Tests dazu sind `node tests/physics.mjs`, `--teil vorfahrt` und `--teil stoss`.
 
 ### Am Ufer
 
@@ -312,7 +323,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
 | `js/foiler.js` | Die anderen Wingfoiler und Windsurfer (Epplesee, Plobsheim): Bahnen, Halsen, Pumpen |
-| `js/verkehr.js` | Verkehr auf dem Wasser: wie die anderen ausweichen, wann sich zwei berühren, Sturz der anderen |
+| `js/verkehr.js` | Verkehr auf dem Wasser: wer Vorfahrt hat, wie die anderen ausweichen, wann sich zwei berühren, Sturz der anderen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/relaunch.js` | Kitestart aus dem Wasser: Bahn und Lage des Kites vom Absturz bis zum Fliegen |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |

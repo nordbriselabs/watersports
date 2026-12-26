@@ -4,7 +4,7 @@ import { BoardBody } from '../js/board.js';
 import { Ragdoll } from '../js/ragdoll.js';
 import { rauigkeit, windfeld, lies } from '../js/wind.js';
 import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, gelbWert, haelt, hoeher, schwung, spannung, treffer, zeiger, zone } from '../js/skala.js';
-import { beruehrt, weiche } from '../js/verkehr.js';
+import { beruehrt, weiche, vorfahrt } from '../js/verkehr.js';
 import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
 import * as THREE from 'three';
 
@@ -52,6 +52,20 @@ for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25
   ok('Wer darauf zuhält, trifft', treffer(ziel) > ziel.length * 0.6, `${treffer(ziel)} von ${ziel.length}`);
   const steht = [-2, -0.5, 0, 0.5, 2].map(d => fahrt(Math.PI / 2, 0.01, d, false)); ok('Niemand fährt den Wartenden um', !treffer(steht) && Math.min(...steht.map(o => o.nah)) > 2, `Abstand ${Math.min(...steht.map(o => o.nah)).toFixed(1)} m`);
   { const f = { ox: 0, oz: 0 }, P = { vx: 0, vz: -9, x: -1, z: 60 }; let z = 0, flach = 0; for (let i = 0; i < 600; i++) { z += 7 * D; weiche(f, D, f.ox, z + f.oz, 0, 7, P, x => x < 2); P.z += P.vz * D; flach = Math.max(flach, f.ox); } ok('Ausweichen bleibt im tiefen Wasser', flach < 2.5, `${flach.toFixed(1)} m Richtung Ufer`); }
+  { // Vorfahrt: Der Wind weht nach +z. Wer nach +x fährt, hat ihn von links, wer nach -x fährt, von rechts
+    const wd = { x: 0, z: 1 }, F = (x, z, grad, v) => ({ x, z, vx: Math.sin(grad * Math.PI / 180) * v, vz: Math.cos(grad * Math.PI / 180) * v }), sagt = (a, b) => { const r = vorfahrt(a, b, wd); return `${r.ich ? 'ich' : 'er'} ${r.regel}`; };
+    const faelle = [[F(0, 0, 90, 10), F(80, 0, 270, 10), 'er bug'], [F(80, 0, 270, 10), F(0, 0, 90, 10), 'ich bug'], [F(0, -20, 80, 10), F(4, 0, 95, 9), 'er luv'], [F(4, 0, 95, 9), F(0, -20, 80, 10), 'ich luv'], [F(0, 3, 90, 12), F(30, 0, 90, 7), 'er hol'], [F(30, 0, 90, 7), F(0, 3, 90, 12), 'ich hol'], [F(0, 0, 60, 14), F(20, 20, 280, 6), 'er bug']];
+    const falsch = faelle.filter(([a, b, soll]) => sagt(a, b) !== soll); ok('Vorfahrt nach den drei Regeln', !falsch.length, `${faelle.length} Fälle, falsch: ${falsch.map(([a, b, soll]) => `${soll} statt ${sagt(a, b)}`).join(', ') || 'keiner'}`);
+    let uneins = 0; for (let i = 0; i < 500; i++) { const z = n => (Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1 + 1) % 1, a = F(z(1) * 60, z(2) * 60, z(3) * 360, 4 + z(4) * 10), b = F(z(5) * 60, z(6) * 60, z(7) * 360, 4 + z(8) * 10), r = vorfahrt(a, b, wd), q = vorfahrt(b, a, wd); if (r.ich === q.ich || r.regel !== q.regel) uneins++; } ok('Immer hat genau einer Vorfahrt', !uneins, `500 Begegnungen, ${uneins} ohne klare Antwort`);
+    // Der andere fährt mit 7 m/s nach +z und hat den Wind von rechts. Der Spieler kommt mit dem Wind von links, daneben Meter versetzt. weicht: Sekunden nach der Warnung lenkt er weg, 0 nie
+    const wr = { x: 1, z: 0 }, treff = (winkel, v, daneben, weicht, wind = wr) => { const f = { ox: 0, oz: 0 }, P = { vx: Math.sin(winkel) * v, vz: Math.cos(winkel) * v }, o = { nah: 99, frist: 0, traf: false, frueh: 0, regel: '' }; let z = 0, w = 0, yaw = winkel; P.x = -P.vx * 7 + daneben * Math.cos(winkel); P.z = 49 - P.vz * 7 - daneben * Math.sin(winkel);
+      for (let i = 0; i < 12 / D; i++) { z += 7 * D; weiche(f, D, f.ox, z + f.oz, 0, 7, P, tief, false, wind); const x = f.ox, y = z + f.oz, r = Math.hypot(x - P.x, y - P.z); if (f.rolle && !f.rolle.ich) { w += D; if (!o.frist) { o.frist = f.rolle.t; o.regel = f.rolle.regel; } if (f.rolle.t > 0.8) o.frueh = Math.max(o.frueh, Math.hypot(f.wx, f.wz)); }
+        if (weicht && w > weicht && w < weicht + 0.6) { const s = Math.sign((x - P.x) * Math.cos(yaw) - (y - P.z) * Math.sin(yaw)) || 1; yaw -= s * 0.9 * D; P.vx = Math.sin(yaw) * v; P.vz = Math.cos(yaw) * v; } P.x += P.vx * D; P.z += P.vz * D; o.nah = Math.min(o.nah, r); o.traf ||= beruehrt(f, x, 0, y, P); } return o; };
+    const reihe = (weicht, wind) => [150, 165, 180, 195, 210].flatMap(g => [7, 10, 14].flatMap(v => [-1, -0.5, 0, 0.5, 1].map(d => treff(g * Math.PI / 180, v, d, weicht, wind)))), stur = reihe(0), brav = reihe(1), andere = reihe(0, { x: -1, z: 0 }), T = L => L.filter(o => o.traf).length;
+    ok('Wer Vorfahrt hat, hält Kurs', stur.every(o => o.frist > 3.5 && o.regel === 'bug' && o.frueh < 0.05), `Warnung ${Math.min(...stur.map(o => o.frist)).toFixed(1)} s vorher, bis dahin höchstens ${Math.max(...stur.map(o => o.frueh)).toFixed(2)} m/s zur Seite`);
+    ok('Wer die Vorfahrt nimmt, riskiert den Zusammenstoß', T(stur) > stur.length * 0.4 && T(stur) < stur.length, `${T(stur)} von ${stur.length}`);
+    ok('Wer eine Sekunde nach der Warnung ausweicht, trifft keinen', !T(brav), `engste Begegnung ${Math.min(...brav.map(o => o.nah)).toFixed(1)} m`);
+    ok('Mit Vorfahrt darf man Kurs halten', !T(andere) && andere.every(o => !o.frist), `engste Begegnung ${Math.min(...andere.map(o => o.nah)).toFixed(1)} m`); }
   { const nahe = (v, y, h = 0) => { const f = {}, P = { x: 0, y, z: 0, vx: 0, vz: 0 }; let t = false; for (let x = -20; x < 20; x += v / 20) t ||= beruehrt(f, x, h, 0.4, P); return t; }; // 20 Bilder je Sekunde, auch bei 100 km/h fährt keiner durch den anderen hindurch
     ok('Berührung', nahe(28, 0) && nahe(5, 0.5) && !nahe(9, 3) && !nahe(9, 0, 3), 'auch bei 20 Bildern je Sekunde, wer hoch genug springt, fliegt drüber');
     const f = {}, P = { x: 0, y: 0, z: 0 }; beruehrt(f, 0, 0, 50, P); P.z = 90; ok('Ein Neustart zählt nicht als Fahrt', !beruehrt(f, 0, 0, 50, P)); }
