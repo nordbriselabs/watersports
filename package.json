@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/physics.mjs && python3 tests/play.py"
+    "test": "node tests/physics.mjs && node tests/tagesfahrt.mjs && python3 tests/play.py"
   },
   "devDependencies": {
     "three": "0.180.0"

@@ -14,7 +14,7 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
     ['Alle Daten sind für das Spiel bearbeitet. Zum Navigieren taugen sie nicht. Wo du in echt aufs Wasser darfst, regeln Gemeinde und Verein vor Ort, nicht dieses Spiel.'],
   ]],
   ['Figur und Technik', [
-    ['Körpermodell: ', ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], ', MIT. Schrift: ', ['Saira Condensed', 'https://fonts.google.com/specimen/Saira+Condensed'], ', SIL Open Font License'],
+    ['Körpermodell: ', ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], ', MIT. Schriften: ', ['Space Grotesk', 'https://github.com/floriankarsten/space-grotesk'], ' und ', ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'], ', SIL Open Font License'],
   ]],
   ['Deine Daten', [
     ['Einstellungen, Punkte und Level speichert das Spiel nur in deinem Browser. Löschst du dort die Websitedaten, sind sie weg. Es gibt keine Cookies und kein Tracking, und nichts wird von fremden Servern geladen. Alles Weitere steht im ', ['Datenschutz', 'https://nordbriselabs.de/datenschutz.html']],

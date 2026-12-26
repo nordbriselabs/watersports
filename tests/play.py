@@ -11,11 +11,14 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ablauf
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -545,9 +548,9 @@ def wizard(page, errors):
         if was != name: errors.append(f"Wizard: {was} statt {name}")
     haupt = lambda: page.wait_for_function("T.wizard.step === 'haupt'", timeout=5000); spielt = lambda: page.wait_for_function("document.getElementById('menu').hidden", timeout=5000); wert = lambda k: page.locator(f"[data-go={k}] b").inner_text()
     page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()"); soll(step(), "haupt")
-    page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); soll(step(), "haupt") # ein Tipp bis ins Spiel
+    page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); page.click("#blatt >> text=Ins Menü"); soll(step(), "haupt") # ein Tipp bis ins Spiel
     page.click("[data-v=wind]"); page.click("#go"); spielt(); soll(page.evaluate("T.cfg.sport"), "wind"); page.evaluate("T.menu()") # zwei Tipps mit anderer Sportart, auch solange das Revier noch lädt
-    page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 7)
+    page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 8)
     page.click("[data-go=spot]"); soll([page.locator("#go").is_hidden(), page.locator("#wback").is_hidden()], [True, False]); page.click("#wback"); soll(step(), "haupt"); page.click("[data-go=spot]"); page.click("[data-v=lauterbourg]"); haupt(); page.click("[data-go=wind]"); page.click('[data-v="25"]'); soll(step(), "haupt"); soll(wert("wind"), "Stark, 25 Knoten")
     page.click("[data-go=dir]"); soll([page.locator("#go").inner_text(), page.locator("#wback").is_hidden()], ["Fertig", True]); b = page.locator(".dial canvas").bounding_box(); page.mouse.click(b["x"] + b["width"] - 12, b["y"] + b["height"] / 2)
     soll(page.evaluate("T.cfg.dir"), 90); page.keyboard.press("ArrowRight") if page.evaluate("document.querySelector('.dial canvas').focus(), true") else None
@@ -558,13 +561,13 @@ def wizard(page, errors):
     page.click("[data-v=surf]"); page.wait_for_function("T.cfg.sport === 'surf'", timeout=5000); soll(step(), "haupt"); soll(page.evaluate("T.cfg.spot"), "fluss") # Surfen geht nicht überall
     page.evaluate("Object.assign(T.cfg, { sport: 'sup', spot: 'reschensee', sup: 'foil' }), T.setup(), T.wizard.show('haupt')"); soll(page.evaluate("T.craft.sf"), True); page.click("[data-go=sup]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=normal]"); soll(step(), "haupt"); soll(page.evaluate("[T.cfg.sup, !!T.craft.sf, JSON.parse(localStorage.getItem('luv-cfg')).sup]"), ["normal", False, "normal"]); page.evaluate("Object.assign(T.cfg, { sport: 'surf', spot: 'fluss' }), T.setup(), T.wizard.show('haupt')")
     page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), 2); page.click("[data-v=fluss]"); haupt(); soll(page.locator("[data-go=wind]").count(), 0)
-    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm") # der Anflug kommt je Revier nur einmal
+    page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm"); page.click("#blatt >> text=Ins Menü") # der Anflug kommt je Revier nur einmal
     # Quellen: von der Startseite erreichbar, „Fertig“ führt dorthin zurück. Die vorgeschriebenen Nennungen stehen da
     page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
     soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "haupt"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")])
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("haupt", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "wind tricks", "wing tricks", "surf haupt", "surf tricks", "sup tricks", "sup haupt", "sup sup"):
+        for s in ("haupt", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "tag", "wind tricks", "wing tricks", "surf haupt", "surf tricks", "sup tricks", "sup haupt", "sup sup"):
             r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1, .quelle, .quelle a, #recht a')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
             if s.endswith("haupt") and not page.evaluate("(q => q.top >= 0 && q.bottom <= innerHeight)(document.getElementById('go').getBoundingClientRect())"): errors.append(f"Wizard {w}x{h} {s}: Aufs Wasser nicht im Bild")
@@ -867,8 +870,8 @@ def main():
         if ARGS.teil in (None, "menue"):
             page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
             wizard(page, errors)
-            for w in (500, 600, 700, 800):
-                if not page.evaluate("async w => (await document.fonts.load(`${w} 20px 'Saira Condensed'`, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
+            for w in ("500 20px 'Space Grotesk'", "600 20px 'Space Grotesk'", "500 20px 'JetBrains Mono'"):
+                if not page.evaluate("async w => (await document.fonts.load(w, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
             for n in ("three.module.min.js", "three.core.min.js"):
                 if (ROOT / "js/lib" / n).read_bytes() != (THREE / n).read_bytes(): errors.append(f"js/lib/{n} passt nicht zu node_modules/three")
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
@@ -882,6 +885,11 @@ def main():
             for light in ("tag", "abend", "grau", "regen", "nebel"):
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
         if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
+        if ARGS.teil in (None, "pause"): ablauf.pause(b, serve, errors)
+        if ARGS.teil in (None, "tagesfahrt"): ablauf.tagesfahrt(b, serve, errors)
+        if ARGS.teil in (None, "offline"): ablauf.offline(b, errors, ROOT)
+        for teil, arten in (("tagesfahrt2", ["kite"]), ("tagesfahrt3", ["wing", "wind", "sup"])):
+            if ARGS.teil in (None, teil): ablauf.tagesfahrt2(b, serve, errors, arten)
         if ARGS.teil in (None, "kurzhalse"):
             for wind, board in ((12, "twintip"), (18, "twintip"), (25, "twintip"), (33, "twintip"), (18, "direct"), (12, "foil")):
                 rs, ab, zu = page.evaluate(KURZHALSE, [wind, board]); sw = [r["t"] for r in rs if r["sw"]]; print(f"Halse am Stick {board} {wind} kn: aus dem Switch {min(sw)} bis {max(sw)} s, sonst bis {max(r['t'] for r in rs if not r['sw'])} s, mindestens {min(r['v'] for r in rs)} km/h")
@@ -1120,8 +1128,8 @@ def main():
             for board in ("twintip", "direct"): # Unterschiede müssen spürbar sein
                 f, w, c, k = (M[q, board] for q in ("freeride", "wave", "c", "matte"))
                 if not (w["runde"] < c["runde"] < f["runde"] < k["runde"] and k["hoch"] <= f["hoch"] - 2 and w["luft"] < f["luft"] < k["luft"]): errors.append(f"Material {wind} kn {board}: Kites unterscheiden sich nicht wie erwartet")
-        if ARGS.teil in (None, "material"): # alte Einstellungen ohne Kite und Board, aber noch mit „bar“ laden, Unbekanntes fällt auf den Standard zurück, die Wahl bleibt gespeichert
-            laden = lambda c: page.evaluate("c => c && localStorage.setItem('luv-cfg', JSON.stringify(c))", c) or page.reload() and None or page.wait_for_function("window.T", timeout=60000) and page.evaluate("[T.cfg.kite, T.cfg.board, T.cfg.size, T.cfg.wind, T.craft.kite.art, !!T.craft.direct].join()")
+        if ARGS.teil in (None, "material"): # alte Einstellungen ohne Kite und Board, aber noch mit „bar“ laden, Unbekanntes fällt auf den Standard zurück, die Wahl bleibt gespeichert. Erst ins Menü, denn in der Fahrt speichert das Spiel beim Verlassen der Seite
+            laden = lambda c: page.evaluate("c => T.menu() || c && localStorage.setItem('luv-cfg', JSON.stringify(c))", c) or page.reload() and None or page.wait_for_function("window.T", timeout=60000) and page.evaluate("[T.cfg.kite, T.cfg.board, T.cfg.size, T.cfg.wind, T.craft.kite.art, !!T.craft.direct].join()")
             alt = {"sport": "kite", "spot": "reschensee", "wind": 25, "dir": None, "light": "tag", "bar": "profi", "size": "gross", "start": "wasser"}
             for c, soll in ((alt, "freeride,twintip,gross,25,freeride,false"), ({**alt, "kite": "drachen", "board": 7}, "freeride,twintip,gross,25,freeride,false"), ({**alt, "kite": "matte", "board": "direct"}, "matte,direct,gross,25,matte,true")):
                 ist = laden(c); print("Gespeichert:", ist)

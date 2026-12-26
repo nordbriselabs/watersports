@@ -1,8 +1,31 @@
-// GitHub Pages lässt Dateien rund zehn Minuten im Browser-Cache. Deshalb wird jede Datei beim Server nachgefragt:
-// Unverändertes antwortet er mit 304 ohne Inhalt, Neues kommt sofort an. Gespeichert wird hier nichts.
+// Netz zuerst: GitHub Pages lässt Dateien rund zehn Minuten im Browser-Cache, deshalb wird jede Datei beim Server nachgefragt.
+// Unverändertes antwortet er mit 304 ohne Inhalt, Neues kommt sofort an. Damit das Spiel am Strand auch ohne Netz startet, gibt es zwei Speicher:
+// „neu“ sammelt, was seit dem letzten Laden vom Server kam. „luv“ ist die Fassung für ohne Netz, dorthin kommt nur, womit das Spiel vollständig gestartet ist.
+const kern = u => { u = new URL(u, location.origin); return u.origin + u.pathname.replace(/\/index\.html$/, '/'); }; // ohne ?… und #…, geteilte Links tragen manchmal Anhängsel
+const auf = k => caches.open(k), hol = async (k, u) => (await auf(k)).match(u, { ignoreVary: true }), leg = async (k, u, a) => (await auf(k)).put(u, a), frisch = u => new Request(u, { cache: 'no-cache' });
+const alt = new Set(); // Fenster, deren Seite aus dem Speicher kam: Auch der Rest kommt dann von dort, sonst träfen alte und neue Dateien aufeinander
 addEventListener('install', () => skipWaiting());
+addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
-  const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r, { cache: 'no-cache' }).catch(() => fetch(r))); // ohne Netz bleibt, was der Browser noch hat
+  const r = e.request, u = kern(r.url), seite = r.mode === 'navigate'; if (r.method !== 'GET' || new URL(u).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const da = await hol('luv', u).catch(() => {}); if (da && !seite && alt.has(e.clientId)) return da; // im privaten Fenster gibt es den Speicher teils nicht
+    const netz = fetch(r, { cache: 'no-cache' });
+    const a = await Promise.race([netz.catch(() => null), ...(da && seite ? [new Promise(f => setTimeout(f, 4000))] : [])]); // ein Balken Empfang: nach vier Sekunden geht es ohne Netz los
+    if (da && !(a && a.status < 500)) { if (seite) alt.add(e.resultingClientId); return da; }
+    if (!a) return netz; if (seite) await caches.delete('neu').catch(() => {}); // Reste eines abgerissenen Ladens
+    if (a.ok && !a.redirected) { const b = a.clone(); e.waitUntil(leg('neu', u, b).catch(() => {})); } return a;
+  })());
 });
+// Das Spiel meldet sich, wenn es läuft (js/ohnenetz.js): stand = Datum der laufenden Seite, dateien = alles, was sie geladen hat, dazu = was es sonst noch gern hätte.
+// Was in „neu“ fehlt, etwa beim allerersten Besuch ohne diesen Helfer, kommt nach. Klappt das nicht vollständig, bleibt „luv“, wie es war
+async function merken({ stand, seite, dateien, dazu }) {
+  seite = kern(seite); dateien = [...new Set(dateien.map(kern))]; const passt = async k => Date.parse((await hol(k, seite))?.headers.get('last-modified')) === stand, schon = await passt('luv'), neu = await auf('neu');
+  if (!schon && !await passt('neu')) await neu.add(frisch(seite));
+  if (await passt('neu')) {
+    for (const u of dateien) if (!await hol('neu', u) && !(schon && await hol('luv', u))) await neu.add(frisch(u));
+    for (const u of dateien) { const a = await hol('neu', u); if (a) { await leg('luv', u, a); if (u !== seite) await neu.delete(u); } }
+  }
+  for (const u of dazu.map(kern)) if (!await hol('luv', u)) await (await auf('luv')).add(frisch(u)).catch(() => {});
+}
+addEventListener('message', e => e.waitUntil(merken(e.data).catch(() => {})));
