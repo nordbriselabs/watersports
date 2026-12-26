@@ -7,7 +7,7 @@ import { loadSpot, REAL, person, rauh } from './spots.js';
 import { sichern } from './ohnenetz.js';
 import { zeigeBlatt, zeigeText, schliesse, escape, aufgabenListe } from './blatt.js';
 import { DAUER, BONUS, Fahrt, tagVon, rekord, merke, teiltext } from './tagesfahrt.js';
-import { strandPlatz, leine, helferPose, TIEF, UNTEN } from './strand.js';
+import { strandPlatz, leine, helferPose, TIEF } from './strand.js';
 import { windfeld } from './wind.js';
 import { bakeTrees } from './trees.js';
 import { Life } from './life.js';
@@ -394,12 +394,12 @@ let helfer = null, platz = {};
 function strandAn() {
   if (helfer) helfer.R.g.visible = false; const D = SPOTS[spotKey]; if (!craft.kite || cfg.start !== 'strand' || !D.strand) return; const k = `${spotKey} ${wdir.x.toFixed(3)} ${wdir.z.toFixed(3)} ${kf()}`;
   const T0 = kf() ? 1.25 : TIEF; if (platz.k !== k) platz = { k, L: strandPlatz({ ...D.strand, tief: T0, h: D.h, wx: wdir.x, wz: wdir.z, wind: (x, z) => waves.F ? waves.wind(x, z, wK).lo : 1, frei: (x, z, a) => { let d = 0; while (d < 400 && D.h(x + Math.sin(a) * d, z + Math.cos(a) * d) < (kf() ? -1.05 : d < 12 ? -0.35 : -0.6)) d += 4; return d; } }) }; const L = platz.L; if (!L) return; // kein Platz bei dieser Windrichtung: Start im Wasser
-  const K = P.K; P.ss = { ph: 'warten', t: 0, L, phi: UNTEN * L.s, v: 0, weg: 0 }; [P.x, P.z] = L.a; P.y = D.h(P.x, P.z); P.yaw = Math.atan2(L.k[0] - P.x, L.k[1] - P.z); P.vx = P.vz = P.vy = P.u = 0; P.dry = 1; K.ks = L.s; st.land = { g: 0, v: 0, trag: 0, daumen: 0, sitz: 0, luv: 1 };
+  const K = P.K; P.ss = { ph: 'warten', t: 0, L, phi: L.unten * L.s, v: 0, weg: 0 }; [P.x, P.z] = L.a; P.y = D.h(P.x, P.z); P.yaw = Math.atan2(L.k[0] - P.x, L.k[1] - P.z); P.vx = P.vz = P.vy = P.u = 0; P.dry = 1; K.ks = L.s; st.land = { g: 0, v: 0, trag: 0, daumen: 0, sitz: 0, luv: 1 };
   if (!helfer) { const R = new Rider(); R.body.skin.material.color.setRGB(0.72, 0.8, 0.95); R.body.hair.material.color.set(0xa07a48); scene.add(R.g); helfer = { R }; } helfer.R.g.visible = true; helfer.R.first = true; helfer.l = { g: 0, v: 0, halt: 1, daumen: 0 }; helfer.t = 0; helfer.weg = 0; strandKite(0.016); { const nah = (x, z, a, b, r) => { const u = b[0] - a[0], w = b[1] - a[1], q = clamp(((x - a[0]) * u + (z - a[1]) * w) / (u * u + w * w), 0, 1); return Math.hypot(x - a[0] - u * q, z - a[1] - w * q) < r; }; life.raus((x, z) => nah(x, z, L.a, L.k, 4.5) || nah(x, z, L.a, L.b, 3)); }
   camYaw = P.yaw + L.dreh; camPos.set(P.x - Math.sin(camYaw) * 7, P.y + 2.6, P.z - Math.cos(camYaw) * 7); camLook.set(P.x, P.y + 1, P.z);
 }
 function strandKite(dt) { // der Kite folgt einer festen Bahn am Rand des Windfensters
-  const s = P.ss, K = P.K, u = Math.abs(s.phi) / UNTEN, l = leine(wdir.x, wdir.z, s.phi + 0.025 * Math.sin(time * 1.3) * sstep(1, 0.8, u), lerp(0.32, 0.2, sstep(0.07, 1, u))); K.v.set(...l).sub(K.k).multiplyScalar(dt > 0 ? Math.min(1 / dt, 60) * LINE : 0); K.k.set(...l).normalize(); K.phi = s.phi; K.wx = wdir.x; K.wz = wdir.z; K.turn = 0; K.d = 0; K.sheet = 0.4; K.wg = 1; const steig = s.ph === 'hoch' ? Math.sin(Math.PI * clamp(s.t / HOCH, 0, 1)) : 0;
+  const s = P.ss, K = P.K, u = Math.abs(s.phi) / s.L.unten, l = leine(wdir.x, wdir.z, s.phi + 0.025 * Math.sin(time * 1.3) * sstep(1, 0.8, u), lerp(0.32, 0.2, sstep(0.07, 1, u))); K.v.set(...l).sub(K.k).multiplyScalar(dt > 0 ? Math.min(1 / dt, 60) * LINE : 0); K.k.set(...l).normalize(); K.phi = s.phi; K.wx = wdir.x; K.wz = wdir.z; K.turn = 0; K.d = 0; K.sheet = 0.4; K.wg = 1; const steig = s.ph === 'hoch' ? Math.sin(Math.PI * clamp(s.t / HOCH, 0, 1)) : 0;
   K.T = damp(K.T, s.ph === 'warten' || s.ph === 'daumen' ? 40 : 230 + 160 * steig, 4, dt); K.h.set(-wdir.x, 0.12 + 1.1 * steig * Math.sin(Math.abs(s.phi)), -wdir.z).normalize(); st.kd.copy(K.k); st.le.lerp(K.h, 1 - Math.exp(-dt * 6)).normalize(); P.kv = K.v.length() / LINE; P.kt = K.T / 620; st.steer = 0; st.sheet = 0.4; st.slack = damp(st.slack, s.ph === 'warten' || s.ph === 'daumen' ? 0.12 : 0.03, 5, dt);
 }
 const HOCH = 5;
@@ -407,7 +407,7 @@ function strandStep(dt) {
   const s = P.ss, L = s.L, l = st.land, D = SPOTS[spotKey], a = inp.a && !fly, tap = a && !P.prs, los = ph => { s.ph = ph; s.t = 0; }; P.prs = a; s.t += dt; st.t += dt; P.vx = P.vz = P.u = 0; P.pit = P.rol = P.yr = 0; let yaw = P.yaw;
   if (s.ph === 'warten') { if (tap) { los('daumen'); tip('Daumen hoch: Der Helfer lässt los', 2.5); } }
   else if (s.ph === 'daumen') { if (s.t > 1.1) { los('hoch'); snd.whoosh(); } }
-  else if (s.ph === 'hoch') { const q = clamp(s.t / HOCH, 0, 1); s.phi = L.s * lerp(UNTEN, 0.1, q * q * (3 - 2 * q)); if (q >= 1) { los('gehen'); tip(phone ? 'Laufen halten: mit dem Board ins Wasser' : 'Leertaste halten: mit dem Board ins Wasser laufen', 6); } }
+  else if (s.ph === 'hoch') { const q = clamp(s.t / HOCH, 0, 1); s.phi = L.s * lerp(L.unten, 0.1, q * q * (3 - 2 * q)); if (q >= 1) { los('gehen'); tip(phone ? 'Laufen halten: mit dem Board ins Wasser' : 'Leertaste halten: mit dem Board ins Wasser laufen', 6); } }
   else if (s.ph === 'gehen') {
     const tief = Math.max(0, waves.height(P.x, P.z) - D.h(P.x, P.z)), v = a || inp.ay > 0.4 || keys.ArrowUp || keys.KeyW ? lerp(1.9, 0.85, clamp(tief / TIEF, 0, 1)) : 0; s.v = damp(s.v, l.trag > 0.9 ? v : 0, 5, dt); if (v) l.trag = Math.min(1, l.trag + dt / 0.6); yaw = Math.atan2(L.b[0] - L.a[0], L.b[1] - L.a[1]); s.weg = Math.min(L.d, s.weg + s.v * dt); const q = s.weg / L.d, x = lerp(L.a[0], L.b[0], q), z = lerp(L.a[1], L.b[1], q); P.vx = (x - P.x) / dt; P.vz = (z - P.z) / dt; P.x = x; P.z = z; const g0 = l.g; l.g += s.v * dt * 4.4; l.v = clamp(s.v / 1.7, 0, 1);
     if (Math.floor(g0 / Math.PI) !== Math.floor(l.g / Math.PI) && tief > 0.06) { snd.splash(0.05 + 0.08 * tief); splash(P.x, waves.height(P.x, P.z), P.z, 5, 0.9); } if (s.weg >= L.d) { los('sitzen'); tip('Hinsetzen, Board an die Füße', 2); }

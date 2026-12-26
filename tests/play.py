@@ -635,7 +635,7 @@ FLUG = """([sport, spot]) => {
   const nah = Math.hypot(c.x - T.P.x, c.y - T.P.y, c.z - T.P.z), v = T.P.u * 3.6, offen = !hud.classList.contains('fly') ; T.advance(1 / 30); T.draw(1 / 30); const ende = c.distanceTo(l); /* sanfter Übergang ins Spiel */
   T.play(true); T.advance(1 / 30); T.draw(1 / 30); document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); let m = 0; while (T.fly && m < 400) { T.advance(1 / 30); T.draw(1 / 30); m++; } T.play(); T.R.render = malen; return { t: +(n / 30).toFixed(1), tief: +tief.toFixed(2), ruck: +ruck.toFixed(2), dreh: +(dreh * 57.3).toFixed(1), nah: +nah.toFixed(1), ende: +ende.toFixed(2), v: Math.round(v), zu, offen, kurz: +(m / 30).toFixed(1), direkt: !T.fly };
 }"""
-NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee")
+NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee", "plobsheim")
 UFER_FAHRTEN = [(s, p) for p in ("brouwersdam", "reschensee") for s in ("wind", "kite", "wing", "sup")]
 UFER_NEU = [(s, p) for p in NEU[2:] for s in ("wind", "kite", "sup")]
 UFER = """async ([sport, spot, wind, schnell]) => {
@@ -712,8 +712,8 @@ BLIND = """() => { const draw = T.R.render; T.R.render = () => {}; const D = 1 /
   for (let i = 0; i < 21600; i++) { const P = T.P, wd = Math.atan2(T.W.x, T.W.z), rx = P.x - mx, rz = P.z - mz, q = rx * Math.cos(wd) - rz * Math.sin(wd), l = rx * Math.sin(wd) + rz * Math.cos(wd); if ((tw -= D) < 0) { tw = 3 + rnd() * 5; del = (rnd() * 2 - 1) * 0.4; if (rnd() < 0.18) d = -d; } if (q > 60) d = -1; if (q < -60) d = 1; T.inp.ax = cl(-wr(wd + d * (Math.PI / 2 + cl(l * 0.03, -0.5, 0.45) + del) - P.yaw) * 2.5, -1, 1);
     T.advance(D); T.draw(D); weg += T.P.u * D; const tot = T.dead > 0; if (tot && !war && T.msg() === 'Zusammenstoß') stoss++; war = tot; F.forEach((f, k) => { const e = Math.hypot(f.g.position.x - T.P.x, f.g.position.z - T.P.z); if (e < 8 && !wo.has(k)) { wo.add(k); eng++; } if (e > 20) wo.delete(k); }); }
   T.inp.ax = 0; T.cfg.dir = null; T.R.render = draw; return { anders: F.length, km: +(weg / 1000).toFixed(1), eng, stoss }; }"""
-STRAND = """dirs => { const draw = T.R.render; T.R.render = () => {}; const o = [], D = T.SPOTS.lauterbourg;
-  for (const dir of dirs) { Object.assign(T.cfg, { sport: 'kite', spot: 'lauterbourg', wind: 18, dir, light: 'tag', start: 'strand' }); T.play(); const L = T.P.ss?.L; if (!L) { o.push({ dir, ok: 0 }); continue; }
+STRAND = """([dirs, spot = "lauterbourg"]) => { const draw = T.R.render; T.R.render = () => {}; const o = [], D = T.SPOTS[spot];
+  for (const dir of dirs) { Object.assign(T.cfg, { sport: 'kite', spot, wind: 18, dir, light: 'tag', start: 'strand' }); T.play(); const L = T.P.ss?.L; if (!L) { o.push({ dir, ok: 0 }); continue; }
     const r = { dir, ok: 1, land: D.h(...L.a), helfer: D.h(...L.k), tief: -D.h(...L.b), lang: Math.hypot(L.k[0] - L.a[0], L.k[1] - L.a[1]), nah: 99, sprung: 0, minKite: 99, steht: 0 }, x = T.P.x, z = T.P.z; let i = 0, ks = 0;
     for (; i < 120; i++) T.advance(1 / 60); r.steht = Math.hypot(T.P.x - x, T.P.z - z) + (T.P.ss.ph === 'warten' ? 0 : 9);
     for (i = 0; i < 2400 && T.P.ss; i++) { const k0 = T.P.K.k.clone(), px = T.P.x, pz = T.P.z; T.inp.btn = i % 20 < 10 || T.P.ss.ph === 'gehen'; T.advance(1 / 60); if (i % 6 === 0) T.draw(0.1); r.sprung = Math.max(r.sprung, T.P.K.k.distanceTo(k0) * 22, Math.hypot(T.P.x - px, T.P.z - pz)); if (T.P.ss) r.minKite = Math.min(r.minKite, T.P.K.k.y); for (const m of T.life.men) if (m.x !== undefined && T.P.ss) r.nah = Math.min(r.nah, Math.hypot(m.x - T.P.x, m.z - T.P.z)); }
@@ -967,10 +967,17 @@ def main():
                 errors += [f"Level {sport}, {k}: {r[k]}" for k, v in gut.items() if not v]
         if ARGS.teil in (None, "strand"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
-            for r in (page.evaluate(STRAND, [d])[0] for d in (None, *(i * 22.5 for i in range(16)))):
+            for r in (page.evaluate(STRAND, [[d]])[0] for d in (None, *(i * 22.5 for i in range(16)))):
                 if not r["ok"]: errors.append(f"Strandstart: kein Platz bei Wind aus {r['dir']} Grad"); continue
                 print(f"Strandstart, Wind aus {r['dir'] if r['dir'] is not None else 'typischer Richtung'}: Helfer {r['lang']:.1f} m weg, los nach {r['t']:.1f} s, dann {r['v']:.0f} km/h und {r['weg']:.0f} m weit, nächster Spaziergänger {r['nah']:.1f} m")
                 if r["land"] < 0.3 or r["helfer"] < 0.1 or r["tief"] < 0.7 or not 20 < r["lang"] < 24 or r["steht"] > 0.05 or not 10 < r["t"] < 25 or r["sprung"] > 1 or r["minKite"] < 0.05 or r["nah"] < 0.8 or r["v"] < 20 or r["weg"] < 30 or r["fall"] or r["dry"] > 0.35 or not r["aus"]: errors.append(f"Strandstart: {r}")
+            page.evaluate("import('./js/spots.js').then(m => m.loadSpot('plobsheim'))") # Plobsheim: Fahrer oben auf dem Damm, Helfer mit dem Kite unten auf der Wiese. Bei West geht es nur im Wasser los
+            for d in (None, 0, 22.5, 45, 180):
+                r = page.evaluate(STRAND, [[d], "plobsheim"])[0]
+                if not r["ok"]: errors.append(f"Dammstart: kein Platz bei Wind aus {d} Grad"); continue
+                print(f"Dammstart, Wind aus {d if d is not None else 'typischer Richtung'}: Fahrer {r['land']:.1f} m hoch, Helfer {r['helfer']:.1f} m, los nach {r['t']:.1f} s, dann {r['v']:.0f} km/h und {r['weg']:.0f} m weit")
+                if r["land"] < 3 or not 0.5 <= r["helfer"] <= 1.7 or r["tief"] < 0.7 or not 20 < r["lang"] < 24 or r["steht"] > 0.05 or not 10 < r["t"] < 25 or r["sprung"] > 1 or r["minKite"] < 0 or r["nah"] < 0.8 or r["v"] < 20 or r["weg"] < 30 or r["fall"] or r["dry"] > 0.35 or not r["aus"]: errors.append(f"Dammstart: {r}")
+            if page.evaluate(STRAND, [[270], "plobsheim"])[0]["ok"]: errors.append("Dammstart bei Westwind")
             r = page.evaluate(STRAND2); print("Strandstart, Knöpfe und Abbruch:", r)
             if r != {"knopf": [["11000", "101", True, True, True]], "flug": [True, "warten", False, "warten"], "menu": True, "ohne": [True, True, True]}: errors.append(f"Strandstart, Knöpfe und Abbruch: {r}")
         if ARGS.teil in (None, "skurve"):

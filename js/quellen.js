@@ -4,9 +4,10 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
   ['Luftbilder und Höhen', [
     ['Lauterbourg: IGN, BD ORTHO und RGE ALTI, abgerufen im Dezember 2026, ', ['Licence Ouverte 2.0', 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/']],
     ['Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, ', ['www.lgl-bw.de', 'https://www.lgl-bw.de'], ', ', ['dl-de/by-2-0', 'https://www.govdata.de/dl-de/by-2-0']],
+    ['Plobsheim: kein Luftbild. Farben gemalt, Höhen geschätzt, Umrisse aus OpenStreetMap (siehe Karten)'],
     ['Brouwersdam: Luftbild ', ['Beeldmateriaal.nl', 'https://www.beeldmateriaal.nl'], ' über PDOK, ', BY, '. Höhen ', AHN, ' über PDOK, CC0'],
     ['Reschensee: Autonome Provinz Bozen – Südtirol, ', ['Orthofoto 2023', 'https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB'], ', ', BY],
-    ['Ellenbogen, Gold und das Umland aller Spots: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025'],
+    ['Ellenbogen, Gold und das Umland aller Spots außer Plobsheim: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025'],
     ['Übrige Höhen: ', ['Terrain Tiles', 'https://registry.opendata.aws/terrain-tiles/'], ' von Mapzen. Darin SRTM und GMTED2010 (U.S. Geological Survey), ETOPO1 (U.S. National Oceanic and Atmospheric Administration), Digitales Geländemodell Österreich (offene Daten Österreichs) und EU-DEM, erstellt mit Daten und Informationen von Copernicus, finanziert von der Europäischen Union'],
   ]],
   ['Karten', [

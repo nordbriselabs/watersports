@@ -168,7 +168,7 @@ def offline(b, errors, root):
     # Tagesfahrt bei langsamem Netz: Es steht da, dass geladen wird, und Zurück geht jederzeit
     g = fenster(); g.clock.set_fixed_time("2026-12-31T15:00:00"); regel[0] = lambda p: 3 if "brouwersdam" in p else 0; lade(g); g.click("#wb [data-go=tag]"); g.click("#go"); soll("Ladehinweis", "wird geladen" in g.inner_text("#hint")); g.click("#wback"); soll("nach Zurück nicht gesperrt", g.is_enabled("#go")); g.wait_for_timeout(3500); soll("bleibt im Menü", g.is_visible("#menu"))
     g.click("#wb [data-go=tag]"); g.click("#go"); g.wait_for_selector("#uhr", state="visible"); regel[0] = lambda p: 0; g.context.close()
-    g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"installierte App: {len(da)} Dateien gespeichert"); g.context.close(); aus(s)
+    g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee", "plobsheim") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"installierte App: {len(da)} Dateien gespeichert"); g.context.close(); aus(s)
 
 
 # Angebot des Browsers zum Installieren, wie es Chrome und Edge schicken. prompt() darf je Angebot nur einmal laufen

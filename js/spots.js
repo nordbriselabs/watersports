@@ -111,6 +111,18 @@ function kieswerk(g, S, x, z, k, farbe = 0xcfc4a8) {
 }
 function bagger(g, x, z, a) { const st = mat(0x5f7f8c, 0.7), bg = new THREE.Group(); bg.add(box(11, 1.5, 24, mat(0xb06a35, 0.8), 0, 0.45, 0), box(5, 4, 7, mat(0xe8e4d8, 0.7), 0, 3.2, 7), box(0.8, 11, 0.8, st, -3.6, 6, -7), box(0.8, 11, 0.8, st, 3.6, 6, -7), box(8.4, 0.9, 0.9, st, 0, 11.4, -7)); const arm = box(1.1, 0.9, 17, st, 0, 6.3, -13); arm.rotation.x = 0.62; bg.add(arm); bg.position.set(x, 0, z); bg.rotation.y = a; bg.userData.float = true; g.add(bg); }
 
+// Betonböschung eines Damms: Band vom Weg auf der Krone bis unter Wasser, Fugen alle 5 m, am Wasser dunkel und grün. ufer(z): x der Wasserlinie, Land im Westen
+function boeschung(g, S, ufer, z0, z1, oben = 7.3) {
+  const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = 256; c.height = 256; k.fillStyle = '#a3a198'; k.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const h = 120 + rnd() * 70; k.fillStyle = `rgba(${h},${h - 2},${h - 10},.22)`; k.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 7, 1 + rnd() * 5); }
+  const v = k.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(44,54,38,.95)'); v.addColorStop(0.36, 'rgba(52,62,42,.85)'); v.addColorStop(0.47, 'rgba(80,82,66,.4)'); v.addColorStop(0.62, 'rgba(90,90,80,0)'); k.fillStyle = v; k.fillRect(0, 0, 256, 256); k.fillStyle = 'rgba(50,50,44,.75)'; k.fillRect(0, 0, 3, 256); k.fillRect(0, 168, 256, 2);
+  for (let i = 0; i < 30; i++) { k.fillStyle = `rgba(${70 + rnd() * 30},${92 + rnd() * 25},50,.8)`; k.fillRect(rnd() * 4, 120 + rnd() * 136, 2 + rnd() * 4, 2 + rnd() * 5); } // Gras in den Fugen
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; const p = [], uv = [], ix = [], D = [-4, -2, 0, 2, 4, 6, oben]; let l = 0, vor = null, n = 0;
+  for (let z = z0; z <= z1; z += 2.5, n++) { const x = ufer(z), a = Math.atan2(ufer(z + 4) - ufer(z - 4), 8); if (vor) l += Math.hypot(x - vor, 2.5); vor = x; D.forEach((d, i) => { const X = x - Math.cos(a) * d, Z = z + Math.sin(a) * d; p.push(X, S.h(X, Z) + (i === D.length - 1 ? 0.02 : 0.07), Z); uv.push(l / 5, (d + 4) / (oben + 4)); if (n && i) { const b = n * D.length + i, q = b - D.length; ix.push(q - 1, b - 1, q, q, b - 1, b); } }); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(ix); G.computeVertexNormals(); g.add(new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, side: THREE.DoubleSide })));
+}
+// Treppe einen Hang hinunter, von a nach b, Stufen aus Beton
+function treppe(g, S, a, b, w = 2.2) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 0.42), m = mat(0xb9b6ab, 0.95), r = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * q, z = a[1] + (b[1] - a[1]) * q, o = box(w, 0.6, 0.44, m, x, S.h(x, z) - 0.16, z); o.rotation.y = r; g.add(o); } }
+
 // ---------- Reviere ----------
 // near: Kanten des Nahbereichs, fein: Mitte des 512 m großen Startplatzes (beides wie in tools/build_spots.py), licht: Helligkeit des Luftbilds
 export const REAL = {
@@ -175,6 +187,36 @@ export const REAL = {
       { const einzeln = [[369, -178, 9], [373, -170, 8], [384, -190, 10], [391, -186, 10], [374, -147, 9], [381, -148, 8], [351, -198, 5], [359, -54, 7], [377, -54, 9], [383, -13, 8], [345, -262, 11], [355, -255, 11], [340, -248, 10], [362, -262, 9], [395, -262, 6], [420, -248, 6], [430, -240, 6]]; let i = 0; g.add(trees('laub', 9, 10, einzeln.length, () => { const [x, z, k] = einzeln[i++ % einzeln.length]; return [x, S.h(x, z), z, k / 9]; }, 0.18, 1)); }
       g.add(rasen(S, K, 6000, 0.8, 0.3), scatter(grassTex(), 0.8, 0.2, 7000, () => { const x = 374 + rnd() * 106, z = -208 + rnd() * 140; return S.h(x, z) > 0.5 && noise(x / 9, z / 9) > 0.3 && [x, S.h(x, z), z]; }, 0.12, 1.45), scatter(grassTex(), 1.6, 1.4, 1800, () => { let x = -380 + rnd() * 560, z = 60 + rnd() * 330, k = 0; if (S.h(x, z) > 0) return; const a = rnd() * 6.283; while (S.h(x, z) < -0.05 && k++ < 60) { x += Math.sin(a) * 6; z += Math.cos(a) * 6; } const h = S.h(x, z); return h > -0.3 && h < 1 && L(x, z) !== 2 && frei(x, z) && noise(x / 22, z / 22) > 0.45 && [x, h, z]; }, 0.18, 1.3)); // Schilf im geschützten Süden
     },
+  },
+  // Plobsheim hat kein Luftbild: Umrisse aus der Karte, Farben gemalt, Höhen geschätzt (tools/build_plobsheim.py)
+  plobsheim: {
+    hint: 'Bassin de Compensation am Rhein, südlich von Straßburg. Bei Nordost geht es vom Damm aus los: Du stehst oben bei der Kitefun-Flagge, der Kite liegt unten auf der Wiese. Danach über die Betonböschung ins Wasser. In echt nichts für Anfänger, bei Westwind ist Kiten dort laut Spotführern verboten.',
+    name: 'Plobsheim', real: true, see: 1100, hub: 0.86, baum: 16, wind: 2.356, near: [4900, 4900], fein: [0, -160], unit: 0.02, licht: 1, calm: true, water: { deep: [0.012, 0.060, 0.058], shal: [0.060, 0.165, 0.135], sand: [0.30, 0.31, 0.25] },
+    bounds: [-700, -1500, 2000, 2900], lim: [-200, 1120, -1350, 1300], start: [190, -170], view: [4.2, -133], shore: [60, -160, -1.57], mesh: [340, 1150, 6300, 1350, 6100],
+    /* Strandstart: Der Fahrer steht auf der Krone (oben: Mindesthöhe), der Helfer mit dem Kite unten auf der Wiese (wiese: Höhe von, bis) */ strand: { feld: [-2, 26, -212, -62], oben: 3, wiese: [0.5, 1.7], blick: -0.5, /* Kamera zur Flagge hin */ hoch: [[4.2, -133, 3], [10, -149, 4], [12.5, -154], [8.5, -141.5], [14, -176]], stör: [[4.2, -133, 1.6], [10, -149, 1.9], [12.5, -154, 0.5], [8.5, -141.5, 0.5], [14, -176, 0.5], [13.5, -160, 1], [14.5, -168, 1], [1, -207, 3.4], [-4, -192, 0.5]] },
+    h(x, z) { return at('plobsheim', x, z); }, bilder: () => bilder('plobsheim'),
+    deco(g, S) {
+      const K = 'plobsheim', L = (x, z) => land(K, x, z), ufer = z => { let x = 90; while (S.h(x, z) < 0 && x > -40) x -= 2; let a = x, b = x + 2; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (S.h(m, z) < 0) b = m; else a = m; } return a; }, U = {}, uf = z => { const k = Math.round(z); return U[k] ??= [-6, -3, 0, 3, 6].reduce((s, d) => s + ufer(k + d), 0) / 5; }, quer = (z, d) => { const a = Math.atan2(uf(z + 6) - uf(z - 6), 12); return [uf(z) - Math.cos(a) * d, z + Math.sin(a) * d]; }; // d Meter vom Wasser landeinwärts
+      bauten(g, S, K, { klein: 40 }); const str = straßen(g, S, K, 6); boeschung(g, S, uf, -408, 84);
+      // Flagge und Schild auf der Krone, Treppen zum Wasser und zur Wiese
+      put(g, S, banner(), ...S.view, 0); put(g, S, schild(), ...S.schild, -0.1); for (const z of [-372, -300, -228, -156, -84, -4, 60]) treppe(g, S, quer(z, 7.4), quer(z, -2.4)); for (const z of [-156, -4]) treppe(g, S, quer(z, 11.4), quer(z, 18.4), 1.6);
+      S.liegt.forEach(([x, z, a], i) => put(g, S, parked(i + 1), x, z, a)); S.leute.forEach(([x, z, a], i) => put(g, S, person(i + 1), x, z, a));
+      const tuch = [0xd8452e, 0x1f7fb5, 0xf0b429, 0x24303a]; S.zeug.forEach(([x, z], i) => { const o = new THREE.Group(); o.add(box(0.42, 0.05, 1.38, mat([0xf0b429, 0xe8e6e0, 0xe2572b, 0x57a05a][i % 4], 0.4), 0, 0.08, 0), box(0.5, 0.35, 0.8, mat(tuch[i % 4], 0.8), 0.9, 0.2, 0.3)); put(g, S, o, x, z, i * 1.3); }); // Boards und Rucksäcke
+      // Übergang über den Gegenkanal bei Langensand, Autos an der Straße dahinter
+      { const o = new THREE.Group(), st = mat(0x6d7a72, 0.7); o.add(box(30, 0.25, 2, wood, 0, 1.15, 0)); for (const s of [-1, 1]) { o.add(box(30, 0.07, 0.07, st, 0, 2.2, s * 0.95), box(30, 0.05, 0.05, st, 0, 1.75, s * 0.95)); for (let i = -7; i <= 7; i++) o.add(box(0.07, 1.1, 0.07, st, i * 2.1, 1.7, s * 0.95)); } o.position.set(-28, 0, -4); g.add(o); }
+      for (const [x, z, a] of neben(str, 6.4, -5.6, (x, z) => x < 0 && x > -70 && z > -330 && z < 90 && S.h(x, z) > 0.6)) if (rnd() < 0.4) put(g, S, van(Math.floor(rnd() * 40)), x, z, a, 0.05);
+      // Base Nautique im Norden: Jollen und Katamarane auf der Wiese, Vereinshaus, Steg
+      { let n = 0; for (let i = 0; i < 400 && n < 46; i++) { const x = 60 + (i % 20) * 9, z = -930 + Math.floor(i / 20) * 15, h = S.h(x, z); if (h > 0.7 && h < 1.6 && S.h(x + 45, z) < 0.3 && L(x, z) === 0) { put(g, S, boat(n, n % 2, false), x + rnd() * 2, z + rnd() * 2, 1.2 + rnd() * 0.4); n++; } } put(g, S, pavilion(20, 9), 118, -812, Math.PI / 2, -0.6); const [sx, sz] = tw(S, 130, -720, 1, 0); steg(g, sx + 14, sz, 32, Math.PI / 2); }
+      for (let i = 0; i < 4; i++) { const o = boat(i, i % 2, true); o.position.set(420 + i * 95, 0.05, -760 + i * 70); o.rotation.y = 0.6 + i; o.userData.float = true; g.add(o); }
+      // Hinter dem Rheindamm ziehen die Frachter vorbei, im Norden liegt der Pont Pierre Pflimlin
+      for (const [x, z, a, c] of [[1235, -420, 0.02, 0x7a2f28], [1185, 560, -0.12, 0x2b4a63]]) { const o = new THREE.Group(); o.add(box(11, 3.2, 96, mat(c, 0.6), 0, 1.2, 0), box(9, 1.4, 66, mat(0x8a8d8a, 0.8), 0, 3.4, -8), box(9, 5, 9, mat(0xe9e8e2, 0.6), 0, 5.2, 38), box(9.2, 1.3, 7, mat(0x1a262e, 0.2), 0, 6.6, 37)); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
+      { const o = new THREE.Group(), be = mat(0xb4b1a6, 0.9); o.add(box(640, 3.2, 15, be, 0, 13, 0), box(640, 1, 0.4, mat(0x7f8a8c, 0.7), 0, 15.2, 7.2), box(640, 1, 0.4, mat(0x7f8a8c, 0.7), 0, 15.2, -7.2)); for (const x of [-250, -110, 95, 240]) o.add(box(5, 16, 12, be, x, 5, 0)); o.position.set(1280, 0, -2400); o.rotation.y = -0.11; g.add(o); }
+      // Bäume dort, wo die Karte Wald zeigt. Damm und Wiese bleiben frei
+      const frei = (x, z) => !(z > -420 && z < 90 && x > uf(z) - 52);
+      g.add(wald(S, K, 'laub', 9, 13, 2200, [-150, -120, 260, 420], 0.18, 0.95, { sonst: frei }), wald(S, K, 'laub', 12, 17, 4200, [300, 0, 1300, 1400], 0.12, 0.9, { sonst: frei }), wald(S, K, 'laub', 14, 19, 4200, [1650, 200, 500, 2000], 0, 0.85), wald(S, K, 'laub', 13, 17, 2400, [-1000, 0, 1400, 2300], 0, 0.88, { sonst: frei }), wald(S, K, 'busch', 5, 4, 900, [-150, -120, 260, 420], 0.18, 0.85, { sonst: frei }));
+      g.add(rasen(S, K, 5000, 0.8, 0.32), scatter(grassTex(), 0.75, 0.24, 9000, () => { const z = -400 + rnd() * 480, d = 11.8 + rnd() * 26, [x, y] = quer(z, d), h = S.h(x, y); return h > 0.55 && noise(x / 9, y / 9) > 0.24 && [x, h, y]; }, 0.13, 1.4), scatter(grassTex(), 1.5, 1.3, 1500, () => { const z = -400 + rnd() * 480, [x, y] = quer(z, 20 + rnd() * 34), h = S.h(x, y); return h > -0.25 && h < 0.45 && noise(x / 14, y / 14) > 0.36 && [x, h, y]; }, 0.18, 1.3)); // Schilf am Kanal
+    },
+    schild: [10, -149], liegt: [[1, -207, 0.4], [4, -232, 1.9], [9, -258, 1.1]], leute: [[12.5, -154, 1.2], [8.5, -141.5, 0.4], [14, -176, 1.7], [-4, -192, 0.6], [5, -222, 2.4], [18, -238, 1.3]], zeug: [[13.5, -160], [14.5, -168], [17.5, -226], [6, -243]],
   },
   brouwersdam: {
     hint: 'Zeeland, Nordseeseite des Damms: breiter Strand, flache Sandbank, kleine Wellen. Westsüdwest weht am Strand entlang.',
