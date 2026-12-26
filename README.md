@@ -72,8 +72,11 @@ Beim Kiten zählt außerdem, wie genau du triffst und wie gut du bist. Der helle
 | Level | langsam | ruhige Fahrt | mit Power angefahren |
 |---|---|---|---|
 | 1 | 4 m | 7 m | 8 m |
-| 6 | 7 m | 12 m | 14 m |
-| 12 | 10 m | 18 m | 24 m |
+| 3 | 6 m | 11 m | 12 m |
+| 6 | 9 m | 14 m | 17 m |
+| 12 | 11 m | 19 m | 25 m |
+
+Im ersten Lauf des Zeigers nimmt der Fahrer seine Fahrt mit in die Kante. Wer auf den Rückweg wartet, verliert sie. Die ersten Level bringen am meisten.
 
 Wer nur knapp Grün trifft, kommt trotzdem nicht höher als ein Anfänger mit perfektem Absprung. Unter dem Balken steht beim Halten, wie hoch es mit deinem Tempo, Level, Wind, Kite und Revier etwa gehen kann, und nach dem Loslassen, wie gut der Absprung saß. Ab 10 m heißt der Sprung „Big Air“. In der Tagesfahrt springen alle wie auf Level 6. Die Formel steht in `hoeher` (`js/skala.js`), die Höhen misst `--teil bigair`.
 
