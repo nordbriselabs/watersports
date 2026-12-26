@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -916,6 +916,7 @@ def main():
         if ARGS.teil in (None, "pause"): ablauf.pause(b, serve, errors)
         if ARGS.teil in (None, "tagesfahrt"): ablauf.tagesfahrt(b, serve, errors)
         if ARGS.teil in (None, "offline"): ablauf.offline(b, errors, ROOT)
+        if ARGS.teil in (None, "installieren"): ablauf.installieren(b, serve, errors)
         for teil, arten in (("tagesfahrt2", ["kite"]), ("tagesfahrt3", ["wing", "wind", "sup"])):
             if ARGS.teil in (None, teil): ablauf.tagesfahrt2(b, serve, errors, arten)
         if ARGS.teil in (None, "kurzhalse"):

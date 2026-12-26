@@ -3,6 +3,7 @@ import { umriss } from './kites.js';
 import { QUELLEN } from './quellen.js';
 import { aufgabenListe } from './blatt.js';
 import { BONUS } from './tagesfahrt.js';
+import './installieren.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
