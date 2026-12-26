@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Sechs Reviere entstehen aus Luftbildern, Höhendaten und Karten der echten Orte: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
+3D-Wassersportspiel für den Browser: Surfen, Windsurfen, Kitesurfen, Wingfoil und SUP. Sieben Reviere bilden echte Orte nach, sechs davon aus Luftbildern, Höhendaten und Karten: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen und Fehmarn Gold. Plobsheim am Rhein entsteht aus der Karte allein. Zum Surfen gibt es zusätzlich eine erfundene Flusswelle.
 
 ## Starten
 
@@ -150,9 +150,11 @@ Das Directional hat eine eigene Liste (`TURNS_D`):
 
 Mit dem Foilboard gilt dieselbe Liste ohne die gesprungene Wende (`TURNS_F`). Nach der einfachen Halse am Stick wechselt der Fahrer die Füße von selbst. In den Wenden bleiben sie stehen: Mitten im Wind kann niemand umsteigen. Du kommst auf den Zehen heraus und wechselst danach mit „Fußwechsel auf Heelside“. Auf dem Twintip stecken die Füße in den Schlaufen. Beim Fußwechsel springt der Fahrer um und dreht das Board mit. Die Tests starten `--teil direkt3` und `--teil schlaufen`.
 
-### Strandstart in Lauterbourg
+### Strandstart in Lauterbourg und Plobsheim
 
 Beim Kiten in Lauterbourg beginnt die Fahrt auf der Landzunge. Ein Helfer hält den Kite am Rand des Windfensters. Ein Knopf führt durch den Start: „Daumen hoch“, der Helfer lässt los, der Kite steigt in den Zenit. „Laufen“ halten, dann geht der Fahrer mit dem Board unterm Arm ins Wasser und setzt sich hin. „Los“ lässt den Kite abtauchen und zieht ihn aufs Board. Am Rechner macht das alles die Leertaste.
+
+In Plobsheim beginnt die Fahrt auf dem Damm: Der Fahrer steht oben auf der Krone bei der Kitefun-Flagge, der Helfer hält den Kite unten auf der Wiese am Gegenkanal. Danach geht es die Betonböschung hinunter ins Wasser. Das klappt bei Wind aus Nord über Ost bis Süd. Bei Südwest bis Nordwest startet das Spiel im Wasser, dann läge der Kite im Windschatten. In `strand` (`js/spots.js`) steht dafür mit `oben` die Mindesthöhe des Fahrers und mit `wiese` der Höhenbereich des Helfers.
 
 „Überspringen“ (Enter) startet sofort auf dem Wasser. Im Menü beim Kite lässt sich der Strandstart auch ganz abschalten. Nach einem Sturz geht es wie bisher im Wasser weiter.
 
@@ -273,7 +275,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
-| `js/spots.js` | Die sechs echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/spots.js` | Die sieben echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
 | `js/jibe.js` | Halse beim Windsurfen und Wingfoilen und Wende beim Wingfoilen als Bewegungsablauf |
@@ -320,6 +322,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Alle | Ufer, Höhen, Bodenfarben, Wald, Straßen, Lage und Grundriss der Häuser | Wassertiefe, Seegang, viele Gebäudehöhen, Dachformen, Autos, Leute, Schilf |
 | Lauterbourg | Luftbild und Höhen am Boden, Form der Landzunge, Parkreihen, Kieswerke | Jollen und Kites auf der Zunge, Stege, Vereinsflagge |
 | Epplesee | Luftbild und Höhen am Boden, Lage von Wiese, Parkplatz, Badestränden, Vereinsstegen, Schwimmbagger und Förderband | Wings und Boards auf der Wiese, Bojen, Aussehen von Bagger und Kieswerk. Die Wiese ist grüner als auf dem Bild vom August |
+| Plobsheim | Umrisse von Becken, Damm, Gegenkanal, Wald, Orten und Straßen aus OpenStreetMap, Breite von Damm und Wiese am Start | Alle Höhen und Bodenfarben (kein Luftbild), Lage der meisten Treppen, Flagge, Boote, Frachter, Aussehen der Brücken |
 | Brouwersdam | Luftbild und Höhen am Boden, Damm, Strand, Port Zélande | Aussehen der Pavillons, Boote im Hafen |
 | Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
@@ -331,7 +334,9 @@ Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit de
 
 Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus (siehe [Die anderen auf dem Wasser](#die-anderen-auf-dem-wasser)).
 
-Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach `tools/build_karten.py` laufen lassen.
+Plobsheim baut `tools/build_plobsheim.py` aus Kartenbildern von OpenStreetMap. Wer Zugang zu den Diensten der IGN hat, kann das Revier später wie Lauterbourg aus Luftbild und Laserhöhen bauen, die Koordinaten passen dazu.
+
+Ein neues Revier braucht einen Eintrag in `SPOTS` (Werkzeug), in `REAL` (`js/spots.js`), in `PLACE` und `THUMBS` (`js/menu.js`) und in `SEA` (`js/waves.js`). Danach die Liste in `tools/build_karten.py` und die Breite von `.thumb` (`index.html`) anpassen und das Werkzeug laufen lassen.
 
 Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie auf der Startseite hinter „Quellen“ (`js/quellen.js`), dort muss jede neue Quelle ebenfalls hinein. Daneben führen Links zu Impressum und Datenschutz von nordbriselabs.de:
 
@@ -339,7 +344,8 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie au
 - Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
 - Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Höhen: AHN über PDOK, CC0
 - Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, [Orthofoto 2023](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
-- Sylt, Fehmarn und das Umland überall: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
+- Plobsheim: Umrisse © OpenStreetMap-Mitwirkende, ODbL. Farben und Höhen sind eigene Arbeit
+- Sylt, Fehmarn und das Umland überall außer in Plobsheim: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025
 - Übrige Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen). Darin stecken unter anderem SRTM (NASA/USGS), ETOPO1 (NOAA) und EU-DEM, erstellt mit Daten des EU-Programms Copernicus
 - Ufer, Wald, Häuser, Straßen: [Overture Maps](https://overturemaps.org), © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/). Die daraus abgeleiteten Kartendaten in `assets/spots/*.bin` stehen ebenfalls unter der ODbL
 
@@ -440,4 +446,4 @@ Mit Netz gilt immer die Fassung vom Server, ohne Netz startet das Spiel aus dem 
 
 Unten im Startmenü steht „Als App installieren“. Unter Android und am PC (Chrome, Edge) öffnet ein Tipp den Dialog des Browsers, auf iPhone und iPad erscheint eine Anleitung, denn dort darf eine Seite nicht selbst fragen. In der installierten App und in Browsern ohne Installation fehlt der Eintrag. Auf dem iPhone hat die App einen eigenen Speicher: Level und Rekorde aus Safari kommen nicht mit. Den Test dazu startet `--teil installieren`.
 
-Ist das Spiel als App geöffnet, lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
+Ist das Spiel als App geöffnet, lädt es nach dem Start alle sieben Reviere nach, rund 11 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
