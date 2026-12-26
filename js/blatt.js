@@ -2,6 +2,7 @@
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const HAKEN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><path d="M5.8 10.4l3 3 5.4-6.4"/></svg>';
 let beiEsc = null;
+$('blatt').addEventListener('keydown', e => { if (e.repeat && /^(Space|Enter|NumpadEnter)$/.test(e.code)) e.preventDefault(); }); // noch vom Sprung gehalten, das soll keinen Knopf drücken
 
 // Aufgaben als Liste, abgehakt oder offen. Auch das Menü nutzt sie
 export function aufgabenListe(zeilen) {

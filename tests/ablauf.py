@@ -72,11 +72,15 @@ def tagesfahrt(b, serve, errors):
     ev("() => { navigator.share = undefined; }"); page.click("#blatt button >> text=Teilen"); page.wait_for_selector("#blatt textarea"); soll("Text von Hand kopieren", ev("document.querySelector('#blatt textarea').value"), g)
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390), (1280, 720)): # auch mit dem Textfeld ist alles erreichbar
         page.set_viewport_size({"width": w, "height": h}); soll(f"Blatt {w}x{h}", ev("() => { const B = document.getElementById('blatt'); return [...B.querySelectorAll('h1, p, li, button, textarea')].every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.top + B.scrollTop >= 0 && q.bottom + B.scrollTop <= B.scrollHeight + 1; }); }"))
+    # Leertaste noch vom Sprung gehalten: Die Wiederholung drückt keinen Knopf, auch nicht nach der Sperre
+    page.click("#blatt button >> text=Nochmal"); page.wait_for_function("T.fahrt.rest > 119"); page.keyboard.down("Space"); ev("() => { T.fahrt.rest = 0.01; T.advance(1 / 60); }"); soll("Ergebnis mit gehaltener Taste", blatt()); page.wait_for_timeout(750)
+    for _ in range(4): page.keyboard.down("Space")
+    page.keyboard.up("Space"); soll("gehaltene Taste drückt keinen Knopf", [blatt(), ev("!!document.querySelector('#blatt textarea')")], [True, False]); page.keyboard.press("Enter"); page.wait_for_selector("#blatt textarea")
     page.set_viewport_size({"width": 390, "height": 664}); page.click("#blatt button >> text=Nochmal"); page.wait_for_function("T.fahrt.rest > 119"); soll("Nochmal", [blatt(), ev("T.score"), ev("T.fahrt.bojen")], [False, 0, 0])
     ev("() => { T.fahrt.rest = 0.01; T.advance(1 / 60); }"); soll("schlechter ist kein Rekord", "Dein Rekord heute: " + f"{p1:,}".replace(",", ".") in page.inner_text("#blatt")); page.wait_for_timeout(750); page.click("#blatt button >> text=Ins Menü"); soll("eigene Einstellungen zurück", ev("({ ...T.cfg })"), mein); soll("Startseite", [step(), ev("T.fahrt")], ["haupt", None]); soll("Rekord auf der Kachel", "Dein Rekord" in page.inner_text("#wb [data-go=tag]"))
     ev("T.hud(1)"); soll("Uhr nur in der Tagesfahrt", ev("[document.getElementById('uhr').hidden, document.getElementById('auf').hidden]"), [True, True])
     # Abbruch: kein Ergebnis, das Eigene kommt zurück
-    ev("t => T.tagesfahrt(t)", t); page.click("#bm"); page.click("#blatt button >> text=Ins Menü"); soll("Abbruch", [ev("({ ...T.cfg })") == mein, ev("JSON.parse(localStorage.getItem('luv-tag')).versuche")], [True, 2])
+    ev("t => T.tagesfahrt(t)", t); page.click("#bm"); page.click("#blatt button >> text=Ins Menü"); soll("Abbruch", [ev("({ ...T.cfg })") == mein, ev("JSON.parse(localStorage.getItem('luv-tag')).versuche")], [True, 3])
     # Aufgaben im Bild überdecken nichts, in jeder Größe
     for w, h in ((320, 568), (390, 664), (430, 850), (667, 331), (844, 390), (1280, 720)):
         page.set_viewport_size({"width": w, "height": h}); r = ev("""t => { T.tagesfahrt(t); for (let i = 0; i < 600; i++) T.advance(1 / 60); document.getElementById('tip').style.opacity = 0; T.hud(20); T.hud(1); const q = i => document.getElementById(i).getBoundingClientRect(), a = q('auf'), o = []; if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight || a.width < 40) o.push('außerhalb');
@@ -100,3 +104,45 @@ def tagesfahrt2(b, serve, errors, sportarten):
         z = x["ziel"]; r = page.evaluate(PILOT, [x["tag"], z["hoehe"]]); print(f"{name} {x['tag']['cfg']['wind']} kn: {r['bojen']} Bojen (Aufgabe {z['bojen']}), {r['kmh']} km/h ({z['tempo']}), {r['hoch']} m ({z['hoehe']}), {r['sturz']} Stürze", flush=True)
         if r["bojen"] < z["bojen"] or r["kmh"] < z["tempo"] or r["hoch"] < z["hoehe"]: errors.append(f"Tagesfahrt {name}: Aufgabe nicht zu schaffen {r}")
     page.context.close()
+
+
+def offline(b, errors, root):
+    """Mit echtem Server, denn der Service Worker braucht localhost: erster Besuch, Netz weg, sehr langsames Netz, neue Fassung, installierte App."""
+    import http.server, json, struct, threading, time
+    def soll(was, ist, wert=True):
+        if ist != wert: errors.append(f"Offline, {was}: {ist} statt {wert}")
+    neu, lahm, port = {}, threading.Event(), [0]
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a): super().__init__(*a, directory=str(root))
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if lahm.is_set(): time.sleep(25); return # Netz da, aber es kommt nichts an
+            f = neu.get(self.path.split("?")[0])
+            if f is None: return super().do_GET()
+            self.send_response(200); self.send_header("Content-Type", "text/html" if self.path == "/" else "text/javascript"); self.send_header("Content-Length", str(len(f))); self.end_headers(); self.wfile.write(f)
+    class S(http.server.ThreadingHTTPServer): daemon_threads = True; block_on_close = False
+    def an():
+        s = S(("127.0.0.1", port[0]), H); port[0] = s.server_address[1]; threading.Thread(target=s.serve_forever, daemon=True).start(); return s
+    def aus(s): s.shutdown(); s.server_close()
+    def fenster(vorher=None):
+        c = b.new_context(viewport={"width": 390, "height": 664}, has_touch=True, is_mobile=True, reduced_motion="reduce"); g = c.new_page(); g.set_default_timeout(60_000); g.on("pageerror", lambda e: errors.append(f"Offline: {e}")); g.add_init_script("HTMLCanvasElement.prototype.getContext = (o => function (a, ...r) { const g = o.call(this, a, ...r); if (g && /webgl/.test(a)) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; return g; })(HTMLCanvasElement.prototype.getContext);" + (vorher or "")); return g # Zeichnen kostet hier nur Zeit
+    def lade(g, wohin=None):
+        t = time.time(); g.goto(f"http://127.0.0.1:{port[0]}/", wait_until="commit") if wohin is None else g.reload(wait_until="commit"); g.wait_for_function("document.getElementById('menu')?.dataset.step === 'haupt'"); return time.time() - t
+    lager = "async () => (await (await caches.open('luv')).keys()).map(r => new URL(r.url).pathname)"; 
+    def warte(g, n): # wait_for_function wartet nicht auf Promises
+        for _ in range(120):
+            da = g.evaluate(lager)
+            if not (fehlt := [x for x in n if x not in da]): return da
+            g.wait_for_timeout(250)
+        errors.append(f"Offline, nicht gespeichert: {fehlt}"); return da
+    # Manifest, Symbole und Vorschaubild
+    seite = (root / "index.html").read_text(encoding="utf-8"); m = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8")); soll("Manifest", [m["name"], m["display"], m["start_url"], m["background_color"]], ["Luv und Lee", "standalone", "./", "#0e2a47"])
+    for i in m["icons"]:
+        if i["src"].endswith(".png"): soll(i["src"], "x".join(map(str, struct.unpack(">II", (root / i["src"]).read_bytes()[16:24]))), i["sizes"])
+    soll("Vorschaubild", 'property="og:image" content="https://luvundlee.nordbriselabs.de/assets/teilen.jpg"' in seite and 20_000 < (root / "assets/teilen.jpg").stat().st_size < 300_000)
+    s = an(); g = fenster(); lade(g); da = warte(g, ["/", "/js/game.js", "/js/lib/three.module.min.js", "/js/intro.js", "/assets/rider.bin", "/assets/schrift/space-grotesk.woff2", "/assets/spots/lauterbourg.bin", "/assets/spots/lauterbourg_fein.jpg", "/assets/spots/karten.png"]); soll("im Browser nur die besuchten Reviere", [x for x in da if x.endswith(".bin") and "spots" in x], ["/assets/spots/lauterbourg.bin"])
+    aus(s); print(f"ohne Netz nach {lade(g, 1):.1f} s im Menü"); g.click("#go"); g.wait_for_function("document.getElementById('menu').hidden"); soll("Revier ohne Netz", g.evaluate("JSON.parse(localStorage.getItem('luv-cfg') || '{}').spot ?? 'lauterbourg'"), "lauterbourg")
+    lade(g, 1); g.click("#wb [data-go=spot]"); g.click("#wb [data-k=spot][data-v=gold]"); g.wait_for_function("document.getElementById('hint').textContent.includes('Verbindung')")
+    s = an(); neu["/"] = seite.replace("<title>Luv und Lee</title>", "<title>Neue Fassung</title>").encode(); lade(g, 1); soll("neue Fassung kommt sofort", g.title(), "Neue Fassung"); g.wait_for_timeout(500); aus(s); lade(g, 1); soll("neue Fassung auch ohne Netz", g.title(), "Neue Fassung")
+    s = an(); lahm.set(); t = lade(g, 1); print(f"lahmes Netz: nach {t:.1f} s im Menü"); soll("lahmes Netz hält nicht auf", t < 20); lahm.clear(); neu.clear(); g.context.close()
+    g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"installierte App: {len(da)} Dateien gespeichert"); g.context.close(); aus(s)

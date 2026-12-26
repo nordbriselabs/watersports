@@ -887,6 +887,7 @@ def main():
         if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
         if ARGS.teil in (None, "pause"): ablauf.pause(b, serve, errors)
         if ARGS.teil in (None, "tagesfahrt"): ablauf.tagesfahrt(b, serve, errors)
+        if ARGS.teil in (None, "offline"): ablauf.offline(b, errors, ROOT)
         for teil, arten in (("tagesfahrt2", ["kite"]), ("tagesfahrt3", ["wing", "wind", "sup"])):
             if ARGS.teil in (None, teil): ablauf.tagesfahrt2(b, serve, errors, arten)
         if ARGS.teil in (None, "kurzhalse"):

@@ -12,9 +12,10 @@ function field(a, n, w, d, e) {
   const B = t => { const u = 1 - t; return [u * u * u / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * u * u * u - 6 * u * u + 4) / 6, t * t * t / 6]; }, c = i => (i < 0 ? 0 : i >= n ? n - 1 : i);
   return (x, z) => { const u = (x / w + 0.5) * n - 0.5, v = (z / d + 0.5) * n - 0.5, i = Math.floor(u), j = Math.floor(v), p = B(u - i), q = B(v - j); let s = 0; for (let b = 0; b < 4; b++) { const r = c(j - 1 + b) * n; let l = 0; for (let k = 0; k < 4; k++) l += p[k] * a[r + c(i - 1 + k)]; s += l * q[b]; } return s * e; };
 }
-const hol = async (key, end) => { const r = await fetch(new URL(`../assets/spots/${key}${end}`, import.meta.url)); if (!r.ok) throw new Error(`Revier ${key}${end}: ${r.status}`); return r; };
+export const teile = key => ['.bin', '_fern.jpg', '.jpg', '_fein.jpg'].map(e => new URL(`../assets/spots/${key}${e}`, import.meta.url).href);
+const hol = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`Revier ${u}: ${r.status}`); return r; };
 export async function loadSpot(key) {
-  const S = REAL[key]; if (!S || data[key]) return; const [b, ...im] = await Promise.all([hol(key, '.bin').then(r => r.arrayBuffer()), ...['_fern.jpg', '.jpg', '_fein.jpg'].map(e => hol(key, e).then(r => r.blob()).then(i => createImageBitmap(i)))]);
+  const S = REAL[key]; if (!S || data[key]) return; const [erd, ...luft] = teile(key), [b, ...im] = await Promise.all([hol(erd).then(r => r.arrayBuffer()), ...luft.map(u => hol(u).then(r => r.blob()).then(i => createImageBitmap(i)))]);
   const [nh, nw] = new Int32Array(b, 0, 2); let o = 8; const lies = (T, n) => { const a = new T(b, o, n); o += a.byteLength; return a; }, [fx, fz] = S.fein;
   const fein = field(lies(Int16Array, NF * NF), NF, FEIN, FEIN, S.unit), near = field(lies(Int16Array, N * N), N, ...S.near, S.unit), far = field(lies(Int16Array, M * M), M, FERN, FERN, S.unit), art = lies(Uint8Array, AN * AN), fern = lies(Uint8Array, AF * AF), haus = lies(Int16Array, nh * 7), weg = lies(Int16Array, nw);
   const c = document.createElement('canvas'); c.width = im[2].width; c.height = im[2].height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[2], 0, 0); extra[key] = { im, art, fern, haus, weg, px: g.getImageData(0, 0, c.width, c.height).data, n: c.width };
