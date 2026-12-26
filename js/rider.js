@@ -121,7 +121,7 @@ export function buildCraft(sport, sf, opt = {}) {
     { // Schlaufen dort, wo poseRider die Füße hinstellt: Fersen auf der Luvkante, Zehen zur Mitte, der vordere Fuß schräg zum Bug. Das Band liegt 5 cm vor dem Fußpunkt über dem Spann
       const N = netz(); for (const s of [-1, 1]) for (const [z, vor] of [[-0.36, 0.56], [-0.78, 0.04]]) { const l = Math.hypot(1, vor); schlaufe(N, s * 0.16 - s / l * 0.05, 0.061, z + vor / l * 0.05, Math.atan2(-s, vor)); }
       N.teil(0x1d2126, () => N.haut(3, 12, (u, j) => { const [r, y] = [[0.052, 0.056], [0.052, 0.068], [0.044, 0.073], [0, 0.073]][Math.round(u * 3)], f = j / 12 * Math.PI * 2; return [r * Math.cos(f), y, 0.12 + r * Math.sin(f)]; })); /* Mastplatte, darauf steht das Gelenk des Riggs */ g.add(N.mesh(std(0xffffff, 0.85, { vertexColors: true }))); }
-    o.sail = buildSail(); o.sail.g.position.set(0, 0.07, 0.12); g.add(o.sail.g);
+    o.sail = buildSail(opt.gr); o.sail.g.position.set(0, 0.07, 0.12); g.add(o.sail.g);
   } else if (sport === 'kite') {
     if (opt.board === 'foil') { /* Foilboard: kurzes, dickes Brett ohne Schlaufen auf einem langen Mast */
       g.add(board(1.42, 0.47, 0.07, 2.6, 4, 0.05, '#e8f4f3', (c, w, h) => { c.fillStyle = '#2f3a42'; c.fillRect(w * 0.07, h * 0.16, w * 0.86, h * 0.74); c.fillStyle = '#138a86'; c.fillRect(0, 0, w, h * 0.08); c.fillStyle = '#f0b429'; c.fillRect(0, h * 0.09, w, h * 0.025); }, (c, w, h) => { band(c, w, h, '#5fd3c9', 0, 0.28, 0.08); band(c, w, h, '#f0b429', 0.3, 0.33, 0.08); band(c, w, h, '#0e2a47', 0.76, 1.1, 0.08); }), hydrofoil('kite', 0.12, -0.035)); o.deck = 0.045; o.direct = o.foil = true;
@@ -136,7 +136,7 @@ export function buildCraft(sport, sf, opt = {}) {
     o.bar = buildBar(); g.add(o.bar); o.kite = spielKite(opt.kite, opt.A);
   } else {
     g.add(board(1.72, 0.64, 0.11, 2.4, 4, 0.07, '#e8f4f3', (c, w, h) => { c.fillStyle = '#2f3a42'; c.fillRect(w * 0.06, h * 0.12, w * 0.88, h * 0.66); c.fillStyle = '#e2572b'; c.fillRect(0, h * 0.86, w, h * 0.05); }, (c, w, h) => { band(c, w, h, '#e2572b', 0, 0.24, 0.07); band(c, w, h, '#0e2a47', 0.255, 0.28, 0.07); band(c, w, h, '#0e2a47', 0.78, 1.1, 0.07); })); o.deck = 0.07;
-    g.add(hydrofoil('wing', 0, -0.055)); o.wing = buildWing(); g.add(o.wing);
+    g.add(hydrofoil('wing', 0, -0.055)); o.wing = buildWing(); o.wing.scale.setScalar(Math.sqrt(opt.gr ?? 1)); /* mehr Fläche bei wenig Wind, weniger im Sturm */ g.add(o.wing);
   }
   if (sport !== 'kite') { o.fang = seil(sport === 'sup' ? 0.0055 : 0.0045, sport === 'wing' ? 0xe2572b : 0x1a1e22, 14); g.add(o.fang); } if (sport === 'wind') { o.fang.visible = false; o.tampen = [seil(0.0055, 0x23282d), seil(0.0055, 0x23282d)]; g.add(...o.tampen); }
   o.size = { surf: [1.88, 0.5, 0.09], sup: sf ? [2.3, 0.54, 0.14] : [3.6, 0.8, 0.14], wind: [2.38, 0.6, 0.12], kite: opt.board === 'foil' ? [1.42, 0.47, 0.09] : opt.board === 'direct' ? [1.2, 0.47, 0.07] : [1.4, 0.42, 0.05] }[sport] || [1.72, 0.64, 0.12]; o.bd = new THREE.Group(); o.bd.add(...g.children.filter(c => ![o.bar, o.paddle, o.wing, o.sail?.g, o.fang, ...(o.tampen || [])].includes(c))); g.add(o.bd);
@@ -150,9 +150,10 @@ function seil(r, c, n = 10) {
   m.set = (A, B, hang) => { d.subVectors(B, A); u.set(d.z, 0, -d.x); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); w.crossVectors(d, u).normalize(); for (let i = 0; i <= n; i++) { const t = i / n; q.copy(A).addScaledVector(d, t).addScaledVector(hang, 4 * t * (1 - t)); for (let j = 0; j < 4; j++) { const v = j & 1 ? w : u, e = j < 2 ? 1 : -1, k = (i * 4 + j) * 3; pos[k] = q.x + v.x * e * r; pos[k + 1] = q.y + v.y * e * r; pos[k + 2] = q.z + v.z * e * r; nor[k] = v.x * e; nor[k + 1] = v.y * e; nor[k + 2] = v.z * e; } } g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }; return m;
 }
 
-function buildSail() {
-  const g = new THREE.Group(), H = 4.45, nu = 14, nv = 26, geo = new THREE.BufferGeometry(), pos = new Float32Array((nu + 1) * (nv + 1) * 3), uv = [], sw = [], ix = [];
-  const chord = v => { const y = v * H; return y < 1.32 ? lerp(0.95, 1.92, Math.pow(y / 1.32, 0.8)) : 1.92 * Math.pow(Math.max(0, 1 - Math.pow((y - 1.32) / (H - 1.32) * 0.985, 1.75)), 0.8) + 0.1; };
+// gr: Fläche gegenüber dem Segel für 18 bis 27 Knoten. Bei wenig Wind ist es größer, im Sturm kleiner: Das Vorliek wächst dabei weniger als der Gabelbaum, die Gabel bleibt auf ihrer Höhe
+function buildSail(gr = 1) {
+  const g = new THREE.Group(), kc = gr ** 0.6, H = 4.45 * gr ** 0.4, nu = 14, nv = 26, geo = new THREE.BufferGeometry(), pos = new Float32Array((nu + 1) * (nv + 1) * 3), uv = [], sw = [], ix = [];
+  const chord = v => { const y = v * H; return kc * (y < 1.32 ? lerp(0.95, 1.92, Math.pow(y / 1.32, 0.8)) : 1.92 * Math.pow(Math.max(0, 1 - Math.pow((y - 1.32) / (H - 1.32) * 0.985, 1.75)), 0.8) + 0.1); };
   const mast = v => -0.32 * Math.pow(v, 2.6);
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv; uv.push(u, v); sw.push(u * chord(v), 4 * u * (1 - u) * (0.35 + 0.65 * v), u ** 4 * (0.3 + 0.7 * v)); } // sw: Weg hinter dem Mast, dann wie stark das Tuch dort killt (Mitte der Bahn) und wie stark das Achterliek schlägt
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; ix.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); }
@@ -172,7 +173,7 @@ function buildSail() {
      Um diesen Punkt (Ursprung der Gruppe) kippt das Rigg. Das Segel beginnt erst über der Manschette */
   const N = netz(), dreh = (col, prof, m = 8) => N.teil(col, () => N.haut(prof.length - 1, m, (u, j) => { const [y, r] = prof[Math.round(u * (prof.length - 1))], f = j / m * Math.PI * 2; return [r * Math.cos(f), y, mast(y / H) + r * Math.sin(f)]; }));
   dreh(0x1d2126, [[0.003, 0.03], [0.014, 0.03], [0.027, 0.017], [0.04, 0.017], [0.053, 0.029], [0.062, 0.029]]); dreh(0x8a9399, [[0.062, 0.035], [0.088, 0.035], [0.088, 0.0265], [0.3, 0.0265]]); dreh(0x14171a, [[0.3, 0.033], [0.335, 0.033], ...Array.from({ length: 13 }, (_, i) => [lerp(0.335, H, i / 12), lerp(0.0245, 0.011, i / 12)])]);
-  const by = 1.36, up = V(0, 1, 0); for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V(0, by, 0.06), V(s * 0.17, by, -0.18), V(s * 0.23, by, -0.8), V(s * 0.15, by, -1.55), V(0, by, -2.0)]); N.teil(0x1a1e22, () => N.haut(16, 6, (u, j) => { const P = c.getPoint(u), t = c.getTangent(u), f = j / 6 * Math.PI * 2; return P.addScaledVector(up, 0.0155 * Math.sin(f)).addScaledVector(t.cross(up), 0.0155 * Math.cos(f)).toArray(); })); }
+  const by = 1.36, up = V(0, 1, 0); for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V(0, by, 0.06), V(s * 0.17, by, -0.18), V(s * 0.23, by, -0.8 * kc), V(s * 0.15, by, -1.55 * kc), V(0, by, -2.0 * kc)]); N.teil(0x1a1e22, () => N.haut(16, 6, (u, j) => { const P = c.getPoint(u), t = c.getTangent(u), f = j / 6 * Math.PI * 2; return P.addScaledVector(up, 0.0155 * Math.sin(f)).addScaledVector(t.cross(up), 0.0155 * Math.cos(f)).toArray(); })); }
   g.add(N.mesh(std(0xffffff, 0.38, { vertexColors: true })));
   const set = camber => { let k = 0; u.k.value = camber; for (let j = 0; j <= nv; j++) { const v = j / nv, c = chord(v), tw = 0.25 * v * v; for (let i = 0; i <= nu; i++) { const u = i / nu; pos[k++] = -camber * (Math.sin(Math.PI * Math.pow(u, 0.62)) * 0.125 * c * (1 - 0.35 * v) + u * c * tw); pos[k++] = v * H + u * (v < 0.3 ? (1 - v / 0.3) * -0.02 : 0.02) + (v < 0.3 ? 0.36 * Math.pow(Math.max(0, 1 - u / 0.55), 1.7) * (1 - v / 0.3) ** 2 : 0); /* Unterliek: am Mast über der Manschette, nach hinten fällt es aufs Deck */ pos[k++] = mast(v) - u * c; } } geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); };
   set(1); return { g, set, by, u };
