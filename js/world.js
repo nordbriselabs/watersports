@@ -170,6 +170,20 @@ export function scatter(tex, w, h, n, place, sway = 0.12, lum = 1) {
 export const mat = (c, r = 0.8, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
 export const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
 // Feste Bauteile zu wenigen Netzen zusammenfassen: Farbe wandert in die Eckpunkte, ein Netz je Oberflächenart
+// Mauerwerk aus behauenen Quadern in sechs Lagen: Farbe und Relief aus denselben Steinen. nass: Saum und Bewuchs an der Wasserlinie einer Ufermauer
+function mauerwerk(nass) {
+  let s = nass ? 91 : 57; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, W = 512, H = 256, hh = H / 6, steine = [], tau = Math.PI * 2 / W;
+  for (let j = 0; j < 6; j++) { const b = []; let sum = 0; while (sum < W) { const w = 44 + r() * 62; b.push(w); sum += w; } let x = r() * 60; for (const w of b) { const v = w * W / sum; steine.push([x % W, j * hh, v, hh, 108 + r() * 40, r() * 1.4 - 0.4, r()]); x += v; } }
+  const jeder = f => { for (const q of steine) for (const d of [0, -W]) if (q[0] + d + q[2] > 0) f(q[0] + d, ...q.slice(1)); };
+  const farbe = canvas(W, H, c => { c.fillStyle = '#3b3832'; c.fillRect(0, 0, W, H);
+    jeder((x, y, w, h, k, t) => { c.fillStyle = `rgb(${k + t * 9},${k * 0.97},${k * 0.88 - t * 7})`; c.fillRect(x + 1.5, y + 1.5, w - 3, h - 3); c.fillStyle = 'rgba(255,250,235,.11)'; c.fillRect(x + 1.5, y + 1.5, w - 3, 2); c.fillStyle = 'rgba(0,0,0,.17)'; c.fillRect(x + 1.5, y + h - 3.5, w - 3, 2); });
+    for (let i = 0; i < 6000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.055)'; c.fillRect(r() * W, r() * H, 1 + r() * 2.5, 1 + r() * 2.5); }
+    for (let i = 0; i < 30; i++) { const x = r() * W, y = r() * H, q = 8 + r() * 24, f = r() < 0.55 ? '74,84,46' : '24,24,21'; for (const d of [-W, 0, W]) { const g = c.createRadialGradient(x + d, y, 0, x + d, y, q); g.addColorStop(0, `rgba(${f},.30)`); g.addColorStop(1, `rgba(${f},0)`); c.fillStyle = g; c.fillRect(x + d - q, y - q, 2 * q, 2 * q); } } // Flechten und Regenspuren
+    if (nass) for (let x = 0; x < W; x += 2) { const n = Math.sin(x * tau * 3 + 1) + 0.6 * Math.sin(x * tau * 7 + 2) + 0.4 * Math.sin(x * tau * 17), yw = H * 0.456, e = yw - 24 - 6 * n; // die Wasserlinie liegt knapp über der Mitte der Mauer
+      c.fillStyle = 'rgba(18,24,20,.26)'; c.fillRect(x, e, 2, H - e); c.fillRect(x, e + 9, 2, H - e); c.fillStyle = 'rgba(40,66,30,.5)'; c.fillRect(x, yw - 5 + 3 * n, 2, H); } });
+  const relief = canvas(W, H, c => { c.fillStyle = '#383838'; c.fillRect(0, 0, W, H); jeder((x, y, w, h, k, t, q) => { const v = 150 + q * 80; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x + 2.5, y + 2.5, w - 5, h - 5); }); for (let i = 0; i < 3000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.10)'; c.fillRect(r() * W, r() * H, 2 + r() * 3, 2 + r() * 3); } });
+  relief.colorSpace = THREE.NoColorSpace; for (const t of [farbe, relief]) t.wrapS = t.wrapT = THREE.RepeatWrapping; return [farbe, relief];
+}
 export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), sets = new Map(), gone = [], live = o => { for (; o && o !== g; o = o.parent) if (o.userData.spin || o.userData.float || o.userData.weht) return true; return false; };
   g.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || !m.isMeshStandardMaterial || m.map || m.vertexColors && !m.userData.att || m.transparent || live(o)) return; const at = m.userData.att, k = at ? m.uuid : [m.roughness.toFixed(1), m.metalness, m.emissive.getHex(), m.side].join(); if (!sets.has(k)) sets.set(k, { m, at, p: [], n: [], c: [], ix: [], x: (at || []).map(() => []) }); const S = sets.get(k), G = o.geometry, p = G.attributes.position, n = G.attributes.normal, b = S.p.length / 3; M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M);
@@ -233,12 +247,20 @@ export function buildLand(key) {
 
   hill = (x, z) => S.h(x, z); if (S.real) { S.gm = gm; S.deco(g, S); g.userData.live = []; g.traverse(o => { if (o.userData.spin || o.userData.float || o.userData.weht) g.userData.live.push(o); }); g.userData.live.forEach(bake); }
   else {
-    const st = canvas(256, 128, (c, W, H) => { c.fillStyle = '#6f6b62'; c.fillRect(0, 0, W, H); for (let r = 0; r < 4; r++) for (let i = -1; i < 6; i++) { const k = 105 + rnd() * 55; c.fillStyle = `rgb(${k},${k * 0.97},${k * 0.88})`; c.fillRect(i * 48 + (r % 2) * 24 + 2, r * 32 + 2, 44, 28); } c.fillStyle = 'rgba(40,60,30,.5)'; c.fillRect(0, H * 0.72, W, H * 0.28); }); st.wrapS = THREE.RepeatWrapping; st.repeat.set(80, 1);
-    for (const s of [-1, 1]) { const w = mesh(new THREE.BoxGeometry(480, 3.4, 0.7), new THREE.MeshStandardMaterial({ map: st, roughness: 0.9 }), s * 7.7, -0.15, 0); w.rotation.y = Math.PI / 2; g.add(w); g.add(mesh(new THREE.BoxGeometry(1.1, 0.16, 480), mat(0xa39c8c), s * 7.7, 1.6, 0)); }
+    // Ufermauern aus Quadern, darauf Abdecksteine mit Fugen
+    const [st, sr] = mauerwerk(true), fuge = canvas(128, 16, (c, W, H) => { c.fillStyle = '#a69f8f'; c.fillRect(0, 0, W, H); for (let i = 0; i < 300; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)'; c.fillRect(i * 37 % W, i * 11 % H, 2, 2); } c.fillStyle = '#5d584e'; c.fillRect(0, 0, 2, H); }); st.repeat.set(80, 1); sr.repeat.set(80, 1); fuge.wrapS = THREE.RepeatWrapping; fuge.repeat.set(320, 1);
+    const wm = new THREE.MeshStandardMaterial({ map: st, bumpMap: sr, bumpScale: 2.2, roughness: 0.93 }), dm = new THREE.MeshStandardMaterial({ map: fuge, roughness: 0.85 });
+    for (const s of [-1, 1]) { const w = mesh(new THREE.BoxGeometry(480, 3.4, 0.7), wm, s * 7.7, -0.15, 0), d = mesh(new THREE.BoxGeometry(480, 0.2, 1.1), dm, s * 7.7, 1.62, 0); w.rotation.y = d.rotation.y = Math.PI / 2; g.add(w, d); }
     g.add(trees('laub', 10, 13, 420, () => { const x = (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * rnd() * 190), z = (rnd() * 2 - 1) * 220; return [x, S.h(x, z), z]; }, 0.22), scatter(grassTex(), 0.9, 0.42, 3800, () => { const x = (rnd() < 0.5 ? -1 : 1) * (8.6 + rnd() * rnd() * 22), z = (rnd() * 2 - 1) * 60; return Math.abs(Math.abs(x) - 14.3) > 1.7 && [x, S.h(x, z), z]; }, 0.05));
     // Steinbrücke
-    const bt = st.clone(); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(0.28, 0.45); bt.needsUpdate = true; const bs = new THREE.Shape(); bs.moveTo(-22, 0.8); bs.lineTo(-22, 6.6); bs.lineTo(22, 6.6); bs.lineTo(22, 0.8); bs.lineTo(8, 0.8); bs.absellipse(0, 0.8, 8, 4.4, 0, Math.PI, false, 0); const b = mesh(new THREE.ExtrudeGeometry(bs, { depth: 7, bevelEnabled: false, curveSegments: 24 }), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.95 }), 0, -3.2, 26); b.scale.y = 1.12; g.add(b);
-    for (const z of [26, 32.6]) g.add(mesh(new THREE.BoxGeometry(44, 1, 0.4), mat(0xb0a896), 0, 4.6, z + 0.2));
+    const [bt, br] = mauerwerk(false); bt.repeat.set(1 / 6, 1 / 3); br.repeat.set(1 / 6, 1 / 3); const bs = new THREE.Shape(); bs.moveTo(-22, 0.8); bs.lineTo(-22, 6.6); bs.lineTo(22, 6.6); bs.lineTo(22, 0.8); bs.lineTo(8, 0.8); bs.absellipse(0, 0.8, 8, 4.4, 0, Math.PI, false, 0); const b = mesh(new THREE.ExtrudeGeometry(bs, { depth: 7, bevelEnabled: false, curveSegments: 24 }), new THREE.MeshStandardMaterial({ map: bt, bumpMap: br, bumpScale: 2.2, roughness: 0.95 }), 0, -3.2, 26); b.scale.y = 1.12; g.add(b);
+    // Bogensteine: ein Kranz aus Keilen fasst den Bogen ein, der Schlussstein im Scheitel steht vor
+    { const N = 19, P = [], C = [], e = (t, o) => [Math.cos(t) * (8 + o), 0.8 + Math.sin(t) * (4.4 + o)], q = (a, b, c, d) => P.push(...a, ...c, ...b, ...a, ...d, ...c);
+      for (let i = 0; i < N; i++) { const mitte = i === N >> 1, t0 = i / N * Math.PI + 0.006, t1 = (i + 1) / N * Math.PI - 0.006, o = mitte ? 1.0 : 0.72, v = mitte ? 0.24 : 0.12, k = 0.60 + 0.12 * ((i * 7) % 5) / 4, n = P.length;
+        const [a, b, c, d] = [e(t0, -0.06), e(t1, -0.06), e(t1, o), e(t0, o)], f = p => [...p, -v], h = p => [...p, 7 + v]; q(f(a), f(d), f(c), f(b)); q(h(a), h(b), h(c), h(d)); q(f(d), h(d), h(c), f(c)); q(f(b), h(b), h(a), f(a)); q(f(a), h(a), h(d), f(d)); q(f(c), h(c), h(b), f(b));
+        for (let j = n; j < P.length; j += 3) C.push(k, k * 0.97, k * 0.89); }
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); bg.computeVertexNormals(); const r = mesh(bg, mat(0xc9c2b2, 0.9, { vertexColors: true }), 0, -3.2, 26); r.scale.y = 1.12; g.add(r); }
+    for (const z of [26, 32.6]) g.add(mesh(new THREE.BoxGeometry(44, 1, 0.4), mat(0xb0a896), 0, 4.6, z + 0.2), mesh(new THREE.BoxGeometry(44.4, 0.24, 0.62), mat(0xa39c8c), 0, 3.98, z + 0.2)); // Brüstung und Gesims
   }
   { const f = g.userData.feet || [], b = new Blobs(f.length || 1); for (const [x, z, r, h, k] of f) if (S.h(x, z) > 0.1) b.add(S, x, z, r, h, k); g.add(b.done()); }
   bake(g); tree.uTs.value = shadeMap(S.bounds);
