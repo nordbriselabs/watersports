@@ -34,6 +34,6 @@ gleich(rekord('a'), null, 'noch nicht gefahren'); gleich(merke('a', 900, 1), tru
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('gesperrt'); } }); gleich(rekord('c'), null, 'gesperrt'); gleich(merke('c', 5, 0), true, 'gesperrt merken'); gleich(merke('c', 4, 0), false, 'gesperrt, aber in dieser Sitzung gemerkt');
 
 // Text zum Teilen
-{ const t = tagVon(new Date(2026, 11, 26)), s = teiltext(t, 2340, [[true, 'A'], [false, 'B'], [true, 'C']], 'https://x.de/'); const z = s.split('\n'); ok(z[0].includes('Tagesfahrt') && z[0].includes('26.12.'), z[0]); ok(s.includes('2.340 Punkte') && s.includes('2 von 3'), s); gleich(z.at(-1), 'https://x.de/#tag', 'Link öffnet die Tagesfahrt'); ok(s.includes('✅ A') && s.includes('⬜ B'), s); }
+{ const t = tagVon(new Date(2026, 11, 26)), s = teiltext(t, 2340, [[true, 'A'], [false, 'B'], [true, 'C']], 'https://x.de/'); const z = s.split('\n'); ok(z[0].includes('Tagesfahrt') && z[0].includes('26.12.'), z[0]); ok(s.includes('2.340 Punkte') && s.includes('2 von 3'), s); gleich(z.at(-1), 'https://x.de/#tag', 'Link öffnet die Tagesfahrt'); ok(s.includes('[x] A') && s.includes('[ ] B') && !/\p{Extended_Pictographic}/u.test(s), s); }
 gleich(BONUS, 500, 'Punkte je Aufgabe');
 console.log(fehler ? `${fehler} von ${n} Prüfungen der Tagesfahrt falsch` : `Tagesfahrt: ${n} Prüfungen in Ordnung`); process.exit(fehler ? 1 : 0);

@@ -5,11 +5,11 @@ import { NORD, KITEFUN, TITEL, TEXT } from './intro-bilder.js';
 const $ = i => document.getElementById(i), HELL = '#E8F4F3', TEAL = '#5FD3C9', NACHT = '#0E2A47', TIEF = '#0A2038', BLAU = '#1F4A72', { sin, cos, PI, min, max, hypot, atan2, ceil, floor, random } = Math;
 const lang = location.hash === '#intro', test = location.hash === '#test', ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gesehen = () => { try { return !!localStorage.getItem('luv-intro'); } catch { return false; } }, merken = () => { try { localStorage.setItem('luv-intro', '1'); } catch { } };
-const CSS = `#intro{position:fixed;inset:0;z-index:50;overflow:hidden;contain:strict;touch-action:none;cursor:pointer;color:${HELL};font-family:"Saira Condensed","Arial Narrow",sans-serif}
+const CSS = `#intro{position:fixed;inset:0;z-index:50;overflow:hidden;contain:strict;touch-action:none;cursor:pointer;color:${HELL};font-family:"Space Grotesk",sans-serif}
 #intro *{position:absolute;pointer-events:none}#intro .voll{inset:0}#intro svg{display:block;overflow:visible}#intro .zu{overflow:hidden}
 #intro .grund{background:radial-gradient(120% 70% at 50% 46%,${BLAU} 0,${NACHT} 46%,${TIEF} 100%)}#intro .tr{border-radius:50%}
-#intro .dunst{background:linear-gradient(to top,rgba(7,30,40,.9) 0,rgba(7,30,40,.62) 55%,rgba(7,30,40,.1) 100%)}
-#intro .hin{left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-size:15.5px;font-weight:500;letter-spacing:.02em;color:rgba(232,244,243,.72);text-shadow:0 1px 6px rgba(5,25,35,.6)}
+#intro .dunst{background:linear-gradient(to top,rgba(7,26,46,.9) 0,rgba(7,26,46,.62) 55%,rgba(7,26,46,.1) 100%)}
+#intro .hin{left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-size:13px;font-weight:500;color:rgba(232,244,243,.72);text-shadow:0 1px 6px rgba(7,26,46,.6)}
 @media(max-height:520px){#intro .hint{text-align:right;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 12px)}}`;
 
 const pfad = (d, f, r = '') => `<path d="${d}" fill="${f}" ${r}/>`, spur = (d, f) => pfad(d, f, 'fill-rule="evenodd"'), strich = (l, f) => `<path d="M${l[0]} ${l[1]}L${l[2]} ${l[3]}" stroke="${f}" stroke-width="${l[4]}" stroke-linecap="square" fill="none"/>`;
@@ -113,8 +113,8 @@ function bau() {
   }
 
   // ---------- Szene 3: eine Welle wischt durchs Bild, dahinter liegt der Titel ----------
-  const TW = min(vw * 0.84, vh * 1.25, 660), kT = TW / TITEL.breit, tx = (vw - TW) / 2, ty = vh * (flach ? 0.6 : 0.56), tit = mitte(TI, tx, ty); tit.style.cssText += ';transform-origin:0 0;filter:drop-shadow(0 2px 10px rgba(5,25,35,.45))';
-  const worteT = TITEL.woerter.map(w => { const e = svg(tit, w[0], -80, w[1] - w[0], 100, kT, pfad(w[2], '#f6f3ea')); e.style.opacity = 0; return e; }), unter = el(TI, '', `left:${tx}px;top:${ty + 24 * kT}px`), warte = el(TI, 'hin', 'opacity:0;bottom:auto', 'Wind und Wellen werden geladen'); Object.assign(warte.style, { top: `${ty + 44 * kT}px`, fontSize: '18px' });
+  const TW = min(vw * 0.84, vh * 1.25, 660), kT = TW / TITEL.breit, tx = (vw - TW) / 2, ty = vh * (flach ? 0.6 : 0.56), tit = mitte(TI, tx, ty); tit.style.cssText += ';transform-origin:0 0;filter:drop-shadow(0 2px 10px rgba(7,26,46,.45))';
+  const worteT = TITEL.woerter.map(w => { const e = svg(tit, w[0], -80, w[1] - w[0], 100, kT, pfad(w[2], w[3] ? TEAL : HELL)); e.style.opacity = 0; return e; }), unter = el(TI, '', `left:${tx}px;top:${ty + 24 * kT}px`), warte = el(TI, 'hin', 'opacity:0;bottom:auto', 'Wind und Wellen werden geladen'); Object.assign(warte.style, { top: `${ty + 44 * kT}px`, fontSize: '15px' });
   const WISCH = 1050; // zur Halbzeit ist das Bild ganz bedeckt
   function wischer(ab) {
     const G = min(vw, vh), r0 = G * 0.085, B = vw * 1.72 + vh * 0.3, E = el(O, '', `left:0;top:0;width:${B}px;height:${vh}px`); O.insertBefore(E, TI); const rnd = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(77);

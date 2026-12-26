@@ -870,8 +870,8 @@ def main():
         if ARGS.teil in (None, "menue"):
             page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
             wizard(page, errors)
-            for w in (500, 600, 700, 800):
-                if not page.evaluate("async w => (await document.fonts.load(`${w} 20px 'Saira Condensed'`, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
+            for w in ("500 20px 'Space Grotesk'", "600 20px 'Space Grotesk'", "500 20px 'JetBrains Mono'"):
+                if not page.evaluate("async w => (await document.fonts.load(w, 'Größe')).length === 1", w): errors.append(f"Schrift {w} lädt nicht")
             for n in ("three.module.min.js", "three.core.min.js"):
                 if (ROOT / "js/lib" / n).read_bytes() != (THREE / n).read_bytes(): errors.append(f"js/lib/{n} passt nicht zu node_modules/three")
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")

@@ -1,4 +1,5 @@
-"""Logos und Schriftzüge fürs Intro als Vektoren. Aufruf: python3 tools/build_intro.py logo.jpg (braucht Pillow, NumPy, SciPy, potracer, contourpy, fonttools und uharfbuzz)
+"""Logos und Schriftzüge fürs Intro als Vektoren. Aufruf: python3 tools/build_intro.py [logo.jpg] (braucht Pillow, NumPy, SciPy, potracer, contourpy, fonttools und uharfbuzz)
+Ohne Logodatei bleibt das Kitefun-Logo aus js/intro-bilder.js, wie es ist, und nur die Schriftzüge entstehen neu.
 Das Kitefun-Logo wird nachgezeichnet, Schwarz und Rot je für sich. E-Mail, Webadresse, Buggy und Landboard bleiben weg.
 Die Schriften (alle OFL) kommen einmal von Google Fonts und landen nur als Umrisse in js/intro-bilder.js."""
 import io, json, pathlib, re, sys, urllib.request
@@ -18,8 +19,7 @@ zahl = lambda v: re.sub(r"^(-?)0\.", r"\1.", f"{v:.1f}".rstrip("0").rstrip("."))
 zeile = lambda s: re.sub(r" (?=-)", "", s)
 
 # ---------- Kitefun ----------
-logo = Image.open(sys.argv[1]).convert("RGB"); a = np.asarray(logo).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; rot = r - (g + b) / 2
-FARBE = "#%02x%02x%02x" % tuple(int(v) for v in np.median(a[rot > 130], 0))
+if len(sys.argv) > 1: logo = Image.open(sys.argv[1]).convert("RGB"); a = np.asarray(logo).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; rot = r - (g + b) / 2; FARBE = "#%02x%02x%02x" % tuple(int(v) for v in np.median(a[rot > 130], 0))
 
 
 def feld_von(kasten, art):
@@ -79,7 +79,7 @@ def strich(kasten):
 
 
 rote = [(4, 52, 135, 212), (154, 52, 192, 211), (208, 52, 324, 211), (340, 52, 454, 211), (475, 52, 589, 211), (606, 52, 733, 214), (762, 52, 884, 212)]
-KITEFUN = {"rot": FARBE, "buchstaben": [[k[0], k[2], buchstabe(k, "rot")] for k in rote], "international": buchstabe((5, 248, 883, 339), "schwarz"), "strich": strich((5, 345, 884, 358)), "kite": spur((923, 0, 1280, 375), 1.1), "leinen": [strich((904, 105, 964, 126)), strich((897, 140, 993, 175))],
+KITEFUN = json.loads(re.search(r"KITEFUN = (\{.*\});", OUT.read_text(encoding="utf-8"))[1]) if len(sys.argv) < 2 else {"rot": FARBE, "buchstaben": [[k[0], k[2], buchstabe(k, "rot")] for k in rote], "international": buchstabe((5, 248, 883, 339), "schwarz"), "strich": strich((5, 345, 884, 358)), "kite": spur((923, 0, 1280, 375), 1.1), "leinen": [strich((904, 105, 964, 126)), strich((897, 140, 993, 175))],
     "kiter": spur((0, 452, 206, 683), 1.4), "hand": [strich(k) for k in [(149, 378, 300, 484), (149, 462, 223, 499), (296, 376, 404, 432), (154, 480, 462, 521), (744, 377, 957, 420)]]}
 
 
@@ -97,13 +97,18 @@ def satz(daten, text, gr, x=0.0, eng=0.0):
     return o, x
 
 
-grotesk, mono, saira = schrift("Space Grotesk", 600), schrift("JetBrains Mono", 500), schrift("Saira Condensed", 800); halb = schrift("Saira Condensed", 600)
+grotesk, mono = schrift("Space Grotesk", 600), schrift("JetBrains Mono", 500)
 eins, x = satz(grotesk, "nordbrise", 100, 0, -0.035); zwei, ende = satz(mono, "labs", 88.5, x, -0.04)
-wort = lambda d, t, gr=100: (lambda o: [round(o[1], 1), "".join(q[2] for q in o[0])])(satz(d, t, gr))
-titel, breit = satz(saira, "Luv und Lee", 100, 0, 0)
-TITEL = {"breit": round(breit, 1), "woerter": [[titel[i][0], titel[j - 1][1], "".join(q[2] for q in titel[i:j])] for i, j in ((0, 3), (4, 7), (8, 11))]}
+wort = lambda t: (lambda o: [round(o[1], 1), "".join(q[2] for q in o[0])])(satz(grotesk, t, 100, 0, -0.02))
+# Schriftzug des Spiels nach der CI: klein geschrieben, das "und" in der Festbreitenschrift und der Akzentfarbe. Laufweiten wie .marke in index.html, dort landet er im Menü
+TITEL, x = {"woerter": []}, 0
+for teil, art, gr, eng in (("luv", grotesk, 100, -0.035), (" ", grotesk, 100, -0.035), ("und", mono, 88.5, -0.04), (" ", grotesk, 100, -0.035), ("lee", grotesk, 100, -0.035)):
+    o, e = satz(art, teil, gr, x, eng)
+    if teil != " ": TITEL["woerter"].append([round(x, 1), round(e, 1), "".join(q[2] for q in o), int(art is mono)])
+    x = e
+TITEL["breit"] = round(x, 1)
 OUT.write_text("// Erzeugt von tools/build_intro.py: Umrisse der Logos und Schriftzüge fürs Intro\n"
     f"export const NORD = {json.dumps({'breit': round(ende, 1), 'nordbrise': eins, 'labs': zwei}, ensure_ascii=False)};\n"
     f"export const KITEFUN = {json.dumps(KITEFUN)};\nexport const TITEL = {json.dumps(TITEL)};\n"
-    f"export const TEXT = {json.dumps({'und': wort(halb, 'und'), 'verein': wort(halb, 'Kitefun e.V.'), 'zeigen': wort(halb, 'präsentieren')}, ensure_ascii=False)};\n", encoding="utf-8")
+    f"export const TEXT = {json.dumps({'und': wort('und'), 'verein': wort('Kitefun e.V.'), 'zeigen': wort('präsentieren')}, ensure_ascii=False)};\n", encoding="utf-8")
 print(OUT, OUT.stat().st_size, "Bytes")

@@ -57,4 +57,4 @@ export function rekord(key) { let o = null; try { o = JSON.parse(localStorage.ge
 export function merke(key, punkte, geschafft) {
   const a = rekord(key), besser = !a || punkte > a.punkte; hier = { key, punkte: besser ? punkte : a.punkte, geschafft: besser ? geschafft : a.geschafft, versuche: (a?.versuche || 0) + 1 }; try { localStorage.setItem('luv-tag', JSON.stringify(hier)); } catch { } return besser;
 }
-export const teiltext = (tag, punkte, stand, url, wo = '') => [`Luv und Lee, Tagesfahrt ${tag.kurz}`, ...(wo ? [wo] : []), `${zahl(punkte)} Punkte, ${stand.filter(z => z[0]).length} von ${stand.length} Aufgaben`, ...stand.map(([ok, t]) => `${ok ? '✅' : '⬜'} ${t}`), `${url}#tag`].join('\n');
+export const teiltext = (tag, punkte, stand, url, wo = '') => [`Luv und Lee, Tagesfahrt ${tag.kurz}`, ...(wo ? [wo] : []), `${zahl(punkte)} Punkte, ${stand.filter(z => z[0]).length} von ${stand.length} Aufgaben`, ...stand.map(([ok, t]) => `[${ok ? 'x' : ' '}] ${t}`), `${url}#tag`].join('\n');
