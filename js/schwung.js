@@ -32,6 +32,7 @@ export class Schwung {
     if (!air) this.rauh += (this.a.length() - this.rauh) * (1 - Math.exp(-dt * 0.6)); // wie ruppig das Wasser gerade ist
     const g = air ? 0.22 : 1; a0.copy(this.a).multiplyScalar(-g); a0.y *= 0.8; this.huf.step(a0, dt); a0.multiplyScalar(0.75); this.bru.step(a0, dt); a0.multiplyScalar(1.5); this.arm.step(a0, dt);
   }
+  kehrt(um) { for (const v of [this.a, this.w, this.w0, this.dw, this.huf.x, this.huf.v, this.bru.x, this.bru.v, this.arm.x, this.arm.v]) um(v); this.q.multiply(Q.set(0, 1, 0, 0)); } // das Board fährt andersherum weiter
   // Auf die fertige Haltung legen. grip: Griffe je Hand, k: Stärke, fuss: so unruhig steht er (Foil mehr als Finne)
   leben(T, grip, st, k, dt, unruh = 1) {
     const t = this.t, h = this.huf.x, b = this.bru.x, w = this.w, r = unruh * k, air = st.air ? 1 : 0;

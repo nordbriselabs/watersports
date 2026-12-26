@@ -42,4 +42,5 @@ export class BoardBody {
     this.wet = wet; this.deep = deep; this.slam = slam / (mass * G); this.load = load / (mass * G); this.dry = wet > 0.05 ? 0 : this.dry + dt; this.nose = Math.max(0, p[2].h - (this.y + LEN * Math.sin(this.pitch)));
   }
   shift(d) { this.y += d; }
+  kehrt() { this.pitch = -this.pitch; this.wp = -this.wp; this.pt.reverse(); for (const p of this.pt) p.sl = -(p.sl || 0); } // vorn und hinten tauschen, das Board selbst bleibt liegen
 }

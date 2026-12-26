@@ -97,11 +97,12 @@ export const TRICKS = {
   ],
 };
 // Seitenwechsel beim Kiten nach https://www.kiteschule-nrw.eu/kite-wiki/kitesurfen-grundlagen/wendetechniken/
+// Die Wende (w) ist die Trambahnhalse von der Seite „Richtungswechsel“ daneben: bis zum Stillstand anluven, dann fährt das andere Boardende voran
 // sw: beginnt im switch (Zug auf den Zehen), t: was dabei passiert
 export const TURNS = [
   { id: 'hi', n: 'Halse into switch', pts: 80, sw: false, t: 'Kite früh umlenken, über die Zehen carven' }, { id: 'ho', n: 'Halse aus switch', pts: 80, sw: true, t: 'Kite früh umlenken, Gewicht auf die Fersen' },
   { id: 'fi', n: 'Fußwechsel into switch', pts: 50, sw: false, t: 'Kite auf 12:30, vordere Hand los, Füße tauschen' }, { id: 'fo', n: 'Fußwechsel aus switch', pts: 50, sw: true, t: 'Kite auf 11 oder 1 Uhr, Füße tauschen' },
-  { id: 'w', n: 'Wende', pts: 120, sw: false, t: 'Kite auf 12 Uhr, ankanten, dann umspringen' }, { id: 'wr', n: 'Wende mit 180° Rotation', pts: 200, sw: false, t: 'Kräftig anluven, der Kite hebt dich durch den Wind' },
+  { id: 'w', n: 'Wende', pts: 120, sw: false, t: 'In den Wind fahren, Kite auf 12 Uhr, bis zum Stillstand abbremsen' }, { id: 'wr', n: 'Wende mit 180° Rotation', pts: 200, sw: false, t: 'Kräftig anluven, der Kite hebt dich durch den Wind' },
 ];
 // Dasselbe auf dem Directional: Die Nase zeigt immer nach vorn. Nach einer Halse ohne Fußwechsel liegt der Zug auf den Zehen (Toeside), im sw-Teil geht es von dort zurück
 export const TURNS_D = [
