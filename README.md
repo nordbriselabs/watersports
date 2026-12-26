@@ -158,7 +158,7 @@ Gemessen bei 12 Knoten mit Freeride-Kite:
 | Board | Kite | Halber Wind | Volle Höhe, Winkel zum Wind |
 |---|---|---|---|
 | Twintip | 17 m² | 33 km/h | 75° mit 21 km/h |
-| Foilboard | 10 m² | 30 km/h | 61° mit 18 km/h |
+| Foilboard | 10 m² | 33 km/h | 57° mit 21 km/h |
 
 Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swim`, `tooFast`). Widerstand und Seitenhalt rechnet `foilFahrt` in `js/game.js`. Die Werte sind geschätzt und von Hand abgestimmt. Die Tests starten `--teil kfoil`, `kfoil2` und `kfoil3`.
 
@@ -446,7 +446,7 @@ Zum Wind aus `js/wind.js` kommen große Böen und Winddreher (`js/aero.js`). Sie
 
 ### Foil
 
-`js/foil.js` rechnet Wingfoil, Foilboard und SUP-Foil als Tragflügel: Auftrieb steigt mit dem Quadrat der Fahrt und mit dem Anstellwinkel, bis die Strömung abreißt. Der Widerstand besteht aus Profil und Mast und dem Anteil, der mit dem Auftrieb wächst. Am leichtesten gleitet es deshalb knapp über dem Abhebetempo. Der Fahrer stellt den Flügel über sein Gewicht an, das dauert 0,07 s und geht nur in Grenzen. Zu langsam sinkt er also ab, in einem steilen Wellenhang kommt er zu spät. Flächen und Spannweiten stehen in `FLUEGEL`, sie sind an übliche Größen angelehnt. Die Widerstandswerte sind so gewählt, dass die Höchsttempi aus dem Spiel gleich bleiben.
+`js/foil.js` rechnet Wingfoil, Foilboard und SUP-Foil als Tragflügel: Auftrieb steigt mit dem Quadrat der Fahrt und mit dem Anstellwinkel, bis die Strömung abreißt. Der Widerstand besteht aus Profil und Mast und dem Anteil, der mit dem Auftrieb wächst. Am leichtesten gleitet es deshalb knapp über dem Abhebetempo. Der Fahrer stellt den Flügel über sein Gewicht an, das dauert 0,07 s und geht nur in Grenzen. Zu langsam sinkt er also ab, in einem steilen Wellenhang kommt er zu spät. Flächen und Spannweiten stehen in `FLUEGEL`, sie sind an übliche Größen angelehnt. Die Widerstandswerte sind so gewählt, dass die Höchsttempi aus dem Spiel gleich bleiben. Nur das Foilboard am Kite hat einen kleineren Wert: Es läuft halbwinds so schnell wie das Twintip und deutlich höher am Wind.
 
 Seitlich steht kein Brett still: Damit die Finne den Druck hält, läuft es ein paar Grad schräg durchs Wasser (`finne`), langsam mehr, schnell weniger.
 

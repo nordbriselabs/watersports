@@ -626,7 +626,7 @@ function foilTiefe(F) { // Tiefe der Flügelmitte und der höheren Spitze unter 
   const e = Math.sign(sr) * sp / 2, a = m * sr + e * cr; F.hub = Math.abs(e * sr) * cp; F.s = waves.height(P.x + a * fz + z * fx, P.z - a * fx + z * fz) - (P.y - m * cr * cp - l * sp_ + F.hub); return F;
 }
 const stF = {}, fTf = {}, foilLage = cb => P.jb?.w ? cb * 0.9 : 0.6 * Math.tanh(cb * 1.5); // Schräglage des Boards in der Kurve: Der Fahrer lehnt sich weiter hinein als das Board, sonst hebt der Mast den Flügel aus dem Wasser
-const GWR = 0.8, GWK = 1.6, LIFTV = 4.4, LIFTK = 4.2, HOT = 13.2, HOTK = 10.2; // LIFTK, HOTK: dasselbe fürs Foilboard am Kite
+const GWR = 0.8, GWK = 1.6, LIFTV = 4.4, LIFTK = 4.2, HOT = 13.2, HOTK = 10.8; // LIFTK, HOTK: dasselbe fürs Foilboard am Kite
 function pump(dt, v, iy, a) {
   if (!a) P.ph = false; else if (P.foil < 0.5) P.ph = true; // wer beim Abheben noch hält, lädt nicht gleich den Sprung
   /* Pump-Knopf: Jeder Zug drückt Luft unter den Wing. Der Druck P.dk schiebt und hebt das Foil. Halten zieht im gleichen Takt weiter */
