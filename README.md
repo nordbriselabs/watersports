@@ -230,7 +230,7 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ### Die anderen auf dem Wasser
 
-Die anderen Kiter und Wingfoiler schauen drei Sekunden voraus und machen dir Platz. Dafür nehmen sie die kleinste Kursänderung, mit der sie im Abstand von 3,5 m an dir vorbeikommen, und fahren danach in Ruhe auf ihre Bahn zurück. In der letzten Sekunde plant keiner mehr um: Lenkst du da noch auf jemanden ein, kracht es.
+Die anderen Kiter, Wingfoiler und Windsurfer schauen drei Sekunden voraus und machen dir Platz. Dafür nehmen sie die kleinste Kursänderung, mit der sie im Abstand von 3,5 m an dir vorbeikommen, und fahren danach in Ruhe auf ihre Bahn zurück. In der letzten Sekunde plant keiner mehr um: Lenkst du da noch auf jemanden ein, kracht es.
 
 Bei einem Zusammenstoß stürzt ihr beide. Du fliegst nach vorn über das Board und startest ein paar Meter neben dem anderen neu. Er liegt fünf Sekunden im Wasser, rappelt sich auf und fährt weiter. Es kracht nur, wenn du selbst schneller als 7 km/h fährst, also nie im Warten. In den ersten drei Sekunden nach einem Start oder Neustart passiert nichts, und wer hoch genug springt, fliegt über den anderen hinweg. Kites und Leinen verheddern sich nicht.
 
@@ -270,7 +270,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/trees.js` | Bäume, Büsche und Gras, Baumschatten auf dem Boden |
 | `js/houses.js` | Häuser, Fassaden und Dächer aus dem Shader |
 | `js/life.js` | Leute, Hunde, Möwen, Schattenflecken, Wasserlinie |
-| `js/foiler.js` | Die anderen Wingfoiler auf dem Epplesee: Bahnen, Halsen, Pumpen |
+| `js/foiler.js` | Die anderen Wingfoiler und Windsurfer (Epplesee, Plobsheim): Bahnen, Halsen, Pumpen |
 | `js/verkehr.js` | Verkehr auf dem Wasser: wie die anderen ausweichen, wann sich zwei berühren, Sturz der anderen |
 | `js/strand.js` | Strandstart: Platz auf der Landzunge suchen, Gehen und Stehen an Land |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
@@ -332,7 +332,7 @@ Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/bui
 
 Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit des Bildes. Echte Peilungen sind das nicht. In Lauterbourg ist Kiten laut Spotführern nur im Schulungsbetrieb erlaubt.
 
-Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus (siehe [Die anderen auf dem Wasser](#die-anderen-auf-dem-wasser)).
+In Plobsheim sind sieben Kiter, sieben Wingfoiler und sieben Windsurfer unterwegs (`art: 'wind'` im Feld). Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus (siehe [Die anderen auf dem Wasser](#die-anderen-auf-dem-wasser)).
 
 Plobsheim baut `tools/build_plobsheim.py` aus Kartenbildern von OpenStreetMap. Wer Zugang zu den Diensten der IGN hat, kann das Revier später wie Lauterbourg aus Luftbild und Laserhöhen bauen, die Koordinaten passen dazu.
 
