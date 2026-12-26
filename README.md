@@ -69,6 +69,8 @@ Solange du den Sprungknopf hältst, läuft ein Zeiger über einen Balken von Rot
 
 Von einem Ende zum anderen braucht der Zeiger 1,1 Sekunden, beim Kiten 1,8. Wer nach drei Läufen noch hält, springt nicht, und der Balken verschwindet ohne Strafe. Beim Surfen erscheint er oben an der Welle, unten pumpt der Knopf weiter für Tempo.
 
+**Big Air:** Beim Kiten vor dem Brouwersdam sind die Wellen ab 25 Knoten steil genug für einen Kicker. Zeigt der Sprungknopf „Kicker“, sofort drücken und bei Grün loslassen: Der Fahrer fährt die Welle noch hinauf und hebt oben ab. Bei 33 Knoten geht es auf einer guten Welle rund 20 m hoch.
+
 Beim Kiten zeigen Fahrer und Kite dasselbe wie der Balken: Der Kite steigt in den Zenit, und der Fahrer kantet das Board immer härter an. Bei Grün steht der Kite über ihm, und die Kante hält am stärksten. Danach zieht der Kite hinter ihn, und die Kante lässt nach. So beschreiben es auch Anleitungen zum [Basic Jump](https://kitesurfingofficial.com/tricks/basic-jump) und zum [höheren Springen](https://www.thekitesurfcentre.com/blogs/news/how-to-jump-higher-kitesurfing): Kite nach oben lenken, gegen die Kante halten und abspringen, wenn er oben ankommt. Beide Seiten waren nur in Suchauszügen einsehbar. Der sichere Sturz beim zu späten Absprung ist dagegen eine Spielregel.
 
 Wer bei Gelb oder Grün abspringt, hat bis nach der Landung Zug auf den Leinen, sie bleiben straff und gerade. Durchhängen können sie nur, wenn etwas schiefgeht: zu früh oder zu spät losgelassen, oder nach der Landung gleich dem Kite hinterhergelenkt.
@@ -371,6 +373,8 @@ Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen.
 
 Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
 
+Ganz hoch geht es nur mit einer Welle als **Kicker**. `wellenVoraus` (`js/game.js`) rechnet zehnmal in der Sekunde aus, welche Hänge das Board in den nächsten 2,4 Sekunden hinauffährt, und bewertet sie nach Steigung und Höhe vom Tal bis zum Kamm. Lohnt sich einer, steht auf dem Sprungknopf „Kicker“. Lässt der Fahrer bei Grün los, bleibt er auf der Kante, bis er fast oben ist (`P.kw` in `kiteJump`), und die Stärke der Welle geht in Absprung und Auftrieb ein. Vor dem Brouwersdam sind es bei 33 Knoten im Mittel rund 15 m und auf den besten Wellen über 20 m, bei 25 Knoten 8 bis 15 m. Bei weniger Wind und auf den Seen sind die Wellen zu klein. Die Höhen sind so gewählt, nicht gemessen. Den Test startet `--teil kicker`.
+
 Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar, aber erst ab gut einer halben Drehung. Vorher berühren sich die Leinen nicht. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
 Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
@@ -401,14 +405,16 @@ Das Spiel führt die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu s
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
 |---|---|---|---|---|---|
-| 12 kn | 17 m² | 33 (91°) | 35 (111°) | 21 (74°) | 6 |
-| 18 kn | 12 m² | 44 (91°) | 51 (110°) | 27 (67°) | 10 |
-| 25 kn | 9 m² | 54 (90°) | 63 (111°) | 32 (69°) | 12 |
-| 33 kn | 6 m² | 63 (92°) | 76 (111°) | 37 (70°) | 12 |
+| 12 kn | 17 m² | 34 (91°) | 36 (111°) | 22 (73°) | 6 |
+| 18 kn | 12 m² | 44 (89°) | 50 (110°) | 27 (68°) | 10 |
+| 25 kn | 9 m² | 53 (90°) | 57 (110°) | 34 (69°) | 12 |
+| 33 kn | 6 m² | 57 (91°) | 59 (111°) | 37 (72°) | 11 |
 
 „Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
 
 Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
+
+Beim Aufladen stemmt der Fahrer die Kante gegen den Kite, das kostet 15 bis 20 % Tempo. Ab gut 50 km/h schlägt das Board übers Wasser und saugt sich fest, bei gut 60 km/h ist deshalb auch im Sturm Schluss. Nur wenn es über einen Kamm hüpft, bremst kurz kein Wasser, dann steht für einen Moment auch mehr da. Bei 33 Knoten springt er so mit rund 50 km/h ab. Beides steht in `kiteBoard` und gilt für Twintip und Directional, die Zahlen sind geschätzt. Den Test startet `--teil absprung`.
 
 ### Segel, Wing und SUP
 
