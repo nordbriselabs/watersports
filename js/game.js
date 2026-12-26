@@ -657,7 +657,7 @@ function swim(dt, v, y0, iy) {
 }
 // SUP: Wind drückt auf Fahrer und Brett. Er bremst oder schiebt, treibt quer ab und dreht die Nase nach Lee, solange kaum Fahrt im Brett ist
 function supWind(dt, fx, fz, v) {
-  const ax = W.x - P.vx, az = W.z - P.vz, k = river() ? 0 : 0.0028 * Math.hypot(ax, az) * (1 - 0.2 * clamp(st.crouch, 0, 1)); P.wa = k * (ax * fx + az * fz); P.wl = k * (ax * fz - az * fx); P.kick = P.wl * 0.25 * (1 - 0.75 * sstep(0.4, 1.8, v));
+  const ax = W.x - P.vx, az = W.z - P.vz, k = river() ? 0 : (sf() ? 0.0028 : 0.0048) * Math.hypot(ax, az) /* ein stehender Mensch mit Paddel und Brett: rund 0,75 m² Stirnfläche mal Beiwert auf gut 95 kg. Das Foil behält den kleineren Wert, sonst trägt das Pumpen gegen 12 Knoten nicht mehr */ * (1 - 0.2 * clamp(st.crouch, 0, 1)); P.wa = k * (ax * fx + az * fz); P.wl = k * (ax * fz - az * fx); P.kick = P.wl * 0.25 * (1 - 0.75 * sstep(0.4, 1.8, v));
 }
 // Paddeln: Halten zieht kräftig und gleichmäßig. Schnelles Tippen sprintet, jeder Tipp treibt die Schlagzahl. Das kostet Puste, und ohne Puste bringt es wenig
 const CAD = 0.89, CADMAX = 1.95; // Schläge je Sekunde
