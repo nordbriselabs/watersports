@@ -4,18 +4,21 @@
 const kern = u => { u = new URL(u, location.origin); return u.origin + u.pathname.replace(/\/index\.html$/, '/'); }; // ohne ?… und #…, geteilte Links tragen manchmal Anhängsel
 const auf = k => caches.open(k), hol = async (k, u) => (await auf(k)).match(u, { ignoreVary: true }), leg = async (k, u, a) => (await auf(k)).put(u, a), frisch = u => new Request(u, { cache: 'no-cache' });
 const alt = new Set(); // Fenster, deren Seite aus dem Speicher kam: Auch der Rest kommt dann von dort, sonst träfen alte und neue Dateien aufeinander
+// GitHub Pages erlaubt dem Browser, Dateien zehn Minuten ohne Nachfrage wiederzuverwenden. Dann nähme er sie beim Neuladen aus dem Arbeitsspeicher, an diesem Helfer vorbei, und eine neue Seite träfe auf alte Skripte
+const nachfragen = a => { if (!a.body || a.redirected) return a; const h = new Headers(a.headers); h.set('cache-control', 'no-cache'); return new Response(a.body, { status: a.status, statusText: a.statusText, headers: h }); };
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
   const r = e.request, u = kern(r.url), seite = r.mode === 'navigate'; if (r.method !== 'GET' || new URL(u).origin !== location.origin) return;
-  e.respondWith((async () => {
+  const antwort = async () => {
     const da = await hol('luv', u).catch(() => {}); if (da && !seite && alt.has(e.clientId)) return da; // im privaten Fenster gibt es den Speicher teils nicht
     const netz = fetch(r, { cache: 'no-cache' });
     const a = await Promise.race([netz.catch(() => null), ...(da && seite ? [new Promise(f => setTimeout(f, 4000))] : [])]); // ein Balken Empfang: nach vier Sekunden geht es ohne Netz los
     if (da && !(a && a.status < 500)) { if (seite) alt.add(e.resultingClientId); return da; }
     if (!a) return netz; if (seite) await caches.delete('neu').catch(() => {}); // Reste eines abgerissenen Ladens
     if (a.ok && !a.redirected) { const b = a.clone(); e.waitUntil(leg('neu', u, b).catch(() => {})); } return a;
-  })());
+  };
+  e.respondWith(antwort().then(nachfragen));
 });
 // Das Spiel meldet sich, wenn es läuft (js/ohnenetz.js): stand = Datum der laufenden Seite, dateien = alles, was sie geladen hat, dazu = was es sonst noch gern hätte.
 // Was in „neu“ fehlt, etwa beim allerersten Besuch ohne diesen Helfer, kommt nach. Klappt das nicht vollständig, bleibt „luv“, wie es war

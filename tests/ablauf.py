@@ -122,6 +122,7 @@ def offline(b, errors, root):
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a): super().__init__(*a, directory=str(root))
         def log_message(self, *a): pass
+        def end_headers(self): self.send_header("Cache-Control", "max-age=600"); super().end_headers() # wie GitHub Pages. Sonst schätzt der Browser aus dem Alter der Datei, wie lange er sie ohne Nachfrage wiederverwendet
         def do_GET(self):
             if lahm.is_set(): time.sleep(25); return # Netz da, aber es kommt nichts an
             w = regel[0](self.path)
