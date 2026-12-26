@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["bigair", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -421,6 +421,8 @@ WEITE = """([spot, wind]) => {
   const out = [], run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }; for (const w of [400, 450, 500, 550]) { Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip' }); T.play(); run(w); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); let t = 0, e = 0, h = 0, x = T.P.x, z = T.P.z; while (T.P.air && e < 20) { const d = T.tempo(1 / 60) / 60; T.advance(d); t += d; e += 1 / 60; h = Math.max(h, T.P.maxh); } out.push([h, t, e - t, Math.hypot(T.P.x - x, T.P.z - z)]); }
   return [0, 1, 2, 3].map(k => +(out.reduce((a, b) => a + b[k], 0) / out.length).toFixed(1));
 }"""
+# Big Air: Sprunghöhe nach Level und Treffer. ab: so weit neben der Mitte losgelassen (Anteil am Balken). Liefert Höhe, Flugzeit, größtes Sinktempo und die angezeigte Höhe
+BIGAIR = """([spot, wind, lv, ab]) => { const draw = T.R.render; T.R.render = () => {}; const o = [], run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }; for (const w of [400, 480, 560]) { Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip', start: 'wasser' }); (T.best.kite ||= {}).xp = T.schwelle(lv); T.play(); run(w); T.keys.Space = 1; run(T.gruen); T.hud(0.01); const zeigt = +document.getElementById('guete').textContent.split('bis ')[1].split(' ')[0]; run(Math.round(ab * 108)); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); let t = 0, h = 0, v = 0; while (T.P.air && t < 25) { run(1); t += 1 / 60; h = Math.max(h, T.P.maxh); if (T.P.air) v = Math.min(v, T.P.vy); } o.push([h, t, v, zeigt]); } T.R.render = draw; return [0, 1, 2, 3].map(k => +(o.reduce((a, b) => a + b[k], 0) / o.length).toFixed(1)); }"""
 # Leinen: Rollen und Loops verdrehen sie, nach der Landung dreht er die Bar zurück, bis sie frei sind
 LEINEN = """id => {
   const zeichne = T.R.render; T.R.render = () => {}; const s = () => { T.advance(1 / 60); T.draw(1 / 60); }, L = T.leinen; T.alle = true; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind: 25, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip' }); T.play(); for (let i = 0; i < 450; i++) s(); const vorher = L.w; T.keys.Space = 1; for (let i = T.gruen; i > 0; i--) s(); T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) s(); for (let i = 0; i < 12; i++) s(); if (id) T.choose(id);
@@ -1265,6 +1267,14 @@ def main():
                 for k, (h, t, z, d) in see.items():
                     if z > 0.75: errors.append(f"Zeitlupe {k} {wind} kn: {z} s")
                     if k in ("lauterbourg", "epplesee") and (not 2.2 < h < 6.5 or t > 4.8 or h > see["gold"][0] * 0.75): errors.append(f"Sprung {k} {wind} kn zu hoch, zu lang oder zu klein: {h} m, {t} s, an der Küste {see['gold'][0]} m")
+        if ARGS.teil in (None, "bigair"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
+            for spot, wind, dach in (("gold", 25, 24), ("gold", 12, 13), ("plobsheim", 25, 18), ("lauterbourg", 33, 15)):
+                r = {(l, o): page.evaluate(BIGAIR, [spot, wind, l, o]) for l, o in ((1, 0), (6, 0), (12, 0), (12, 0.05), (12, 0.09))}; print(f"Big Air {spot} {wind} kn: " + ", ".join(f"Level {l}{' daneben' if o else ''} {v[0]} m, {v[1]} s" for (l, o), v in r.items()) + f", angezeigt {r[(12, 0)][3]}")
+                h = {k: v[0] for k, v in r.items()}
+                if not h[(1, 0)] * 1.4 < h[(6, 0)] < h[(12, 0)] / 1.3 or not h[(12, 0.09)] < h[(12, 0.05)] < h[(12, 0)] < dach or any(v[2] < -8 for v in r.values()): errors.append(f"Big Air {spot} {wind} kn: Höhen passen nicht {r}")
+                if any(abs(v[0] - v[3]) > 0.15 * v[0] + 0.6 for (l, o), v in r.items() if not o): errors.append(f"Big Air {spot} {wind} kn: angezeigte Höhe stimmt nicht {r}")
+            page.evaluate("T.best.kite = {}")
         if ARGS.teil in (None, "leinen"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for trick, soll in ((None, 0), ("g", 0), ("b", 1), ("f", 1), ("l", 1), ("bb", 2)):
