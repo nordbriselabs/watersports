@@ -8,7 +8,8 @@ export function belegung(z) {
   if (z.sport === 'sup') return z.foil ? [LENKEN, laden, kraft, [['S'], 'Bremsen', true]] : [LENKEN, [['W'], 'Paddeln', true], kraft, ...(z.supfoil ? [] : [laden, [['S'], 'Bremsen', true], q])];
   if (z.sport === 'surf' && !z.welle) return [LENKEN, [['W'], 'Paddeln', true]];
   if (z.sport === 'surf') return [LENKEN, [['W', 'S'], 'Schneller, langsamer', true], laden];
-  return [LENKEN, [['W', 'S'], 'Mehr, weniger Zug', true], laden, ...(z.sport === 'wing' ? [kraft, q] : [])];
+  if (z.sport === 'wing') return [LENKEN, [['W', 'S'], 'Gewicht vor: Foil sinkt, zurück: steigt', true], laden, kraft, q];
+  return [LENKEN, [['W', 'S'], 'Mehr, weniger Zug', true], laden];
 }
 const IMMER = [[['C'], 'Kamera', true], [['Esc'], 'Menü', true], [['H'], 'Leiste aus', true]];
 export function zeichne(el, z) { // baut nur neu, wenn sich etwas ändert

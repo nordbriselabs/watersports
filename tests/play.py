@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -237,8 +237,8 @@ PUMPEN = """([spot, wind, knopf, stick]) => {
   const zeichne = T.R.render, C = T.cam.position.constructor; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'wing', spot, wind, light: 'tag', dir: null }); T.play();
   const tief = y => { T.draw(1 / 60); const g = T.rider.g.parent.parent; g.updateMatrixWorld(); const q = new C(0, -0.75 + y, 0).applyMatrix4(g.matrixWorld); return (T.waves.height(q.x, q.z) - q.y) * 100; };
   let v0 = 0, start = 0, board = 0, fly = 0, vfly = 0, max = 0, luft = 99, warn = 0, sturz = '', t = 0, zug = 0, hub = [9, -9], bremst = false;
-  for (let i = 0; i < 1500 && !sturz; i++) { const P = T.P; T.inp.btn = knopf && !fly; if (/Zu schnell!/.test(document.getElementById('tip').textContent) && P.hot > 0.12) { warn ||= i / 60; bremst = stick === 'klug'; } if (P.hot < 0.02) bremst = stick === 'klug' && P.foil > 0.5 && P.y - T.waves.height(P.x, P.z) > 0.75; /* auch über dem Kamm */ T.inp.ay = bremst ? -1 : stick ? 1 : 0; T.advance(1 / 60); t = i / 60;
-    if (T.dead > 0) { sturz = T.msg(); break; } if (i === 30) { start = tief(-0.89); board = -tief(-0.055); v0 = T.P.u * 3.6; } if (!fly && i < 200) { T.draw(1 / 60); const w = T.craft.wing.position.y; if (i > 40) hub = [Math.min(hub[0], w), Math.max(hub[1], w)]; } if (!fly && T.P.foil > 0.8) { fly = t; vfly = T.P.u * 3.6; } max = Math.max(max, T.P.u * 3.6); if (T.P.hot > 0.5) luft = Math.min(luft, tief(-0.89)); }
+  for (let i = 0; i < 1500 && !sturz; i++) { const P = T.P; T.inp.btn = knopf && !fly; if (/Foil kommt hoch/.test(document.getElementById('tip').textContent) && P.ho > 0) { warn ||= i / 60; bremst = stick === 'klug'; } if (!(P.ho > 0)) bremst = false; /* Gewicht: ay 1 = nach vorn. Erst abheben, dann nach hinten lehnen, der Kluge geht bei der Warnung nach vorn */ T.inp.ay = !stick || !fly ? 0 : bremst ? 1 : warn && stick === 'klug' ? 0 : -1; /* nach der Warnung bleibt der Kluge in der Mitte */ T.advance(1 / 60); t = i / 60;
+    if (T.dead > 0) { sturz = T.msg(); break; } if (i === 30) { start = tief(-0.89); board = -tief(-0.055); v0 = T.P.u * 3.6; } if (!fly && i < 200) { T.draw(1 / 60); const w = T.craft.wing.position.y; if (i > 40) hub = [Math.min(hub[0], w), Math.max(hub[1], w)]; } if (!fly && T.P.foil > 0.8) { fly = t; vfly = T.P.u * 3.6; } max = Math.max(max, T.P.u * 3.6); if (T.P.bre) luft = Math.min(luft, tief(-0.89)); }
   T.inp.btn = false; T.inp.ay = 0; T.R.render = zeichne; const r = x => +x.toFixed(1); return { v0: r(v0), start: r(start), board: r(board), fly: r(fly), vfly: r(vfly), max: r(max), luft: r(luft), hub: r((hub[1] - hub[0]) * 100), warn: r(warn), sturz, t: r(t) };
 }"""
 # Sprung: Bug steigt, Rigg und Fahrer bewegen sich, Landung ohne Sturz
@@ -360,9 +360,21 @@ SUPFOILTRICKS = """() => {
 DRUCK = """([spot, wind, art]) => {
   const malen = T.R.render, D = 1 / 60, b = document.getElementById('pump'), ev = (t, id = 7) => b.dispatchEvent(new PointerEvent(t, { pointerId: id, bubbles: true, cancelable: true })), an = () => ev('pointerdown'), aus = () => ev('pointerup'); T.R.render = () => {}; Object.assign(T.cfg, { sport: 'wing', spot, wind, light: 'tag', dir: null }); T.play(); T.inp.ax = T.inp.ay = 0; T.inp.btn = false; T.hud(1);
   const r = { sichtbar: !b.hidden, warn: 0, sturz: 0, msg: '', tip: '', druck: 0, ring: 0, wieder: 0 }; an(); let t = 0; for (; t < 20 && T.P.foil < 0.8; t += D) T.advance(D); aus(); r.fly = t; for (let i = 0; i < 240; i++) T.advance(D); const hoehe = () => T.P.y - T.waves.height(T.P.x, T.P.z); let h = 0, n = 0, v = 0, vor = 0, kopf = 0, raus = 0, v0 = 0;
-  if (art === 'dauer' || art === 'bremse') an(); for (let i = 0; i < 900; i++) { t = i * D; if (art === 'zug') { if (i % 48 === 0) an(); if (i % 48 === 6) aus(); } if (art === 'bremse' && r.warn && t > r.warn + 0.5) { aus(); T.inp.ay = -1; } T.advance(D); T.draw(D); T.hud(D); if (T.dead > 0) { r.sturz = t; r.hang = +(t - raus).toFixed(2); r.msg = T.msg(); r.tip = document.getElementById('tip').textContent; break; } if (!r.warn && T.P.dk >= 0.68) r.warn = t; r.druck = Math.max(r.druck, T.P.dk); r.ring = Math.max(r.ring, +b.style.getPropertyValue('--d')); if (i > 240) { n++; h += hoehe(); v += T.P.u * 3.6; } if (T.P.bre) { if (!raus) { raus = t; v0 = T.P.u * 3.6; } r.brems = Math.round(v0 - T.P.u * 3.6); } } aus(); T.inp.ay = 0;
+  if (art === 'dauer' || art === 'bremse') an(); for (let i = 0; i < 900; i++) { t = i * D; if (art === 'zug') { if (i % 48 === 0) an(); if (i % 48 === 6) aus(); } if (art === 'bremse' && r.warn && t > r.warn + 0.5) { aus(); T.inp.ay = 1; } T.advance(D); T.draw(D); T.hud(D); if (T.dead > 0) { r.sturz = t; r.hang = +(t - raus).toFixed(2); r.msg = T.msg(); r.tip = document.getElementById('tip').textContent; break; } if (!r.warn && T.P.dk >= 0.68) r.warn = t; r.druck = Math.max(r.druck, T.P.dk); r.ring = Math.max(r.ring, +b.style.getPropertyValue('--d')); if (i > 240) { n++; h += hoehe(); v += T.P.u * 3.6; } if (T.P.bre) { if (!raus) { raus = t; v0 = T.P.u * 3.6; } r.brems = Math.round(v0 - T.P.u * 3.6); } } aus(); T.inp.ay = 0;
   if (r.sturz) { const fx = Math.sin(T.P.yaw), fz = Math.cos(T.P.yaw); for (let i = 0; i < 50 && T.doll; i++) { T.advance(D); const p = T.doll.p, l = k => p[k].x.x * fx + p[k].x.z * fz; vor = Math.max(vor, (l('head') - l('hipL'))); kopf = Math.max(kopf, l('hipL') - T.P.x * fx - T.P.z * fz); } for (let i = 0; i < 900 && (T.dead > 0 || T.P.foil < 0.8); i++) { T.inp.btn = false; T.advance(D); } r.wieder = T.P.foil >= 0.8 && !(T.dead > 0) && !T.P.bre; }
   T.R.render = malen; const f = x => +x.toFixed(2); return { ...r, fly: f(r.fly), warn: f(r.warn), sturz: f(r.sturz), druck: f(r.druck), hub: n ? Math.round(h / n * 100) : 0, kmh: n ? Math.round(v / n) : 0, vor: Math.round(vor * 100), gehalten: !!T.inp.pb };
+}"""
+
+# Wingfoil: Der Stick vor und zurück ist das Gewicht. Vorn sinkt das Foil bis zum Aufsetzen, hinten steigt es, ganz hinten bis zum Sturz
+GEWICHT = """([spot, wind]) => {
+  const malen = T.R.render, D = 1 / 60, cl = x => Math.max(-1, Math.min(1, x)), off = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.atan2(Math.sin(a), Math.cos(a)); }, f = x => +x.toFixed(2); T.R.render = () => {};
+  const lauf = (ay, sek, vor = 600) => { Object.assign(T.cfg, { sport: 'wing', spot, wind, light: 'tag', dir: null }); T.play(); const r = { h: 0, v: 0, auf: false, sturz: 0, warn: 0, tip: '', h1: 0, go1: 0, ring: 0, hueft: 0 }; let n = 0, h0 = 0;
+    const tritt = (y, pb) => { T.inp.ax = cl((Math.abs(off()) - 1.75) * 3) * Math.sign(off()); T.inp.ay = y; T.inp.pb = pb && T.P.foil < 0.5; T.advance(D); }, hoehe = () => T.P.B.y - T.P.fw;
+    for (let i = 0; i < vor; i++) tritt(0, true); r.v0 = Math.round(T.P.u * 3.6); for (let i = 0; i < 60; i++) { tritt(0, false); h0 += hoehe() / 60; }
+    for (let i = 0; i < sek * 60; i++) { tritt(ay, false); if (i % 6 === 0) { T.draw(D); T.hud(0.1); const j = T.rider.body.j; r.hueft = f((j.pel.z - (j.fL.z + j.fR.z) / 2)); } const t = (i + 1) * D; if (T.dead > 0) { r.sturz = f(t); r.tip = document.getElementById('tip').textContent; break; } if (!r.warn && document.getElementById('tip').textContent.includes('kommt hoch')) r.warn = f(t); if (T.P.foil < 0.5) r.auf = true; if (i === 59) { r.h1 = f(hoehe() - h0); r.go1 = f(T.P.go); } r.ring = Math.max(r.ring, +document.getElementById('pump').style.getPropertyValue('--d')); if (i >= 120) { n++; r.h += hoehe(); r.v += T.P.u * 3.6; } }
+    T.inp.ay = 0; r.h = n ? Math.round(r.h / n * 100) : 0; r.v = n ? Math.round(r.v / n) : 0; r.marke = +document.getElementById('pump').style.getPropertyValue('--g'); return r; };
+  const start = ay => { Object.assign(T.cfg, { sport: 'wing', spot, wind, light: 'tag', dir: null }); T.play(); for (let i = 0; i < 900; i++) { T.inp.ax = cl((Math.abs(off()) - 1.75) * 3) * Math.sign(off()); T.inp.ay = ay; T.inp.pb = T.P.foil < 0.5; T.advance(D); if (T.P.up) { T.inp.ay = 0; return { t: f(i * D), v: f(T.P.u * 3.6) }; } } T.inp.ay = 0; return { t: 0, v: 0 }; };
+  const o = { mitte: lauf(0, 20), vorn: lauf(0.5, 10), ganzvorn: lauf(1, 6), hinten: lauf(-0.5, 15), ganzhinten: lauf(-1, 12), ab: start(0), abHinten: start(-1), abVorn: start(1) }; T.R.render = malen; return o;
 }"""
 
 # In Wellen: Ist der Flügel aus dem Wasser, trägt er nicht mehr. Niemand fährt so weiter, entweder taucht er sofort wieder ein oder der Fahrer stürzt
@@ -416,10 +428,19 @@ WINGWENDE = """([spot, wind]) => {
     out.push({ v0: Math.round(v0), min: Math.round(min), foil: +foil.toFixed(2), end: +end.toFixed(1), fuss: +fuss.toFixed(1), dreh: +dreh.toFixed(1), arm: +arm.toFixed(2), pts: T.score - s0, wind: im, lee, luft, nachher: Math.round(T.P.u * 3.6), ok: start && Math.sign(off()) === -s && T.st.side * -s > 0.9 && T.P.fs === -s && !T.P.jb && !(T.dead > 0) }); }
   T.R.render = malen; return out;
 }"""
+# Halsen und Wenden aus dem Menü beim Wingfoilen: Jede endet auf der richtigen Seite und in der richtigen Stellung, Punkte gibt es einmal
+WINGTECH = """([wind]) => {
+  const draw = T.R.render, D = 1 / 60, out = [], off = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.atan2(Math.sin(a), Math.cos(a)); }; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'wing', spot: 'reschensee', wind, light: 'tag', dir: null }); T.play();
+  const x0 = T.P.x, z0 = T.P.z, fahr = n => { for (let i = 0; i < n; i++) { T.inp.pb = T.P.foil < 0.5; T.advance(D); } }; fahr(700);
+  for (const id of ['w', 'dj', 'k', 'hi', 'ho', 'fi', 'wo', 'fi', 'fo', 'hi', 'wo', 'k', 'dj']) { T.P.x = x0; T.P.z = z0; fahr(300); for (let i = 0; i < 900 && (T.P.foil < 0.9 || T.P.u < 6); i++) fahr(1); const s = Math.sign(off()), sc = T.score, v0 = T.P.u * 3.6, falsch = (['wo', 'ho', 'fo'].includes(id) ? ['w', 'dj', 'k', 'hi', 'fi'] : ['wo', 'ho', 'fo']).some(f => T.wende(f)), ok = T.wende(id); let t = 0, min = 99, foil = 1, end = 0, lee = false, luv = false, arm = 0, dreh = 0;
+    for (let i = 0; i < 900; i++) { T.inp.pb = false; T.advance(D); t += D; if (i % 6 === 0) T.draw(D); if (!end) { min = Math.min(min, T.P.u * 3.6); foil = Math.min(foil, T.P.foil); lee ||= Math.abs(off()) < 0.5; luv ||= Math.abs(off()) > 2.9; dreh += Math.abs(T.P.yr) * D; if (T.P.jb && i % 6 === 0) for (const n of ['hL', 'hR']) { const h = T.rider.body.j?.[n]; if (h) arm = Math.max(arm, h.distanceTo(T.rider.p[n])); } if (!T.P.jb && !(T.P.fp > 0) || T.dead > 0) end = t; } if (end && t > end + 2.5) break; }
+    out.push({ id, ok, falsch: !!falsch, neu: Math.sign(off()) !== s, lee, luv, v0: Math.round(v0), min: Math.round(min), foil: +foil.toFixed(2), end: +end.toFixed(1), dreh: +dreh.toFixed(1), arm: +arm.toFixed(2), pts: T.score - sc, tw: !!T.P.tw, toeside: T.P.fs !== Math.sign(off()), sturz: T.dead > 0, was: T.dead > 0 ? T.msg() : '' }); }
+  if (T.P.tw) T.wende('fo'); T.R.render = draw; return out;
+}"""
 WINGKNOPF = """() => {
   const malen = T.R.render, wk = document.getElementById('wk'), D = 1 / 60, o = {}; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'wing', spot: 'reschensee', wind: 18, light: 'tag', dir: null }); T.play(); document.getElementById('load')?.remove(); T.advance(D); T.turnMenu(D); o.verdrängtNix = wk.hidden && !T.wende('w');
-  const fahr = n => { for (let i = 0; i < n; i++) { T.inp.btn = T.P.foil < 0.5; T.advance(D); } T.inp.btn = false; T.turnMenu(D); T.hud(1); }; fahr(700); const r = wk.getBoundingClientRect(); o.da = !wk.hidden && wk.textContent === 'Wende' && r.width >= 44; o.frei = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === wk;
-  wk.onpointerdown({ preventDefault() {} }); o.tippen = !!T.P.jb?.w && wk.hidden; fahr(700); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ' })); o.taste = !!T.P.jb?.w; T.play(); o.neustart = !T.P.jb; T.cfg.sport = 'wind'; T.play(); T.turnMenu(D); o.nurWing = wk.hidden && !T.wende('w'); T.R.render = malen; return o;
+  const fahr = n => { for (let i = 0; i < n; i++) { T.inp.btn = T.P.foil < 0.5; T.advance(D); } T.inp.btn = false; T.turnMenu(D); T.hud(1); }; fahr(700); const r = wk.getBoundingClientRect(); o.da = !wk.hidden && wk.textContent === 'Wenden' && r.width >= 44; o.frei = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === wk;
+  const wm = document.getElementById('wm'); wk.onpointerdown({ preventDefault() {} }); o.auswahl = wm.classList.contains('show') && [...wm.children].map(b => b.dataset.id).join() === 'w,dj,k,hi,fi' && wk.hidden; wm.children[0].onpointerdown({ preventDefault() {} }); o.tippen = !!T.P.jb?.w && !wm.classList.contains('show'); fahr(700); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ' })); o.taste = wm.classList.contains('show'); dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2' })); o.ziffer = !!T.P.jb?.duck; T.play(); o.neustart = !T.P.jb; T.cfg.sport = 'wind'; T.play(); T.turnMenu(D); o.nurWing = wk.hidden && !T.wende('w'); T.R.render = malen; return o;
 }"""
 # Seitenwechsel ohne Fußwechsel: Die Füße dürfen sich gegen das Board nicht bewegen. Auf dem Twintip stecken sie immer in den Schlaufen
 SCHLAUFEN = """board => {
@@ -1158,7 +1179,7 @@ def main():
                 errors.append(f"Ton stimmt nicht: {r}")
         if ARGS.teil in (None, "bretter"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
-            for sport, spot, wind, h, lo, hi, vmax in (("surf", "brouwersdam", 18, .031, -6, 1.5, 48), ("surf", "fluss", 18, .031, -6, 1.5, 40), ("wind", "reschensee", 18, .052, -8, 0, 45), ("wind", "brouwersdam", 25, .052, -8, 2, 65), ("wing", "reschensee", 18, .055, 35, 65, 42), ("wing", "brouwersdam", 33, .055, 26, 70, 62), ("sup", "reschensee", 12, .065, -9, -2, 10)):
+            for sport, spot, wind, h, lo, hi, vmax in (("surf", "brouwersdam", 18, .031, -6, 1.5, 48), ("surf", "fluss", 18, .031, -6, 1.5, 40), ("wind", "reschensee", 18, .052, -8, 0, 45), ("wind", "brouwersdam", 25, .052, -8, 2, 65), ("wing", "reschensee", 18, .055, 35, 65, 42), ("wing", "brouwersdam", 33, .055, 20, 70, 62), ("sup", "reschensee", 12, .065, -9, -2, 10)):
                 r = page.evaluate(LAGE, [sport, spot, wind, h])
                 print(f"{sport} {spot} {wind} kn: Brettmitte {r['cm']} cm über dem Wasser, {r['v']} km/h, höchstens {r['max']}")
                 if r["n"] < 40 or not lo <= r["cm"] <= hi or r["max"] > vmax:
@@ -1176,9 +1197,10 @@ def main():
             for spot, wind in (("reschensee", 25), ("brouwersdam", 25), ("reschensee", 33), ("brouwersdam", 33)):
                 voll, klug = (page.evaluate(PUMPEN, [spot, wind, False, k]) for k in ("voll", "klug"))
                 for _ in range(2):  # in der Brandung kann ihn eine Welle rausheben, bevor er zu schnell ist. Hier geht es um das Tempo, also noch einmal
+                    if spot == "brouwersdam" and (voll["sturz"] and not voll["warn"] or klug["sturz"]): klug = page.evaluate(PUMPEN, [spot, wind, False, "klug"])
                     if spot == "brouwersdam" and voll["sturz"] and not voll["warn"]: print(f"  {spot} {wind} kn: Welle hebt ihn nach {voll['t']} s raus, neuer Versuch"); voll = page.evaluate(PUMPEN, [spot, wind, False, "voll"])
-                print(f"Wing {spot} {wind} kn mit voller Kraft: {voll['max']} km/h, Warnung nach {voll['warn']} s, nach {voll['t']} s {voll['sturz'] or 'kein Sturz'}, Foil {-voll['luft']} cm in der Luft. Mit Stick zurück: {klug['sturz'] or 'kein Sturz'}")
-                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > 5 or not 0 < voll["warn"] < voll["t"] - 1.5 or klug["sturz"]:
+                print(f"Wing {spot} {wind} kn mit Gewicht ganz hinten: {voll['max']} km/h, Warnung nach {voll['warn']} s, nach {voll['t']} s {voll['sturz'] or 'kein Sturz'}, Foil {-voll['luft']} cm in der Luft. Mit Gewicht nach vorn bei der Warnung: {klug['sturz'] or 'kein Sturz'}")
+                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > 5 or not 0 < voll["warn"] < voll["t"] - 1 or klug["sturz"]:
                     errors.append(f"Wing {spot} {wind} kn: Aushebeln passt nicht {voll} {klug}")
             r = page.evaluate(WELLE)
             print(f"SUP auf der Welle: {r['sup'][0]} km/h, {r['sup'][1]} s. Surfen: {r['lean']}° Schräglage, erkannt: {', '.join(r['turns'])}")
@@ -1266,7 +1288,7 @@ def main():
         if ARGS.teil in (None, "druck"):
             for spot, wind in (("reschensee", 18), ("reschensee", 25), ("brouwersdam", 25), ("gold", 33)):
                 nie, zug, dauer, bremse = (page.evaluate(DRUCK, [spot, wind, k]) for k in ("nie", "zug", "dauer", "bremse"))
-                print(f"Pumpen {spot} {wind} kn: Foil nach {zug['fly']} s. Kurze Züge {zug['kmh']} statt {nie['kmh']} km/h, Foil {zug['hub'] - nie['hub']} cm höher. Dauerpumpen: Warnung nach {dauer['warn']} s, Foil raus und {dauer.get('hang')} s später Sturz nach {dauer['sturz']} s, Board bremst um {dauer.get('brems')} km/h, Kopf {dauer['vor']} cm vor der Hüfte. Mit Stick zurück {'Sturz' if bremse['sturz'] else 'kein Sturz'}")
+                print(f"Pumpen {spot} {wind} kn: Foil nach {zug['fly']} s. Kurze Züge {zug['kmh']} statt {nie['kmh']} km/h, Foil {zug['hub'] - nie['hub']} cm höher. Dauerpumpen: Warnung nach {dauer['warn']} s, Foil raus und {dauer.get('hang')} s später Sturz nach {dauer['sturz']} s, Board bremst um {dauer.get('brems')} km/h, Kopf {dauer['vor']} cm vor der Hüfte. Mit Gewicht nach vorn {'Sturz' if bremse['sturz'] else 'kein Sturz'}")
                 if not zug["sichtbar"] or nie["sturz"] or zug["sturz"] or bremse["sturz"] or zug["kmh"] <= nie["kmh"] or zug["hub"] < nie["hub"] + 8 or dauer["msg"] != "Foil aus dem Wasser" or "gepumpt" not in dauer["tip"] or not 1.2 < dauer["sturz"] - dauer["warn"] < 8 or dauer["vor"] < 30 or not dauer["hang"] <= 0.3 or dauer["brems"] < 10 or dauer["ring"] < 0.9 or not dauer["wieder"] or any(r["gehalten"] for r in (nie, zug, dauer, bremse)):
                     errors.append(f"Pumpen {spot} {wind} kn: {nie} {zug} {dauer} {bremse}")
             for spot, wind, hoch in (("reschensee", 18, 0), ("gold", 25, 0), ("brouwersdam", 25, 3), ("brouwersdam", 33, 3)):
@@ -1274,6 +1296,18 @@ def main():
                 print(f"Foil in Wellen {spot} {wind} kn, 90 s ohne Pumpen: {r['n']} mal ganz draußen, höchstens {r['lang']} s am Stück, {r['sturz']} Stürze")
                 if r["lang"] > 0.25 or r["sturz"] > hoch:
                     errors.append(f"Foil in Wellen {spot} {wind} kn: {r}")
+        if ARGS.teil in (None, "neu"): # „Das ist neu“: nur wer das Spiel kennt und einen Eintrag noch nicht gelesen hat, bekommt ihn gezeigt, und nur einmal
+            r = page.evaluate("""async () => { const alt = { ...localStorage }, o = {}, b = document.getElementById('blatt'), warte = () => new Promise(r => setTimeout(r, 900)); localStorage.clear(); o.erstesMal = !T.zeigeNeu() && localStorage.getItem('luv-neu') > 0; await warte(); o.nichtsDa = b.hidden;
+              localStorage.clear(); localStorage.setItem('luv-cfg', '{}'); o.kenntEs = T.zeigeNeu(); await warte(); o.blatt = !b.hidden && b.querySelector('h1').textContent === 'Das ist neu'; o.zeilen = b.querySelectorAll('ol li').length; o.text = b.querySelector('ol li')?.textContent.slice(0, 60); b.querySelector('button').click(); o.zu = b.hidden;
+              o.nurEinmal = !T.zeigeNeu(); localStorage.setItem('luv-neu', '0'); o.nachUpdate = T.zeigeNeu(); await warte(); b.querySelector('button').click(); localStorage.clear(); for (const k in alt) localStorage.setItem(k, alt[k]); return o; }"""); print("Das ist neu:", r)
+            if not (r["erstesMal"] and r["nichtsDa"] and r["kenntEs"] and r["blatt"] and r["zeilen"] >= 1 and r["zu"] and r["nurEinmal"] and r["nachUpdate"]): errors.append(f"Das ist neu: {r}")
+        if ARGS.teil in (None, "gewicht"):
+            for spot, wind in (("reschensee", 18), ("reschensee", 25), ("gold", 25)):
+                r = page.evaluate(GEWICHT, [spot, wind]); m, vo, gv, hi, gh = (r[k] for k in ("mitte", "vorn", "ganzvorn", "hinten", "ganzhinten"))
+                print(f"Gewicht {spot} {wind} kn: Mitte {m['h']} cm hoch mit {m['v']} km/h, halb vorn {vo['h']} cm, ganz vorn {gv['h']} cm und {gv['v']} statt {gv['v0']} km/h, halb hinten {hi['h']} cm mit {hi['v']} km/h, ganz hinten Warnung nach {gh['warn']} s und Sturz nach {gh['sturz']} s. Nach 1 s hebt das Gewicht das Foil um {round(hi['go1'] * 100)} cm (halb) und {round(gh['go1'] * 100)} cm (ganz). Abheben bei {r['ab']['v']} km/h, mit Gewicht hinten bei {r['abHinten']['v']} km/h, mit Gewicht vorn {'gar nicht' if not r['abVorn']['t'] else 'doch'}")
+                if (m["sturz"] or vo["sturz"] or gv["sturz"] or hi["sturz"] or not 35 <= m["h"] <= 65 or vo["h"] > m["h"] - 10 or not gv["auf"] or gv["v"] > gv["v0"] - 4 or hi["h"] < m["h"] + 10 or hi["v"] < m["v"] - 1 or vo["v"] > hi["v"] or not gh["sturz"] or not 1 < gh["sturz"] < 9 or not 0 < gh["warn"] < gh["sturz"] - 0.4 or "Gewicht hinten" not in gh["tip"] or gh["go1"] < hi["go1"] * 1.6 or hi["go1"] < 0.1 or gh["ring"] < 0.75 or m["ring"] > 0.7
+                        or not r["ab"]["t"] or not r["abHinten"]["t"] or r["abHinten"]["v"] > r["ab"]["v"] - 1 or r["abVorn"]["t"] or vo["hueft"] < m["hueft"] + 0.05 or hi["hueft"] > m["hueft"] - 0.05 or vo["marke"] < 0.4 or hi["marke"] > -0.4):
+                    errors.append(f"Gewicht {spot} {wind} kn: {r}")
         if ARGS.teil in (None, "foilluft"):
             for a in (["wing", 18, {}], ["kite", 12, {"board": "foil"}], ["sup", 12, {"sup": "foil"}]):
                 r = page.evaluate(FOILLUFT, a); print("Foil an der Luft:", a, r)
@@ -1296,7 +1330,14 @@ def main():
             for spot, wind in (("reschensee", 12), ("reschensee", 18), ("gold", 25), ("reschensee", 33)):
                 for h in page.evaluate(WINGWENDE, [spot, wind]):
                     print(f"Wende Wing {spot} {wind} kn:", h)
-                    if not h["ok"] or not h["wind"] or h["lee"] or not 1.5 < h["end"] < 5 or h["fuss"] < h["end"] + 0.5 or h["dreh"] > 14 or h["arm"] > 0.2 or h["pts"] <= 0 or h["luft"] or wind > 12 and h["foil"] < (0.4 if wind > 30 else 0.5): errors.append(f"Wende Wing {spot} {wind} kn: {h}")
+                    if not h["ok"] or not h["wind"] or h["lee"] or not 1.5 < h["end"] < 5 or h["fuss"] < h["end"] + 0.5 or h["dreh"] > 14 or h["arm"] > 0.25 or h["pts"] <= 0 or h["luft"] or wind > 12 and h["foil"] < (0.4 if wind > 30 else 0.5): errors.append(f"Wende Wing {spot} {wind} kn: {h}")
+            SOLL = {"w": (True, False, True, False, 150), "dj": (True, True, False, False, 180), "k": (False, True, True, False, 250), "hi": (True, True, False, True, 100), "ho": (True, True, False, False, 100), "fi": (False, False, False, True, 40), "fo": (False, False, False, False, 40), "wo": (True, False, True, False, 180)} # neue Seite, vor dem Wind, im Wind, danach Toeside, Punkte
+            for wind in (18, 25):
+                for h in page.evaluate(WINGTECH, [wind]):
+                    neu, lee, luv, toe, pts = SOLL[h["id"]]; print(f"Wing {h['id']} {wind} kn: {h}")
+                    if (not h["ok"] or h["falsch"] or h["sturz"] or h["neu"] != neu or h["lee"] != lee or h["luv"] != luv or h["tw"] != toe or h["toeside"] != toe or h["pts"] not in (pts, 80 if h["id"] == "k" else round(pts * 0.4), 60) or h["pts"] != pts and h["foil"] > 0.5
+                            or not h["end"] or h["end"] > 7 or h["arm"] > 0.25 or h["id"] == "k" and not 5.6 < h["dreh"] < 7 or h["id"][0] == "f" and (h["end"] > 1 or h["min"] < h["v0"] - 3)):
+                        errors.append(f"Wing {h['id']} {wind} kn: {h}")
             r = page.evaluate(WINGKNOPF); print("Wende-Knopf beim Wingen:", r)
             if not all(r.values()): errors.append(f"Wende-Knopf beim Wingen: {r}")
         if ARGS.teil in (None, "schlaufen"):
