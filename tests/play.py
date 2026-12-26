@@ -926,7 +926,7 @@ def main():
                 if sum(sw) / len(sw) > (3.7 if board == "foil" else 3.3): errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
                 if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
         if ARGS.teil in (None, "stoss"):
-            for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler")):
+            for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler"), ("kite", "plobsheim", "foiler")):
                 rs, nichts, doch = page.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
                 errors += [f"Zusammenstoß {art}: {r}" for r in rs if r["msg"] != "Zusammenstoß" or not r["um"] or r["kipp"] < 0.9 or not r["auf"] or r["fahrt"] < 2 or r["ab"] < 3 or r["neu"] > 4]
                 if sum(r["wieder"] for r in rs) > 1: errors.append(f"Nach dem Zusammenstoß gleich der nächste Sturz {art}: {rs}")
