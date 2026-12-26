@@ -744,6 +744,14 @@ NACHLEE = """([wind, board, kite]) => {
     const P = T.P, wn = Math.hypot(T.W.x, T.W.z), wx = T.W.x / wn, wz = T.W.z / wn, s = Math.sign(Math.sin(P.yaw - Math.atan2(wx, wz))) || 1, kurs = Math.atan2(wx, wz) + s * Math.PI / 2, fahr = n => { for (let i = 0; i < n; i++) { P.yaw = kurs; P.yr = 0; P.ov = 0; T.advance(D); } }; fahr(600 + j * 90); const x = P.x, z = P.z; T.inp.pb = art === 'power'; T.inp.loop = art === 'loop'; fahr(240); T.inp.pb = false; m += (P.x - x) * wx + (P.z - z) * wz; if (T.dead > 0) o.sturz = art; }
     o[art] = +(m / 6).toFixed(1); }
   Math.random = mal; T.R.render = malen; return o; }"""
+# Rund geflogen: 10 s „Power“ bei wenig Wind (bei mehr nur 3 s, sonst reißt der Kite ihn um), danach ein Downloop aus ruhiger Fahrt. dreh: schnellste Drehung des Kites in der S-Kurve (rad/s), ruck: größte Änderung der Drehrate (rad/s²),
+# vor, schub, nach: Tempo vor dem Loop, das höchste im Loop und das niedrigste in den 3 s danach (km/h), zug: kleinster Zug in den 3 s danach im Verhältnis zu vorher
+RUND = """([wind]) => {
+  const malen = T.R.render, D = 1 / 60, o = { dreh: 0, ruck: 0 }; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', size: 'passt', kite: 'freeride', board: 'twintip', start: 'wasser' }); T.alle = true; T.play(); T.inp.ax = T.inp.ay = 0; for (let i = 0; i < 600; i++) T.advance(D);
+  const K = T.P.K; T.inp.pb = true; let w0 = 0; for (let i = 0; i < (wind > 15 ? 180 : 600); i++) { T.advance(D); if (i > 60) { o.dreh = Math.max(o.dreh, Math.abs(K.turn)); o.ruck = Math.max(o.ruck, Math.abs(K.turn - w0) / D); } w0 = K.turn; } T.inp.pb = false; for (let i = 0; i < 600; i++) T.advance(D);
+  o.vor = T.P.u * 3.6; o.schub = 0; o.nach = 99; o.zug = 9; const z0 = K.T; T.inp.loop = true; T.advance(D); let n = 0; for (let i = 0; i < 600 && n < 180; i++) { T.advance(D); if (K.loop) o.schub = Math.max(o.schub, T.P.u * 3.6); else { n++; o.nach = Math.min(o.nach, T.P.u * 3.6); o.zug = Math.min(o.zug, K.T / z0); } }
+  o.sturz = T.dead > 0; T.R.render = malen; for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2); return o;
+}"""
 # Loop in Fahrt: Kite, Nase und Kamera laufen ohne Sprung durch (kamera streut je nach Böe zwischen 3 und 3,7). ruck: größte Änderung des Tempos (m/s) von Bild zu Bild, dreh: der Drehrate des gezeichneten Kites (Grad/s), flink: schnellste Drehung, lahm: langsamste Stelle im Loop
 LOOPGLATT = """([wind, kite, board, runden]) => {
   const malen = T.R.render, D = 1 / 60, V = T.cam.position.clone().constructor, Q = T.cam.quaternion.clone().constructor, g = T.craft.kite, o = { ruck: 0, dreh: 0, flink: 0, kamera: 0, lahm: 99, zug: 9e9, tief: 9, t: 0, runden: 0 }; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', size: 'passt', kite, board, start: 'wasser' }); T.alle = true; T.play();
@@ -1184,6 +1192,9 @@ def main():
             for wind, board, kite in ((12, "twintip", "freeride"), (18, "twintip", "freeride"), (25, "twintip", "freeride"), (33, "twintip", "freeride"), (18, "direct", "wave"), (18, "foil", "matte")):
                 r = page.evaluate(NACHLEE, [wind, board, kite]); print(f"Zug nach Lee {wind} kn {board} {kite}, in 4 s: ruhig {r['nix']} m, Power {r['power']} m, ein Loop {r['loop']} m")
                 if r.get("sturz") or not (2.8 if wind < 25 else 3.8) <= r["power"] - r["nix"] <= 9 or not 1 <= r["loop"] - r["nix"] <= 5: errors.append(f"Zug nach Lee {wind} kn {board}: {r}")
+            for wind in (12, 18):
+                r = page.evaluate(RUND, [wind]); print(f"Rund geflogen {wind} kn: {r}")
+                if r["sturz"] or r["dreh"] > (3.8 if wind == 12 else 4.5) or r["ruck"] > (20 if wind == 12 else 32) or r["schub"] < r["vor"] + 1.5 or r["nach"] < r["vor"] * 0.85 or r["zug"] < 0.6: errors.append(f"Power oder Loop unrund, {wind} kn: {r}")
             for wind, kite, board, runden in ((12, "freeride", "twintip", 1), (12, "matte", "foil", 1), (12, "freeride", "twintip", 3), (18, "freeride", "twintip", 1), (18, "wave", "direct", 2), (25, "c", "twintip", 1), (33, "freeride", "twintip", 1)):
                 r = page.evaluate(LOOPGLATT, [wind, kite, board, runden]); print(f"Loop glatt {wind} kn {kite} {board}: {r}")
                 if r["ruck"] > 2.5 or r["dreh"] > 45 or r["flink"] > 350 or r["kamera"] > 3.8 or r["lahm"] < 7 or r["zug"] < 0.4 or r["tief"] < 0.15 or r["runden"] != runden or not r["aus"] or r.get("sturz"): errors.append(f"Loop ruckelt, {wind} kn {kite} {board}: {r}")

@@ -132,15 +132,15 @@ Gemessen mit Twintip bei 18 Knoten, Sprünge bei Grün vor dem Brouwersdam im Mi
 | 12 kn | 14 m² | 28 km/h | 5,5 km/h | hält |
 | | 17 m² | 33 km/h | 6,4 km/h | hält |
 | | 19 m² | 33 km/h | 6,3 km/h | fast eine Minute |
-| 18 kn | 10 m² | 41 km/h | 10,7 km/h | 13 s |
-| | 12 m² | 44 km/h | 11,9 km/h | 5 s |
-| | 14 m² | 44 km/h | 10,9 km/h | 4 bis 5 s |
-| 25 kn | 7 m² | 48 km/h | 13 km/h | 17 s |
-| | 9 m² | 52 km/h | 14 km/h | 5 s |
-| | 11 m² | 48 km/h | 8 km/h | 2,5 s |
-| 33 kn | 5 m² | 54 km/h | 14 km/h | 13 s und mehr |
-| | 6 m² | 55 km/h | 14 km/h | 7 s |
-| | 7 m² | 54 km/h | 6 km/h | 3 s |
+| 18 kn | 10 m² | 41 km/h | 10,7 km/h | 15 s |
+| | 12 m² | 44 km/h | 11,9 km/h | 6 s |
+| | 14 m² | 44 km/h | 10,9 km/h | 2,5 s |
+| 25 kn | 7 m² | 48 km/h | 13 km/h | gut 30 s |
+| | 9 m² | 52 km/h | 14 km/h | 4 s |
+| | 11 m² | 48 km/h | 8 km/h | 2 s |
+| 33 kn | 5 m² | 54 km/h | 14 km/h | gut 30 s |
+| | 6 m² | 55 km/h | 14 km/h | 4 bis 5 s |
+| | 7 m² | 54 km/h | 6 km/h | 2,5 s |
 
 - **Zu klein bei wenig Wind:** Ein stehender Kite zieht zu schwach. Mit „Power“ fliegt er S-Kurven, dann stimmt das Tempo wieder.
 - **Zu groß ab 25 Knoten:** Er zieht dich nach Lee. In Böen füllt sich der Ring um „Power“ von selbst. Kommt „Böe! Gegen den Wind lenken“, bleiben mindestens zwei Sekunden, sonst reißt dich der Kite um. Wer nie gegenlenkt, stürzt je nach Revier im Schnitt alle 30 s bis 2 min. Mit höherem Level hältst du länger dagegen. Bei 18 Knoten bleibt es bei der Warnung.
@@ -208,11 +208,13 @@ Den Platz sucht `strandPlatz` (`js/strand.js`) passend zur Windrichtung: Der Hel
 
 ### Power und Loop beim Fahren
 
-Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone, von etwa halb elf oder halb zwei bis dicht über das Wasser. Antippen fliegt eine Kurve, der Kite kommt dabei auf etwa 15° über dem Wasser herunter. Halten fliegt weiter, dann sind es rund 10°, also gut 4 m. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab.
+Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch die Powerzone, von etwa halb elf oder halb zwei bis dicht über das Wasser. Antippen fliegt eine Kurve, der Kite kommt dabei auf etwa 15° über dem Wasser herunter. Halten fliegt weiter, dann sind es rund 10°, also gut 4 m. Das bringt Power zum Anfahren, bei wenig Wind und im Windloch. Ab etwa 15 Knoten kann der Fahrer den Zug nicht lange halten: Der Ring um den Knopf füllt sich, es kommt eine Warnung, danach reißt ihn der Kite um. Aufhören baut den Druck wieder ab. Mit mehr Tuch füllt sich der Ring schneller, mit weniger langsamer.
 
-Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um. Mit einem größeren Kite füllt er sich schneller, mit einem kleineren langsamer.
+Geflogen wird die S-Kurve über die Nase des Kites: Sie kippt als Sinus vor und zurück, abwärts zuerst (`skNase`, Ausschlag `SK_N`). Dazu läuft eine Sollbahn für die Uhrposition mit (`SK_M`, `SK_A`). Weicht der Kite davon ab, kippt die Nase etwas mehr oder weniger. Bei viel Wind fliegt der Kite schneller und braucht weniger Ausschlag. So entstehen runde Bögen mit gleichmäßiger Drehung, und jeder Schwung sieht aus wie der davor. Vorher lenkte der Kite mit vollem Einschlag einem Ziel hinterher, das er nie erreichte, und wurde erst kurz über dem Wasser abgefangen: Das sah eckig aus.
 
-Beides kostet Höhe: Reißt der Kite durch die Powerzone, hält die Kante nicht alles, und das Board rutscht ein Stück nach Lee (`nachLee`). Ein Loop versetzt dich je nach Wind um 1,5 bis 3 m, mit dem Wave-Kite etwas weniger. „Power“ zieht mit bis zu 1,4 m/s, solange der Kite stark zieht. Bei wenig Wind ist es weniger. Die Werte sind geschätzt.
+Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Der Kite kippt eng über die Flügelspitze ab (`LOOPENG`), holt dann aus und wird unten in der Powerzone am schnellsten. Dort zieht er gut anderthalbmal so stark wie in ruhiger Fahrt (`LOOPZUG`), auch aus dem Stand oder einem Windloch heraus. Der Fahrer lässt das Board dabei mitlaufen (`LOOPLAUF`): Ein Loop bringt ein paar km/h, statt wie vorher Fahrt zu kosten. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er (`LOOPFAHRT`). Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Danach steht die Bar wieder wie vor dem Loop, der Zug ist sofort wieder da. Tempo, Drehung und Zug laufen ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um. Mit einem größeren Kite füllt er sich schneller, mit einem kleineren langsamer.
+
+Beides kostet Höhe: Reißt der Kite durch die Powerzone, hält die Kante nicht alles, und das Board rutscht ein Stück nach Lee (`nachLee`). Ein Loop versetzt dich je nach Wind um 2 bis 4,5 m, mit dem Wave-Kite etwas weniger. „Power“ zieht mit bis zu 1,4 m/s, solange der Kite stark zieht. Bei wenig Wind ist es weniger. Die Werte sind geschätzt.
 
 Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
 
