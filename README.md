@@ -212,6 +212,8 @@ Der Knopf „Power“ (am Rechner E) zieht den Kite in S-Kurven auf und ab durch
 
 Der runde Knopf „Loop“ (am Rechner F) ist beim Kiten immer da, blass, wenn gerade kein Loop geht. Frei ist der Loop ab Level 4, in Fahrt wie im Sprung. Bis dahin steht das Level auf dem Knopf. In Fahrt fliegt er einen Downloop, Halten hängt weitere an. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt er. Die Bahn (`downloop`) ist ein Kreis, der ein Stück in die Powerzone wandert und dort endet, wo der Kite weiterfliegt. Tempo, Drehung und Zug laufen dabei ohne Sprung durch, und die Leinen bleiben straff. Ab etwa 15 Knoten füllt jede Runde den Ring um „Power“ um 40 %, die dritte am Stück reißt den Fahrer um. Mit einem größeren Kite füllt er sich schneller, mit einem kleineren langsamer.
 
+Beides kostet Höhe: Reißt der Kite durch die Powerzone, hält die Kante nicht alles, und das Board rutscht ein Stück nach Lee (`nachLee`). Ein Loop versetzt dich je nach Wind um 1,5 bis 3 m, mit dem Wave-Kite etwas weniger. „Power“ zieht mit bis zu 1,4 m/s, solange der Kite stark zieht. Bei wenig Wind ist es weniger. Die Werte sind geschätzt.
+
 Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
 
 Der Code steht in `sKurve`, `downloop` und `loopKnopf` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
