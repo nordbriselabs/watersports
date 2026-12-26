@@ -106,10 +106,10 @@ export function createMenu(g) {
     $('hint').textContent = hinweis || (haupt ? ((cfg.sport === 'kite' && cfg.board === 'foil' && 'Bis etwa 15 km/h schwimmt das Board, dann hebt es ab. Oben brauchst du wenig Zug und läufst viel Höhe. Im Flachen hakt das Foil ein.') || (cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : ''); hinweis = '';
     $('wback').hidden = haupt || OFFEN.includes(s); $('go').hidden = !haupt && s !== 'tag' && !OFFEN.includes(s); $('go').textContent = haupt ? 'Aufs Wasser' : s === 'tag' ? 'Losfahren' : 'Fertig'; (bleibt && $('wb').querySelector(bleibt) || h).focus({ preventScroll: true }); if (neu) $('menu').scrollTop = 0;
   }
-  $('wback').onclick = () => { want = ''; show('haupt'); };
+  let start = 0; $('wback').onclick = () => { want = ''; if (step === 'tag') { start++; $('go').disabled = false; } show('haupt'); };
   $('wq').onclick = () => show('quellen');
   $('go').onclick = async () => {
-    const b = $('go'); if (step === 'tag') { b.disabled = true; $('hint').textContent = ''; try { await g.tages.start(() => step === 'tag'); } catch { $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; } b.disabled = false; return; }
+    const b = $('go'); if (step === 'tag') { const n = ++start, gilt = () => step === 'tag' && n === start; b.disabled = true; $('hint').textContent = 'Das Revier wird geladen'; let h = ''; try { await g.tages.start(gilt); } catch { h = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; } if (gilt()) { $('hint').textContent = h; b.disabled = false; } return; }
     if (step !== 'haupt') return show('haupt'); let gut = true; b.disabled = true;
     while (busy) { const n = busy; gut = await n; if (busy === n) busy = null; } // lädt noch ein Revier, wartet der Start darauf
     b.disabled = false; if (gut && step === 'haupt') g.play();

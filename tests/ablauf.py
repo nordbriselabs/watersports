@@ -69,7 +69,7 @@ def tagesfahrt(b, serve, errors):
     ev("() => { for (let i = 0; i < 1200 && document.getElementById('blatt').hidden; i++) T.advance(1 / 60); }"); soll("Ergebnis", blatt()); p1 = ev("T.score"); r = ev("JSON.parse(localStorage.getItem('luv-tag'))"); soll("Rekord gespeichert", [r["key"], r["punkte"], r["versuche"]], ["2026-12-31", p1, 1])
     soll("Knöpfe am Ende", ev("[...document.querySelectorAll('#blatt button')].map(b => b.textContent)"), ["Teilen", "Nochmal", "Ins Menü"]); soll("Punkte im Blatt", f"{p1:,}".replace(",", ".") + " Punkte" in page.inner_text("#blatt")); ev("document.querySelector('#blatt button').click()"); soll("sofortiger Druck zählt nicht", ev("window.geteilt === undefined")); soll("kein Rekord fürs freie Fahren", ev("T.best.kite?.punkte"), None)
     page.wait_for_timeout(750); page.click("#blatt button >> text=Teilen"); page.wait_for_function("window.geteilt"); g = ev("window.geteilt"); soll("Text zum Teilen", all(w in g for w in ("Tagesfahrt 31.12.", "Kitesurfen, Brouwersdam, 18 Knoten", "[x] 5 Bojen", "http://game.test/#tag"))); print(g)
-    ev("() => { navigator.share = undefined; }"); page.click("#blatt button >> text=Teilen"); page.wait_for_selector("#blatt textarea"); soll("Text von Hand kopieren", ev("document.querySelector('#blatt textarea').value"), g)
+    ev("() => { navigator.share = undefined; }"); page.click("#blatt button >> text=Teilen"); page.wait_for_selector("#blatt textarea"); soll("Kontextmenü zum Kopieren nur im Text", ev("['#blatt textarea', '#c'].map(q => document.querySelector(q).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))"), [True, False]); soll("Text von Hand kopieren", ev("document.querySelector('#blatt textarea').value"), g)
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390), (1280, 720)): # auch mit dem Textfeld ist alles erreichbar
         page.set_viewport_size({"width": w, "height": h}); soll(f"Blatt {w}x{h}", ev("() => { const B = document.getElementById('blatt'); return [...B.querySelectorAll('h1, p, li, button, textarea')].every(e => { const q = e.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.top + B.scrollTop >= 0 && q.bottom + B.scrollTop <= B.scrollHeight + 1; }); }"))
     # Leertaste noch vom Sprung gehalten: Die Wiederholung drückt keinen Knopf, auch nicht nach der Sperre
@@ -81,6 +81,13 @@ def tagesfahrt(b, serve, errors):
     ev("T.hud(1)"); soll("Uhr nur in der Tagesfahrt", ev("[document.getElementById('uhr').hidden, document.getElementById('auf').hidden]"), [True, True])
     # Abbruch: kein Ergebnis, das Eigene kommt zurück
     ev("t => T.tagesfahrt(t)", t); page.click("#bm"); page.click("#blatt button >> text=Ins Menü"); soll("Abbruch", [ev("({ ...T.cfg })") == mein, ev("JSON.parse(localStorage.getItem('luv-tag')).versuche")], [True, 3])
+    # Zeit läuft am Ende eines Sturzes ab oder jemand hält dort an: Die Blende verdeckt weder das Blatt noch die nächste Fahrt
+    dunkel = "() => [document.getElementById('fade').style.opacity === '1', !!(document.getElementById('fade').compareDocumentPosition(document.getElementById('blatt')) & 4)]"
+    sturz = "t => { T.tagesfahrt(t); for (let i = 0; i < 120; i++) T.advance(1 / 60); T.crash('Test'); for (let i = 0; i < 900 && T.dead > 0.2; i++) T.advance(1 / 60); return T.dead > 0; }"
+    soll("Sturz", ev(sturz, t)); ev("() => { T.fahrt.rest = 0.01; T.advance(1 / 60); }"); soll("Ergebnis nach Sturz", blatt()); soll("Blatt liegt über der Blende", ev(dunkel)[1]); page.wait_for_timeout(750); page.click("#blatt button >> text=Nochmal"); page.wait_for_function("T.fahrt.rest > 119"); soll("Nochmal nach Sturz ist hell", ev(dunkel)[0], False)
+    ev(sturz, t); page.click("#bm"); page.click("#blatt button >> text=Ins Menü"); soll("Menü nach Sturz ist hell", ev(dunkel)[0], False)
+    # iPhone: Ton startet nur im Tipp selbst, nicht erst nach dem Laden des Reviers
+    soll("Ton startet sofort", ev("() => { let n = 0; const s = T.snd.start; T.snd.start = function (...a) { n++; return s.apply(this, a); }; const p = T.tagLos(); T.snd.start = s; return p.then(() => n); }"), 1); page.click("#bm"); page.click("#blatt button >> text=Ins Menü")
     # Aufgaben im Bild überdecken nichts, in jeder Größe
     for w, h in ((320, 568), (390, 664), (430, 850), (667, 331), (844, 390), (1280, 720)):
         page.set_viewport_size({"width": w, "height": h}); r = ev("""t => { T.tagesfahrt(t); for (let i = 0; i < 600; i++) T.advance(1 / 60); document.getElementById('tip').style.opacity = 0; T.hud(20); T.hud(1); const q = i => document.getElementById(i).getBoundingClientRect(), a = q('auf'), o = []; if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight || a.width < 40) o.push('außerhalb');
@@ -111,15 +118,18 @@ def offline(b, errors, root):
     import http.server, json, struct, threading, time
     def soll(was, ist, wert=True):
         if ist != wert: errors.append(f"Offline, {was}: {ist} statt {wert}")
-    neu, lahm, port = {}, threading.Event(), [0]
+    neu, lahm, port, regel = {}, threading.Event(), [0], [lambda pfad: 0]; alt = (root / "index.html").stat().st_mtime # regel: Sekunden Verzögerung, unter null reißt die Verbindung ab
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a): super().__init__(*a, directory=str(root))
         def log_message(self, *a): pass
         def do_GET(self):
             if lahm.is_set(): time.sleep(25); return # Netz da, aber es kommt nichts an
-            f = neu.get(self.path.split("?")[0])
+            w = regel[0](self.path)
+            if w < 0: self.close_connection = True; return
+            time.sleep(w); f = neu.get(self.path.split("?")[0])
             if f is None: return super().do_GET()
-            self.send_response(200); self.send_header("Content-Type", "text/html" if self.path == "/" else "text/javascript"); self.send_header("Content-Length", str(len(f))); self.end_headers(); self.wfile.write(f)
+            self.send_response(200); self.send_header("Content-Type", "text/html" if self.path == "/" else "text/javascript"); self.send_header("Content-Length", str(len(f))); self.send_header("Last-Modified", self.date_time_string(alt + 3600)); # spätere Fassung
+            self.end_headers(); self.wfile.write(f)
     class S(http.server.ThreadingHTTPServer): daemon_threads = True; block_on_close = False
     def an():
         s = S(("127.0.0.1", port[0]), H); port[0] = s.server_address[1]; threading.Thread(target=s.serve_forever, daemon=True).start(); return s
@@ -143,6 +153,18 @@ def offline(b, errors, root):
     s = an(); g = fenster(); lade(g); da = warte(g, ["/", "/js/game.js", "/js/lib/three.module.min.js", "/js/intro.js", "/assets/rider.bin", "/assets/schrift/space-grotesk.woff2", "/assets/spots/lauterbourg.bin", "/assets/spots/lauterbourg_fein.jpg", "/assets/spots/karten.png"]); soll("im Browser nur die besuchten Reviere", [x for x in da if x.endswith(".bin") and "spots" in x], ["/assets/spots/lauterbourg.bin"])
     aus(s); print(f"ohne Netz nach {lade(g, 1):.1f} s im Menü"); g.click("#go"); g.wait_for_function("document.getElementById('menu').hidden"); soll("Revier ohne Netz", g.evaluate("JSON.parse(localStorage.getItem('luv-cfg') || '{}').spot ?? 'lauterbourg'"), "lauterbourg")
     lade(g, 1); g.click("#wb [data-go=spot]"); g.click("#wb [data-k=spot][data-v=gold]"); g.wait_for_function("document.getElementById('hint').textContent.includes('Verbindung')")
-    s = an(); neu["/"] = seite.replace("<title>Luv und Lee</title>", "<title>Neue Fassung</title>").encode(); lade(g, 1); soll("neue Fassung kommt sofort", g.title(), "Neue Fassung"); g.wait_for_timeout(500); aus(s); lade(g, 1); soll("neue Fassung auch ohne Netz", g.title(), "Neue Fassung")
+    # Neue Fassung: Seite und Skripte tragen eine Nummer. Ohne Netz dürfen nie Dateien zweier Fassungen aufeinandertreffen
+    fassung = lambda: [g.title(), g.evaluate("window.FASSUNG ?? 1")]; EINS, ZWEI = ["Luv und Lee", 1], ["Fassung 2", 2]
+    neu["/"] = seite.replace("<title>Luv und Lee</title>", "<title>Fassung 2</title>").encode(); neu["/js/ohnenetz.js"] = (root / "js/ohnenetz.js").read_bytes() + b"\nwindow.FASSUNG = 2;\n"
+    s = an(); regel[0] = lambda p: 6 if p == "/" else 0; lade(g, 1); soll("Seite kommt zu spät: alles bleibt alt", fassung(), EINS); g.click("#go"); g.wait_for_timeout(4500); aus(s); lade(g, 1); soll("danach ohne Netz", fassung(), EINS)
+    s = an(); regel[0] = lambda p: 0 if p == "/" else -1; lade(g, 1); soll("Verbindung reißt nach der Seite ab", g.title(), "Fassung 2"); g.wait_for_timeout(3500); aus(s); lade(g, 1); soll("nach dem Abriss ohne Netz", fassung(), EINS)
+    s = an(); regel[0] = lambda p: 0; lade(g, 1); soll("neue Fassung kommt sofort", fassung(), ZWEI)
+    for _ in range(40):
+        if "Fassung 2" in g.evaluate("async () => (await (await (await caches.open('luv')).match(location.href))?.text()) || ''"): break
+        g.wait_for_timeout(250)
+    g.wait_for_timeout(500); aus(s); lade(g, 1); soll("neue Fassung auch ohne Netz", fassung(), ZWEI)
     s = an(); lahm.set(); t = lade(g, 1); print(f"lahmes Netz: nach {t:.1f} s im Menü"); soll("lahmes Netz hält nicht auf", t < 20); lahm.clear(); neu.clear(); g.context.close()
+    # Tagesfahrt bei langsamem Netz: Es steht da, dass geladen wird, und Zurück geht jederzeit
+    g = fenster(); g.clock.set_fixed_time("2026-12-31T15:00:00"); regel[0] = lambda p: 3 if "brouwersdam" in p else 0; lade(g); g.click("#wb [data-go=tag]"); g.click("#go"); soll("Ladehinweis", "wird geladen" in g.inner_text("#hint")); g.click("#wback"); soll("nach Zurück nicht gesperrt", g.is_enabled("#go")); g.wait_for_timeout(3500); soll("bleibt im Menü", g.is_visible("#menu"))
+    g.click("#wb [data-go=tag]"); g.click("#go"); g.wait_for_selector("#uhr", state="visible"); regel[0] = lambda p: 0; g.context.close()
     g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"installierte App: {len(da)} Dateien gespeichert"); g.context.close(); aus(s)

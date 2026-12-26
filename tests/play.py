@@ -1128,8 +1128,8 @@ def main():
             for board in ("twintip", "direct"): # Unterschiede müssen spürbar sein
                 f, w, c, k = (M[q, board] for q in ("freeride", "wave", "c", "matte"))
                 if not (w["runde"] < c["runde"] < f["runde"] < k["runde"] and k["hoch"] <= f["hoch"] - 2 and w["luft"] < f["luft"] < k["luft"]): errors.append(f"Material {wind} kn {board}: Kites unterscheiden sich nicht wie erwartet")
-        if ARGS.teil in (None, "material"): # alte Einstellungen ohne Kite und Board, aber noch mit „bar“ laden, Unbekanntes fällt auf den Standard zurück, die Wahl bleibt gespeichert
-            laden = lambda c: page.evaluate("c => c && localStorage.setItem('luv-cfg', JSON.stringify(c))", c) or page.reload() and None or page.wait_for_function("window.T", timeout=60000) and page.evaluate("[T.cfg.kite, T.cfg.board, T.cfg.size, T.cfg.wind, T.craft.kite.art, !!T.craft.direct].join()")
+        if ARGS.teil in (None, "material"): # alte Einstellungen ohne Kite und Board, aber noch mit „bar“ laden, Unbekanntes fällt auf den Standard zurück, die Wahl bleibt gespeichert. Erst ins Menü, denn in der Fahrt speichert das Spiel beim Verlassen der Seite
+            laden = lambda c: page.evaluate("c => T.menu() || c && localStorage.setItem('luv-cfg', JSON.stringify(c))", c) or page.reload() and None or page.wait_for_function("window.T", timeout=60000) and page.evaluate("[T.cfg.kite, T.cfg.board, T.cfg.size, T.cfg.wind, T.craft.kite.art, !!T.craft.direct].join()")
             alt = {"sport": "kite", "spot": "reschensee", "wind": 25, "dir": None, "light": "tag", "bar": "profi", "size": "gross", "start": "wasser"}
             for c, soll in ((alt, "freeride,twintip,gross,25,freeride,false"), ({**alt, "kite": "drachen", "board": 7}, "freeride,twintip,gross,25,freeride,false"), ({**alt, "kite": "matte", "board": "direct"}, "matte,direct,gross,25,matte,true")):
                 ist = laden(c); print("Gespeichert:", ist)

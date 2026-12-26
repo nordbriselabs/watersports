@@ -431,6 +431,6 @@ Im Startmenü steht neben „Quellen“ die Version, zum Beispiel `v2026.12.25-0
 
 ## Ohne Netz und als App
 
-`sw.js` behält jede Datei, die der Server geliefert hat. Ohne Netz startet das Spiel aus diesem Speicher. Kommt die Seite nach vier Sekunden nicht an, nimmt es ihn auch, dann aber für alle Dateien, damit alte und neue nicht aufeinandertreffen. Mit Netz gilt immer die Fassung vom Server.
+Mit Netz gilt immer die Fassung vom Server, ohne Netz startet das Spiel aus dem Speicher des Browsers. Dasselbe passiert, wenn die Seite nach vier Sekunden nicht angekommen ist. `sw.js` führt dafür zwei Speicher: In `neu` landet, was gerade geladen wird. Erst wenn das Spiel damit vollständig gestartet ist, meldet es sich (`js/ohnenetz.js`), und die Dateien wandern nach `luv`, die Fassung für ohne Netz. So treffen auch nach einem Deployment bei schlechtem Empfang nie alte und neue Dateien aufeinander.
 
-Über „Zum Home-Bildschirm“ (iPhone) oder „App installieren“ (Android, Chrome am PC) wird das Spiel zur App. Dann lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, die schon einmal geöffnet waren. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
+Über „Zum Home-Bildschirm“ (iPhone) oder „App installieren“ (Android, Chrome am PC) wird das Spiel zur App. Dann lädt es nach dem Start alle sechs Reviere nach, rund 9 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
