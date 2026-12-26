@@ -2,7 +2,7 @@
 // Die Flugbahn rechnet der Vertexshader aus Start, Tempo und Alter. Zur Grafikkarte gehen je Bild nur die neuen Teilchen.
 import * as THREE from 'three';
 import { KOPF, male } from './muster.js';
-const N = 1500, TROPFEN = 0, NEBEL = 1;
+const N = 2600, TROPFEN = 0, NEBEL = 1;
 // Vier Felder. r: Dichte eines Wasserfetzens. Wird die Schwelle mit dem Alter höher, bleiben erst Fäden und am Ende einzelne Tropfen übrig. g: weicher Schleier, b: feiner Sprühregen
 const FETZEN = /* glsl */`${KOPF}
 float dr(vec2 p,float n,float s,float a){ vec2 i=floor(p*n),f=fract(p*n); float o=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(x,y),c=i+g; float r=h1(c,n,s+9.); if(r<a) continue; vec2 d=g+vec2(h1(c,n,s),h1(c,n,s+40.))-f; r=(r-a)/(1.-a); o=max(o,smoothstep(.16+.34*r*r,.04+.1*r,length(d))*(.45+.55*r)); } return o; }
@@ -12,7 +12,7 @@ void main(){ vec2 t=floor(v*2.),q=fract(v*2.)*2.-1.; float s=t.x+t.y*2., l=lengt
 
 export class Spray extends THREE.Mesh {
   constructor(R, sky) {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = N;
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const at = (k, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }, A = at('aA', 4), B = at('aB', 4), C = at('aC', 4);
     for (let i = 0; i < N; i++) A.array[i * 4 + 3] = -99;
     super(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, w: { value: new THREE.Vector3() }, c: { value: new THREE.Color(1, 1, 1) }, tx: { value: male(R, FETZEN, {}, 1024) }, sun: sky.u.uSun, sc: sky.u.uSunC, hz: { value: new THREE.Color(0.6, 0.7, 0.8) } },
@@ -32,17 +32,18 @@ export class Spray extends THREE.Mesh {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }));
-    this.frustumCulled = false; this.renderOrder = 5; this.i = 0; this.von = 0; this.neu = 0; this.at = [A, B, C]; this.t = 0;
+    this.max = g.instanceCount = 1500; this.frustumCulled = false; this.renderOrder = 5; this.i = 0; this.von = 0; this.neu = 0; this.at = [A, B, C]; this.t = 0;
   }
-  setz(x, y, z, vx, vy, vz, s, l, art, k) { const i = this.i, [A, B, C] = this.at; this.i = (i + 1) % N; this.neu++; A.array.set([x, y, z, this.t], i * 4); B.array.set([vx, vy, vz, s], i * 4); C.array.set([l, art, Math.random(), k], i * 4); }
+  setz(x, y, z, vx, vy, vz, s, l, art, k) { const i = this.i, [A, B, C] = this.at; this.i = (i + 1) % this.max; this.neu++; A.array.set([x, y, z, this.t], i * 4); B.array.set([vx, vy, vz, s], i * 4); C.array.set([l, art, Math.random(), k], i * 4); }
   // Ein Schwall: ein Wasserfetzen, dazu manchmal ein Schleier, den der Wind mitnimmt. s: Größe, l: Lebenszeit in s
   puff(x, y, z, vx, vy, vz, s, l) {
     this.setz(x, y, z, vx, vy, vz, 0.05 + s * 0.85, l * 1.15, TROPFEN, 0.78); if (Math.random() < 0.10 + s * 0.9) this.setz(x, y, z, vx * 0.75, vy * 0.6, vz * 0.75, 0.10 + s * 1.7, l * 1.9, NEBEL, 0.20 + s * 0.35);
   }
   nebel(x, y, z, vx, vy, vz, s, l, k = 0.3) { this.setz(x, y, z, vx, vy, vz, s, l, NEBEL, k); }
+  menge(n) { if (n === this.max) return; const A = this.at[0]; for (let i = 0; i < N; i++) A.array[i * 4 + 3] = -99; for (const b of this.at) { b.clearUpdateRanges(); b.needsUpdate = true; } this.max = this.geometry.instanceCount = n; this.i = this.von = this.neu = 0; } // so viele Teilchen gibt es höchstens zugleich
   farbe(k) { this.material.uniforms.c.value.setRGB(0.93, 0.96, 0.98).multiplyScalar(k); }
   step(dt, W) {
-    const u = this.material.uniforms; u.t.value = this.t; u.w.value.copy(W); if (this.neu) { const n = Math.min(N, this.neu), a = this.von; for (const b of this.at) { if (b.updateRanges.length > 12) { b.clearUpdateRanges(); b.addUpdateRange(0, N * 4); } /* three leert die Liste nach dem Hochladen selbst */ if (a + n <= N) b.addUpdateRange(a * 4, n * 4); else { b.addUpdateRange(a * 4, (N - a) * 4); b.addUpdateRange(0, (a + n - N) * 4); } b.needsUpdate = true; } this.von = this.i; this.neu = 0; }
+    const u = this.material.uniforms; u.t.value = this.t; u.w.value.copy(W); if (this.neu) { const N = this.max, n = Math.min(N, this.neu), a = this.von; for (const b of this.at) { if (b.updateRanges.length > 12) { b.clearUpdateRanges(); b.addUpdateRange(0, N * 4); } /* three leert die Liste nach dem Hochladen selbst */ if (a + n <= N) b.addUpdateRange(a * 4, n * 4); else { b.addUpdateRange(a * 4, (N - a) * 4); b.addUpdateRange(0, (a + n - N) * 4); } b.needsUpdate = true; } this.von = this.i; this.neu = 0; }
     this.t += dt;
   }
 }
