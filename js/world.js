@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { REAL, foot } from './spots.js';
 import { Blobs } from './life.js';
 import { lamps } from './houses.js';
+import { tageslicht, BEGINN } from './tageslauf.js';
 import { trees, grassTex, shadeMap, marks } from './trees.js';
 
 // ---------- Tonkurve ----------
@@ -32,6 +33,7 @@ export const LIGHTS = { // fog: Dichte des Nebels, amb: Helligkeit des Wassers
   regen: { cu: 0.70, hell: 0.26, az: 0.5, el: 0.6, zen: [0.20, 0.25, 0.30], hor: [0.44, 0.49, 0.53], sun: [0.85, 0.92, 1], si: 0.9, glow: 0.05, cover: 0.2, exp: 0.85, env: 0.95, fog: 0.0012, amb: 0.72 },
   nebel: { az: 0.9, el: 0.5, zen: [0.62, 0.66, 0.69], hor: [0.74, 0.77, 0.79], sun: [1, 0.97, 0.92], si: 1.1, glow: 0.1, cover: 0.9, exp: 0.85, env: 1, fog: 0.0042, amb: 0.95 },
   grau: { cu: 0.62, hell: 0.52, az: 0.5, el: 0.6, zen: [0.33, 0.40, 0.48], hor: [0.66, 0.71, 0.76], sun: [0.9, 0.93, 1], si: 1.5, glow: 0.12, cover: 0.27, exp: 0.85, env: 1 },
+  lauf: { dyn: true }, // Tageslauf: Werte aus tageslauf.js, sie ändern sich während der Fahrt
 };
 // Die Himmelskuppel liegt als Quadrat in der Textur: Mitte ist der Zenit, der Rand der Horizont. Dort ist sie am feinsten, und nichts läuft oben zu Streifen zusammen
 export const KUPPEL = /* glsl */`
@@ -98,24 +100,38 @@ export class Sky {
     Object.assign(this.sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 60 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.02;
     scene.add(this.sun, this.sun.target);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.fill); // Streulicht: oben vom Himmel, unten vom Wasser zurückgeworfen
-    this.pm = new THREE.PMREMGenerator(renderer);
+    this.pm = new THREE.PMREMGenerator(renderer); this.uhr = BEGINN;
     // Blätter und Gras blenden ihre Kanten über die Deckkraft weich. Die darf nicht im fertigen Bild stehen bleiben, sonst scheint die Seite dahinter durch und ferne Bäume bekommen dunkle Punkte
     const gl = renderer.getContext(); scene.onAfterRender = () => { if (renderer.getRenderTarget()) return; gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); };
   }
   set(name, storm = 0) {
     const key = `${name} ${storm.toFixed(2)}`; if (key === this.key) return; this.key = key; // gleicher Himmel, nichts neu zu malen
-    const L = LIGHTS[name], b = this.bake.uniforms; this.L = L;
+    this.storm = storm; this.L = LIGHTS[name].dyn ? tageslicht(this.uhr, this.lauf ||= {}) : LIGHTS[name]; this.farben(); this.malen(); this.umgebung();
+  }
+  // Farben und Lichter aus this.L
+  farben() {
+    const L = this.L, b = this.bake.uniforms, storm = this.storm;
     this.u.uSun.value.set(Math.cos(L.el) * Math.cos(L.az), Math.sin(L.el), Math.cos(L.el) * Math.sin(L.az));
     this.u.uSunC.value.setRGB(...L.sun).multiplyScalar(L.si / 3.6);
-    b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.hell.value = L.hell || 1; b.cu.value = L.cu ? L.cu + 0.05 * storm : 0; b.cover.value = L.cu ? 0.72 : L.cover - 0.13 * storm; lamps(name === 'abend' ? 1.5 : L.si < 1.2 ? 0.5 : 0); landU.uSd.value.copy(this.u.uSun.value); landU.uSs.value = L.si < 2 ? 0.15 : 0.55; landU.uCs.value = L.si < 2 ? 0.12 : 0.5 + 0.15 * storm;
-    const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping;
-    b.full.value = 0; this.r.setRenderTarget(this.hemi); for (let i = 0; i < 4; i++) { this.hemi.scissorTest = true; this.hemi.scissor.set(0, i * 448, 1792, 448); this.r.setRenderTarget(this.hemi); this.r.render(this.qs, this.cam); } /* in vier Streifen, damit kein einzelner Auftrag die Grafikkarte am Handy zu lange belegt */
-    b.full.value = 1; this.r.setRenderTarget(this.eq); this.r.render(this.qs, this.cam); this.r.setRenderTarget(null);
-    this.r.toneMapping = tm; this.env?.dispose(); this.env = this.pm.fromEquirectangular(this.eq.texture);
-    this.scene.environment = this.env.texture; this.scene.environmentIntensity = L.env;
-    this.fill.color.setRGB(...L.hor); this.fill.groundColor.setRGB(...L.hor.map((v, i) => v * [0.42, 0.55, 0.52][i])); this.fill.intensity = 0.24 + 0.1 * L.si;
+    b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.hell.value = L.hell || 1; b.cu.value = L.cu ? L.cu + 0.05 * storm : 0; b.cover.value = L.cu ? 0.72 : L.cover - 0.13 * storm; lamps(L.el < 0.2 ? 1.5 * ss(0.2, 0.14, L.el) : L.si < 1.2 ? 0.5 : 0); landU.uSd.value.copy(this.u.uSun.value); { const k = L === this.lauf ? ss(0.5, 3.2, L.si) : L.si < 2 ? 0 : 1; landU.uSs.value = 0.15 + 0.4 * k; landU.uCs.value = 0.12 + (0.38 + 0.15 * storm) * k; }
+    const F = L.hor; this.scene.environmentIntensity = L.env; this.fill.color.setRGB(...F); this.fill.groundColor.setRGB(F[0] * 0.42, F[1] * 0.55, F[2] * 0.52); this.fill.intensity = 0.24 + 0.1 * L.si;
     this.sun.color.setRGB(...L.sun); this.sun.intensity = L.si; this.r.toneMappingExposure = L.exp;
-    this.scene.fog = new THREE.FogExp2(new THREE.Color().setRGB(...L.hor).multiplyScalar(0.93), L.fog || 0.00028);
+    const f = this.scene.fog ||= new THREE.FogExp2(0, 0); f.color.setRGB(...F).multiplyScalar(0.93); f.density = L.fog || 0.00028;
+  }
+  // Himmel in Streifen malen, damit kein einzelner Auftrag die Grafikkarte am Handy zu lange belegt. von, bis: Streifen, n: so viele sind es
+  malen(von = 0, bis = 4, n = 4) {
+    const R = this.r, tm = R.toneMapping, h = 1792 / n; R.toneMapping = THREE.NoToneMapping; this.bake.uniforms.full.value = 0; this.hemi.scissorTest = true;
+    for (let i = von; i < bis; i++) { this.hemi.scissor.set(0, i * h, 1792, h); R.setRenderTarget(this.hemi); R.render(this.qs, this.cam); } R.setRenderTarget(null); R.toneMapping = tm;
+  }
+  // Umgebungslicht für alle Oberflächen aus demselben Himmel
+  umgebung() {
+    const R = this.r, tm = R.toneMapping; R.toneMapping = THREE.NoToneMapping; this.bake.uniforms.full.value = 1; R.setRenderTarget(this.eq); R.render(this.qs, this.cam); R.setRenderTarget(null); R.toneMapping = tm;
+    this.env = this.pm.fromEquirectangular(this.eq.texture, this.env || null); this.scene.environment = this.env.texture;
+  }
+  // Tageslauf: Die Uhr läuft weiter, je Bild entsteht ein schmaler Streifen Himmel neu. In zwei Sekunden ist er einmal durch, so sieht man keinen Wechsel. Liefert true, wenn auch das Umgebungslicht neu ist
+  tick(dt) {
+    if (this.L !== this.lauf || !this.lauf) return false; this.uhr += dt; tageslicht(this.uhr, this.L); this.farben(); this.acc = Math.min(4, (this.acc || 0) + dt * 32); for (; this.acc >= 1; this.acc--) { this.str = ((this.str || 0) + 1) % 64; this.malen(this.str, this.str + 1, 64); }
+    this.ut = (this.ut || 0) + dt; if (this.ut < 6) return false; this.ut = 0; this.umgebung(); return true;
   }
   follow(p, cam) { this.dome.position.copy(cam); this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.u.uSun.value, 30); }
 }

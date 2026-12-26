@@ -1,0 +1,23 @@
+// Qualitätsstufen: Was ein Bild kosten darf. Die Physik bleibt in allen Stufen dieselbe.
+// aufl: höchste Auflösung (Bildpunkte je CSS-Pixel), netz: Feinheit der Wasserfläche, schaum: Kantenlänge der Schaumkarte, schatten: der Schattenkarte, gischt: Teilchen,
+// spiegel: Fahrer und Kite spiegeln sich, Foil und Beine scheinen durchs Wasser, fern: ferne Wellen je Bildpunkt, ringe: Bugwellen und Ringe laufen übers Wasser, glanz: Sonne und Glitzern überstrahlen
+export const STUFE = {
+  niedrig: { n: 'Niedrig', d: 'Für ältere Handys und schwache Rechner', aufl: 1, netz: 240, schaum: 256, schatten: 512, gischt: 500, spiegel: false, fern: false, ringe: false, glanz: false },
+  mittel: { n: 'Mittel', d: 'Für die meisten Handys', aufl: 2, netz: 240, schaum: 256, schatten: 1024, gischt: 1000, spiegel: false, fern: false, ringe: true, glanz: false },
+  hoch: { n: 'Hoch', d: 'Für Laptops und Rechner', aufl: 2, netz: 480, schaum: 512, schatten: 1024, gischt: 1500, spiegel: true, fern: true, ringe: true, glanz: true },
+  ultra: { n: 'Ultra', d: 'Für starke Grafikkarten', aufl: 3, netz: 640, schaum: 1024, schatten: 2048, gischt: 2600, spiegel: true, fern: true, ringe: true, glanz: true },
+};
+const REIHE = Object.keys(STUFE), LANGSAM = 0.024, FLOTT = 0.0185, FENSTER = 90; // Sekunden je Bild, Bilder je Messung
+// Automatik: misst die Bildzeit und geht eine Stufe tiefer, wenn es ruckelt, danach mit der Auflösung herunter. Läuft es lange flüssig, versucht sie es wieder höher.
+// Eine Stufe, die schon einmal zu langsam war, probiert sie nicht noch einmal: Sonst schwankt das Bild ständig
+export class Automatik {
+  constructor(handy) { this.start = handy ? 'mittel' : 'hoch'; this.stufe = this.start; this.teil = 1; this.n = 0; this.s = 0; this.gut = 0; this.zu = new Set(); }
+  // raw: Sekunden seit dem letzten Bild. Liefert true, wenn sich etwas geändert hat
+  bild(raw) {
+    if (raw > 0.5) return false; this.n++; this.s += raw; if (this.n < FENSTER) return false; const m = this.s / this.n, dauer = this.s; this.n = this.s = 0; const i = REIHE.indexOf(this.stufe);
+    if (m > LANGSAM) { this.gut = 0; if (i > 0 && this.teil === 1) { this.zu.add(this.stufe); this.stufe = REIHE[i - 1]; return true; } if (this.teil > 0.65) { this.zu.add(`${this.stufe} ${this.teil}`); this.teil = Math.max(0.65, this.teil * 0.85); return true; } return false; }
+    this.gut = m < FLOTT ? this.gut + dauer : 0; if (this.gut < 25) return false; this.gut = 0;
+    if (this.teil < 1) { const t = Math.min(1, this.teil / 0.85 + 1e-9); if (this.zu.has(`${this.stufe} ${t > 0.99 ? 1 : t}`)) return false; this.teil = t > 0.99 ? 1 : t; return true; }
+    const h = REIHE[i + 1]; if (!h || i + 1 > REIHE.indexOf(this.start) || this.zu.has(h)) return false; this.stufe = h; return true;
+  }
+}

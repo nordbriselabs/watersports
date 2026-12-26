@@ -9,24 +9,12 @@ import { kraus, schaum } from './muster.js';
 export const WAKE = 256, WAKE_M = 64;
 export class Water {
   constructor(scene, sky, waves, seg, foamSize) {
-    this.wake = new Uint8Array(WAKE * WAKE); this.wt = new THREE.DataTexture(this.wake, WAKE, WAKE, THREE.RedFormat);
+    const geo = this.netz(seg), g = this.g; this.wake = new Uint8Array(WAKE * WAKE); this.wt = new THREE.DataTexture(this.wake, WAKE, WAKE, THREE.RedFormat);
     this.wt.wrapS = this.wt.wrapT = THREE.RepeatWrapping; this.wt.magFilter = this.wt.minFilter = THREE.LinearFilter;
-    // Netz: in der Mitte ein feines Quadrat, außen Ringe, die vom Quadrat zum Kreis werden und mit der Entfernung wachsen.
-    // Jeder Ring ist um einen festen Anteil seines Abstands breiter als der davor, so bleibt das Netz im Bild überall etwa gleich fein
-    this.R = 5000; this.seg = seg; const S = seg, n = S / 4, d = this.snap = 1 / 3, h = n / 2 * d, g = this.g = seg > 400 ? 0.02 : 0.045, rad = [h]; while (rad[rad.length - 1] < this.R) { const r = rad[rad.length - 1]; rad.push(r + Math.max(d, r * g)); }
-    const M = rad.length - 1, p = new Float32Array(((n + 1) * (n + 1) + M * S) * 3), ix = new Uint32Array((n * n + M * S) * 6), rand = [], sm = t => t * t * (3 - 2 * t); let k = 0, q = 0;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { p[k++] = (i / n * 2 - 1) * h; p[k++] = 0; p[k++] = (j / n * 2 - 1) * h; }
-    for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) rand.push([[i, 0], [n, i], [n - i, n], [0, n - i]][e]);
-    const at = (j, i) => (j ? (n + 1) * (n + 1) + (j - 1) * S + i % S : rand[i % S][1] * (n + 1) + rand[i % S][0]), tri = (a, b, c) => { // Oberseite nach oben
-      const ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 2] - p[a * 3 + 2], vx = p[c * 3] - p[a * 3], vz = p[c * 3 + 2] - p[a * 3 + 2]; ix[q++] = a; if (uz * vx - ux * vz > 0) { ix[q++] = b; ix[q++] = c; } else { ix[q++] = c; ix[q++] = b; } };
-    for (let j = 1; j <= M; j++) for (let i = 0; i < S; i++) { const [a, b] = rand[i], x = a / n * 2 - 1, z = b / n * 2 - 1, l = Math.hypot(x, z), t = sm(Math.min(1, j / 70)), r = rad[j]; p[k++] = r * (x + (x / l - x) * t); p[k++] = 0; p[k++] = r * (z + (z / l - z) * t); }
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; tri(a, a + n + 1, a + 1); tri(a + 1, a + n + 1, a + n + 2); }
-    for (let j = 0; j < M; j++) for (let i = 0; i < S; i++) { const a = at(j, i), b = at(j, i + 1), c = at(j + 1, i), e = at(j + 1, i + 1); tri(a, c, b); tri(b, c, e); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -55,7 +43,7 @@ export class Water {
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
       ${CLOUD}
-      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe;
+      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; for(int i=0;i<4;i++){ vec2 d=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*.0016; o+=step(unpackRGBAToDepth(texture2D(uSm,s.xy+d)),z); } return o*.25*smoothstep(.49,.42,max(e.x,e.y)); }
@@ -80,6 +68,7 @@ export class Water {
         float bw=exp(-bd*7.); if(bw>.01){ vec3 bn=vec3(sign(bl.x)*(1.-smoothstep(.5,1.,bz)),0.,sign(bl.z)*smoothstep(.55,1.,bz))*mat3(uBd); dn-=bn.xz*bw*(.12+.5*uBv)*(.5+.9*n1.x+.8*n0.y); }
         // Schaum: nahe am Fahrer aus der Karte, weiter weg aus der Wellenhöhe geschätzt. h ist die Rangliste: Wo sie hoch ist, hält sich Schaum am längsten
         vec2 fe=abs(vQ-uC); float in1=1.-smoothstep(${(FOAM_M * 0.36).toFixed(1)},${(FOAM_M * 0.47).toFixed(1)},max(fe.x,fe.y)); vec2 fm=texture2D(uFm,vQ/${FOAM_M}.).rg*in1;
+        if(uRi>.5&&dist<70.&&in1>0.){ vec2 fq=vQ/${FOAM_M}., d=vec2(uTx,0.); vec2 rg=vec2(textureLod(uFm,fq+d,0.).b-textureLod(uFm,fq-d,0.).b,textureLod(uFm,fq+d.yx,0.).b-textureLod(uFm,fq-d.yx,0.).b)/(2.*uTx*${FOAM_M}.); dn+=clamp(rg,-.4,.4)*1.7*in1*smoothstep(70.,40.,dist); } // Bugwellen und Ringe
         float wl=dot(p,uWind), wq=dot(p,wp); vec2 brk=texture2D(uFt,vec2(wl*.0075+uT*.0016,wq*.0145)).ga; /* Schaumkronen sind in Windrichtung gestreckt */ float bk=brk.x*.6+brk.y*.4, th=mix(.75,.3,uCap)-.1*vG;
         float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,hC/uHs)*smoothstep(.62-.3*uCap,.82-.3*uCap,bk)*(1.-in1); vec4 f1=texture2D(uFt,p*.117+n1*.05), f2=texture2D(uFt,rc*p*.31+n1*.09+n0*.03), f3=texture2D(uFt,p*1.9); // Weißwasser der Brandung: vorn und hinten ausgefranst, nach hinten löst es sich in Flecken auf
         float wz=vF.x*smoothstep(.10,.62,vF.x*1.15+(f1.a-.5)*.75+(bk-.5)*.9), fr=max(min(fm.r,mix(1.,wz/max(vF.x,.05),step(.05,vF.x)*.8)),max(wz,cap)), la=max(fm.g,fr);
@@ -108,13 +97,13 @@ export class Water {
         float up=clamp(hC/uHs*.9+.35,0.,1.3)+clamp(vF.w*.45,0.,.35), /* Brandungswelle */ back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
         float lit=.5+.5*max(dot(N,uSun),0.), slope=1.-N.y*N.y;
         float wa=clamp(vF.w*.34,0.,1.); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
-        float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.8*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
+        float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
         vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd;
         // Was unter Wasser liegt (Foil, Brett, Beine, Bojen), scheint gebrochen und vom Wasser gefärbt durch, je tiefer, desto schwächer
         if(uNah>.5&&dist<60.){ vec2 sc=gl_FragCoord.xy*uRes.xy, ru=sc+N.xz*.018; float zw=perspectiveDepthToViewZ(gl_FragCoord.z,uRes.z,uRes.w), pa=zw-perspectiveDepthToViewZ(texture2D(uUd,ru).x,uRes.z,uRes.w); vec4 uo=texture2D(uUw,ru);
           if(uo.a<.5||pa<0.){ ru=sc; uo=texture2D(uUw,ru); pa=zw-perspectiveDepthToViewZ(texture2D(uUd,ru).x,uRes.z,uRes.w); }
           if(uo.a>.5&&pa>0.) un=mix(un,uo.rgb*exp(-pa*vec3(1.1,.5,.6))+un*(1.-exp(-pa*vec3(1.1,.5,.6)))*.6,exp(-pa*.55)*(1.-fo)); }
-        vec3 c=mix(un,refl,F)+spec*(1.-sh)*cl*cl; c*=1.-.3*uCs*(1.-cl); if(!gl_FrontFacing) c=mix(c,uShal*uAmb*(1.5+1.2*uSunC*back)+f1.r*.12,.75*(1.-.85*fo)); // unter der Lippe leuchtet das Wasser durch
+        vec3 c=mix(un,refl,F)+spec*(1.-sh)*cl*cl; c*=1.-.14*uCs*(1.-cl); if(!gl_FrontFacing) c=mix(c,uShal*uAmb*(1.5+1.2*uSunC*back)+f1.r*.12,.75*(1.-.85*fo)); // unter der Lippe leuchtet das Wasser durch
         c*=1.-.45*exp(-bd*14.)*step(bd,8.); // dicht am Brett ist das Wasser dunkel, dort verdeckt es den Himmel
         float ld=length(vP.xz-(uPl.xz-uSun.xz/max(uSun.y,.25)*.7)); c*=1.-uShadow*.38*exp(-ld*ld*1.5)*smoothstep(1.4,3.5,uPl.y-vP.y); /* hoch in der Luft zeigt ein Fleck, wo man landet */
         // Schaum hat Körper: ein zweiter Blick in Richtung Sonne gibt den Bläschenhaufen Licht und Schatten
@@ -130,12 +119,26 @@ export class Water {
     }));
     this.m.frustumCulled = false; this.m.renderOrder = 1; scene.add(this.m); this.parts = [];
   }
+  netz(seg) {
+    // Netz: in der Mitte ein feines Quadrat, außen Ringe, die vom Quadrat zum Kreis werden und mit der Entfernung wachsen.
+    // Jeder Ring ist um einen festen Anteil seines Abstands breiter als der davor, so bleibt das Netz im Bild überall etwa gleich fein
+    const R = 5000; this.seg = seg; const S = seg, n = S / 4, d = this.snap = 1 / 3, h = n / 2 * d, g = this.g = seg > 400 ? 0.02 : 0.045, rad = [h]; while (rad[rad.length - 1] < R) { const r = rad[rad.length - 1]; rad.push(r + Math.max(d, r * g)); }
+    const M = rad.length - 1, p = new Float32Array(((n + 1) * (n + 1) + M * S) * 3), ix = new Uint32Array((n * n + M * S) * 6), rand = [], sm = t => t * t * (3 - 2 * t); let k = 0, q = 0;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { p[k++] = (i / n * 2 - 1) * h; p[k++] = 0; p[k++] = (j / n * 2 - 1) * h; }
+    for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) rand.push([[i, 0], [n, i], [n - i, n], [0, n - i]][e]);
+    const at = (j, i) => (j ? (n + 1) * (n + 1) + (j - 1) * S + i % S : rand[i % S][1] * (n + 1) + rand[i % S][0]), tri = (a, b, c) => { // Oberseite nach oben
+      const ux = p[b * 3] - p[a * 3], uz = p[b * 3 + 2] - p[a * 3 + 2], vx = p[c * 3] - p[a * 3], vz = p[c * 3 + 2] - p[a * 3 + 2]; ix[q++] = a; if (uz * vx - ux * vz > 0) { ix[q++] = b; ix[q++] = c; } else { ix[q++] = c; ix[q++] = b; } };
+    for (let j = 1; j <= M; j++) for (let i = 0; i < S; i++) { const [a, b] = rand[i], x = a / n * 2 - 1, z = b / n * 2 - 1, l = Math.hypot(x, z), t = sm(Math.min(1, j / 70)), r = rad[j]; p[k++] = r * (x + (x / l - x) * t); p[k++] = 0; p[k++] = r * (z + (z / l - z) * t); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; tri(a, a + n + 1, a + 1); tri(a + 1, a + n + 1, a + n + 2); }
+    for (let j = 0; j < M; j++) for (let i = 0; i < S; i++) { const a = at(j, i), b = at(j, i + 1), c = at(j + 1, i), e = at(j + 1, i + 1); tri(a, c, b); tri(b, c, e); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1)); return geo;
+  }
   // Umgebung als Würfel aufnehmen, damit sich Berge, Dünen und Bäume im Wasser spiegeln (eine Seite pro Bild)
   reflect(R, scene, x, z, hide, all) {
     if (!this.cube) { this.cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); this.cc = new THREE.CubeCamera(0.5, 9000, this.cube); this.cc.coordinateSystem = R.coordinateSystem; this.cc.updateCoordinateSystem(); this.face = 6;
       // Der Würfel wird danach auf dieselbe Kuppel umgezeichnet wie der Himmel: ein einfaches Bild statt sechs Seiten mit Nähten
       const o = this.kt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.cube.texture } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v; uniform samplerCube t; void main(){ ${ZURUECK} gl_FragColor=vec4(textureLod(t,d,0.).rgb,1.); }` })); q.frustumCulled = false; this.ks = new THREE.Scene(); this.ks.add(q); this.kc = new THREE.Camera(); this.u.uRef.value = o.texture;  this.rx = 1e9; }
-    if (all) this.face = 0; else if (this.face > 5) { if (Math.hypot(x - this.rx, z - this.rz) < 45) return; this.face = 0; } if (this.face === 0) { this.rx = x; this.rz = z; }
+    if (all) this.face = 0; else if (this.face > 5) { if (!this.neu && Math.hypot(x - this.rx, z - this.rz) < 45) return; this.neu = false; this.face = 0; } if (this.face === 0) { this.rx = x; this.rz = z; }
     const vis = hide.map(o => o.visible), sh = R.shadowMap.autoUpdate; hide.forEach(o => { o.visible = false; }); this.m.visible = false; R.shadowMap.autoUpdate = false; this.cc.position.set(this.rx, 1.6, this.rz); this.cc.updateMatrixWorld(true); const dome = scene.children.find(o => o.renderOrder === -10), dp = dome.position.clone(); dome.position.copy(this.cc.position);
     do { R.setRenderTarget(this.cube, this.face); R.render(scene, this.cc.children[this.face]); this.face++; } while (all && this.face < 6);
     if (this.face === 6) { R.setRenderTarget(this.kt); R.render(this.ks, this.kc); }
@@ -160,6 +163,10 @@ export class Water {
     R.setRenderTarget(this.pr); R.render(scene, v);
     const m = cam.layers.mask; cam.layers.set(L); R.setRenderTarget(this.ub); R.render(scene, cam); cam.layers.mask = m; this.u.uRes.value.set(1 / S.x, 1 / S.y, cam.near, cam.far);
     R.setRenderTarget(null); R.setClearColor(col, al); R.shadowMap.autoUpdate = sh;
+  }
+  // Feinheit von Netz und Schaumkarte, Bugwellen an oder aus (Qualitätsstufe)
+  fein(seg, schaum, ringe) {
+    if (seg !== this.seg) { const alt = this.m.geometry; this.m.geometry = this.netz(seg); alt.dispose(); this.u.uDk.value = 0.18 * this.g; } this.foam.groesse(schaum); this.u.uTx.value = 1 / schaum; this.u.uRi.value = ringe ? 1 : 0;
   }
   // Sparsam: ohne Spiegelbilder, ohne Durchscheinen und ohne das Nachrechnen des fernen Wassers. Für Handys und langsame Rechner
   spare(an) { this.sparsam = an; this.u.uFe.value = an ? 0 : 1; this.u.uNah.value = an || !this.pr ? 0 : 1; }

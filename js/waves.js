@@ -131,6 +131,11 @@ export class Waves {
     return o;
   }
   height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h + this.shore(q.x, q.z); }
+  // Strömung der Windsee in tiefe m unter der Oberfläche: Die Kreisbahnen der Teilchen werden nach unten kleiner, kurze Wellen reichen kaum hinab
+  strom(x, z, tiefe, o) {
+    const q = this.rest(x, z, tr); let u = 0, v = 0, w = 0; for (const c of this.comp) { if (!c.a) continue; const th = c.k * (c.dx * q.x + c.dz * q.z) - c.ph, s = Math.sin(th), e = Math.exp(-c.k * tiefe), m = SWAY * c.a * c.w * s * e; u += m * c.dx; v += m * c.dz; w -= c.a * SHARP * Math.cos(th) * Math.exp(SHARP * (s - 1)) * c.w * e; }
+    const n = this.env(q.x, q.z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(q.x, q.z))) : 1) * this.sea(q.x, q.z); o.u = u * n; o.v = v * n; o.w = w * n; const S = this.s; if (S.mode === 1) { const h = this.swell(q.x, q.z, tmp).h; o.w += (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 * Math.exp(-tiefe / (2.2 * S.wf)); } /* auch die lange Brandungswelle hebt und senkt das Wasser */ return o;
+  }
   // Höhe in t Sekunden: Die Brandungswelle wandert bis dahin weiter
   ahead(x, z, t) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp, this.ts + t).h + this.shore(q.x, q.z); }
   // Wie ahead, nur läuft auch die Windsee weiter: auf eine Sekunde im Voraus stimmt es auf gut 10 cm
