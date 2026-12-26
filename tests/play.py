@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -400,6 +400,19 @@ ABSPRUNG = """([wind, grad, power, board]) => {
   }
   T.R.render = malen; for (const k of ['vor', 'ab', 'h']) r[k] = +(r[k] / r.n).toFixed(1); r.max = Math.round(r.max); r.weg = Math.round((1 - r.ab / r.vor) * 100); r.rasend = +(schnell / b * 100).toFixed(1); return r;
 }"""
+# Kicker: Am halben Wind fahren, bis der Sprungknopf „Kicker“ zeigt, nach einer Viertelsekunde drücken und bei Grün loslassen.
+# art „ohne“ drückt nur, wenn keine Welle gemeldet ist, „frueh“ lässt zu früh los, „gelb“ kurz vor Grün. warte: Sekunden bis zur ersten Meldung, rampe: Steigen des Wassers unter dem Board beim Abheben in m/s
+KICKER = """([spot, wind, art, board]) => {
+  const malen = T.R.render, D = 1 / 60, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), out = [], knopf = document.getElementById('act'); T.R.render = () => {}; T.cfg.sport = 'kite';
+  for (const lang of [400, 437, 474, 511, 548, 585, 622, 659]) {
+    T.keys.Space = 0; T.inp.pb = false; Object.assign(T.cfg, { sport: 'kite', spot, wind, dir: null, light: 'tag', size: 'passt', kite: 'freeride', board, start: 'wasser' }); T.play(); let nr = 0;
+    const st = () => { const w = Math.atan2(T.W.x, T.W.z), s = Math.sign(wr(T.P.yaw - w)) || 1; T.inp.ax = T.P.air ? 0 : Math.max(-1, Math.min(1, wr(T.P.yaw - w - s * Math.PI / 2) * 2.5)); T.advance(D); if (nr++ % 6 === 0) T.hud(0.1); }, meldet = () => knopf.classList.contains('kicker') && knopf.textContent === 'Kicker';
+    for (let i = 0; i < lang; i++) st(); let t = 0; while (t < 30 && (T.P.air || (art === 'ohne' ? meldet() : !meldet()))) { st(); t += D; } if (t >= 30) { out.push({ warte: null }); continue; }
+    for (let i = 0; i < 15; i++) st(); T.keys.Space = 1; for (let i = 0; i < (art === 'frueh' ? 12 : art === 'gelb' ? Math.round(T.gruen * 0.68) : T.gruen) && !T.P.air; i++) st(); T.keys.Space = 0; let los = 0, steigt = 0; for (; los < 110 && !T.P.air && !(T.dead > 0); los++) { steigt = T.P.B.pt[1].rate; st(); }
+    let h = 0, luft = 0; for (; luft < 20 && T.P.air; luft += D) { st(); h = Math.max(h, T.P.maxh); } T.hud(0.1); out.push({ warte: +t.toFixed(1), h: +h.toFixed(1), luft: +luft.toFixed(1), los: +(los * D).toFixed(2), rampe: +steigt.toFixed(1), sturz: T.dead > 0 ? T.msg() : '', sagt: /Kicker/.test(document.getElementById('msg').textContent) });
+  }
+  T.R.render = malen; return out;
+}"""
 # Tempo je Kurs: Winkel zum wahren Wind in Grad, 90 ist Halbwind, mehr ist Raumwind
 KURSE = """([sport, wind, winkel]) => {
   const cl = x => Math.max(-1, Math.min(1, x)), wr = a => Math.atan2(Math.sin(a), Math.cos(a)); Object.assign(T.cfg, { sport, spot: 'reschensee', wind, light: 'tag', dir: null }); T.play(); const x = T.P.x, z = T.P.z;
@@ -747,7 +760,7 @@ SKALA = """([sport, spot, wind, ex]) => { const draw = T.R.render; T.R.render = 
   const start = w => { T.keys.Space = 0; T.inp.btn = false; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board: 'twintip', sup: 'normal', start: 'wasser' }, ex); T.play(); run(surf ? 60 + w / 3 : 600 + w); };
   const satz = n => W.map(w => { start(w); T.keys.Space = 1; run(n); const K = T.P.K, r = { phi: K ? +(K.phi * K.ks).toFixed(2) : 0, kante: T.P.edge, load: T.P.load, luft0: T.P.air > 0, hz: T.P.hz }; T.keys.Space = 0; for (let i = 0; i < 40 && !T.P.air && !(T.dead > 0); i++) run(1); let h = 0; r.sturz = T.dead > 0 ? T.msg() : ''; for (let i = 0; i < 1500 && T.P.air; i++) { run(1); h = Math.max(h, T.P.maxh); } r.h = h; r.land = T.dead > 0 && !r.sturz; return r; });
   const B = G * 2, m = a => +(a.reduce((x, y) => x + y.h, 0) / a.length).toFixed(2); const frueh = satz(Math.round(B * 0.12)), gelb = satz(Math.round(B * 0.34)), gruen = satz(G), spaet = satz(Math.round(B * 0.88)), zurueck = satz(Math.round(B * 1.5));
-  Object.assign(o, { frueh: m(frueh), gelb: m(gelb), gruen: m(gruen), zurueck: m(zurueck), sturz: spaet.filter(r => r.sturz.startsWith('Zu spät')).length, ab: spaet.filter(r => r.luft0).length, falsch: [...frueh, ...gelb, ...gruen, ...zurueck].filter(r => r.sturz || r.land).length, load: Math.min(...gruen.filter(r => !r.luft0).map(r => r.load)), phi: gruen.map(r => r.phi), phiZurueck: zurueck.map(r => r.phi), kante: [frueh, gruen].map(a => +Math.max(...a.map(r => r.kante)).toFixed(2)) });
+  Object.assign(o, { frueh: m(frueh), gelb: m(gelb), gruen: m(gruen), zurueck: m(zurueck), sturz: spaet.filter(r => r.sturz.startsWith('Zu spät')).length, ab: spaet.filter(r => r.luft0 || !r.hz && !r.sturz).length /* eine Welle hob ihn vor dem Loslassen vom Wasser, auch wenn er schon wieder gelandet ist */, falsch: [...frueh, ...gelb, ...gruen, ...zurueck].filter(r => r.sturz || r.land).length, load: Math.min(...gruen.filter(r => !r.luft0).map(r => r.load)), phi: gruen.map(r => r.phi), phiZurueck: zurueck.map(r => r.phi), kante: [frueh, gruen].map(a => +Math.max(...a.map(r => r.kante)).toFixed(2)) });
   let an = 0; for (const w of W) { start(w); T.keys.Space = 1; an = 0; for (let i = 0; i < B * 3 + 60; i++) { run(1); if (T.P.hz) an = i / B; if (T.P.air || T.dead > 0) break; } if (!T.P.air || an > 2.9) break; } /* hebt ihn eine Welle von selbst vom Wasser, zählt der Versuch nicht */ o.ende = +an.toFixed(1); o.ohneStrafe = !T.P.hz && !(T.dead > 0); T.keys.Space = 0; run(20); o.keinSprung = !T.P.air && !(T.dead > 0); // nie losgelassen
   start(0); T.launch(4); if (sport === 'kite') T.P.hop = true; run(5); T.keys.Space = 1; for (let i = 0; i < 600 && T.P.air; i++) run(1); run(8); o.nachLandung = T.P.hz > 0 || T.dead > 0; T.keys.Space = 0; // vor der Landung gedrückt
   T.R.render = draw; return o; }"""
@@ -948,6 +961,17 @@ def main():
             r = page.evaluate(BLIND); print("Blind durchs Feld:", r)
             if r["eng"] < 5 or r["stoss"] > 3: errors.append(f"Blind durchs Feld: {r}")
         if ARGS.teil in (None, "skala"): skala(page, errors)
+        if ARGS.teil in (None, "kicker"): # Eine steile Welle ist eine Rampe: Bei Sturm geht es in Brouwersdam rund 20 m hoch, ohne Welle bleibt der Sprung, wie er war
+            for spot, wind, art, board, (tief, hoch), spitze in (("brouwersdam", 33, "mit", "twintip", (13, 21), 20), ("brouwersdam", 33, "mit", "direct", (9, 18), 14), ("brouwersdam", 25, "mit", "twintip", (9.5, 14.5), 12), ("brouwersdam", 33, "ohne", "twintip", (4, 11), 0), ("brouwersdam", 33, "frueh", "twintip", (0, 3), 0), ("brouwersdam", 33, "gelb", "twintip", (1, 6), 0)):
+                r = page.evaluate(KICKER, [spot, wind, art, board]); da = [x for x in r if x["warte"] is not None]; hm = [x["h"] for x in da] or [0]; schnitt = sum(hm) / len(hm); print(f"Kicker {spot} {wind} kn {board}, {art}: im Mittel {schnitt:.1f} m, höchstens {max(hm)} m, {r}")
+                if len(da) < (8 if wind == 33 else 5) or sum(bool(x["sturz"]) for x in da) > 0 or not tief <= schnitt <= hoch or not spitze <= max(hm) <= 25: errors.append(f"Kicker {spot} {wind} kn {board}, {art}: {schnitt:.1f} m im Mittel, höchstens {max(hm)} m: {r}")
+                if art != "ohne" and sum(x["sagt"] for x in da) < (len(da) - 1 if art == "mit" else 0) or art in ("frueh", "gelb") and any(x["sagt"] or x["los"] > 0.1 for x in da): errors.append(f"Kicker {spot} {wind} kn {board}, {art}: Meldung nach der Landung oder Wartezeit stimmt nicht {[(x['sagt'], x['los']) for x in da]}")
+                if art == "mit" and (sum(x["rampe"] for x in da) / max(1, len(da)) < 0.8 or any(x["los"] > 1.6 or x["luft"] > 12 for x in da)): errors.append(f"Kicker {spot} {wind} kn {board}: hebt nicht an der Welle ab {r}")
+            for spot, wind, board in (("brouwersdam", 12, "twintip"), ("lauterbourg", 33, "twintip")): # zu kleine Wellen
+                r = page.evaluate(KICKER, [spot, wind, "mit", board]); print(f"Kein Kicker {spot} {wind} kn {board}: {r}")
+                if any(x["warte"] is not None for x in r): errors.append(f"Kicker gemeldet, wo keiner ist: {spot} {wind} kn {board} {r}")
+            r = page.evaluate("""() => { const malen = T.R.render, k = document.getElementById('act'), o = {}; T.R.render = () => {}; for (const sport of ['wind', 'wing', 'surf', 'sup']) { Object.assign(T.cfg, { sport, spot: 'brouwersdam', wind: 33, dir: null, start: 'wasser' }); T.play(); o[sport] = 0; for (let i = 0; i < 20; i++) { T.advance(1 / 60); T.hud(0.1); o[sport] += k.classList.contains('kicker') || k.textContent === 'Kicker'; } } T.R.render = malen; return o; }""")
+            if any(r.values()): errors.append(f"Kicker ohne Kite gemeldet: {r}")
         if ARGS.teil in (None, "absprung"): # Beim Laden kostet die Kante Tempo, und bei Sturm ist auf dem Twintip bei gut 60 km/h Schluss
             weg = []
             for wind, grad, power in ((12, 90, 0), (12, 110, 0), (18, 90, 0), (18, 110, 0), (25, 90, 0), (25, 110, 0), (25, 110, 1), (33, 90, 0), (33, 110, 0), (33, 110, 1), (33, 125, 1)):
