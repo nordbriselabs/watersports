@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "offline", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -550,7 +550,7 @@ def wizard(page, errors):
     page.evaluate("T.R.setPixelRatio(1), document.getElementById('load')?.remove()"); soll(step(), "haupt")
     page.click("#go"); spielt(); page.evaluate("T.play()"); page.click("#bm"); page.click("#blatt >> text=Ins Menü"); soll(step(), "haupt") # ein Tipp bis ins Spiel
     page.click("[data-v=wind]"); page.click("#go"); spielt(); soll(page.evaluate("T.cfg.sport"), "wind"); page.evaluate("T.menu()") # zwei Tipps mit anderer Sportart, auch solange das Revier noch lädt
-    page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 7)
+    page.click("[data-v=kite]"); page.wait_for_function("T.cfg.sport === 'kite'", timeout=5000); soll(step(), "haupt"); soll(page.locator("#wb [data-go]").count(), 8)
     page.click("[data-go=spot]"); soll([page.locator("#go").is_hidden(), page.locator("#wback").is_hidden()], [True, False]); page.click("#wback"); soll(step(), "haupt"); page.click("[data-go=spot]"); page.click("[data-v=lauterbourg]"); haupt(); page.click("[data-go=wind]"); page.click('[data-v="25"]'); soll(step(), "haupt"); soll(wert("wind"), "Stark, 25 Knoten")
     page.click("[data-go=dir]"); soll([page.locator("#go").inner_text(), page.locator("#wback").is_hidden()], ["Fertig", True]); b = page.locator(".dial canvas").bounding_box(); page.mouse.click(b["x"] + b["width"] - 12, b["y"] + b["height"] / 2)
     soll(page.evaluate("T.cfg.dir"), 90); page.keyboard.press("ArrowRight") if page.evaluate("document.querySelector('.dial canvas').focus(), true") else None
@@ -567,7 +567,7 @@ def wizard(page, errors):
     soll(page.evaluate("[...document.querySelectorAll('.quelle a')].every(a => a.href.startsWith('https://') && a.target === '_blank')"), True); soll(page.locator("#wq").is_hidden(), True); page.click("#go"); soll(step(), "haupt"); soll(page.evaluate("[...document.querySelectorAll('#recht a')].map(a => a.textContent + ' ' + a.href)"), [f"{n} https://nordbriselabs.de/{n.lower()}.html" for n in ("Impressum", "Datenschutz")])
     for w, h in ((320, 568), (390, 664), (667, 331), (844, 390)): # nichts ragt seitlich heraus, alles ist erreichbar
         page.set_viewport_size({"width": w, "height": h})
-        for s in ("haupt", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "wind tricks", "wing tricks", "surf haupt", "surf tricks", "sup tricks", "sup haupt", "sup sup"):
+        for s in ("haupt", "spot", "wind", "dir", "light", "mat", "kite", "tricks", "quellen", "tag", "wind tricks", "wing tricks", "surf haupt", "surf tricks", "sup tricks", "sup haupt", "sup sup"):
             r = page.evaluate("s => { const [sp, se] = s.includes(' ') ? s.split(' ') : ['kite', s]; s = se; Object.assign(T.cfg, { sport: sp, spot: sp === 'surf' ? 'brouwersdam' : 'reschensee' }); T.setup(); T.wizard.show(s); const m = document.getElementById('menu'), k = m.getBoundingClientRect(); return [...m.querySelectorAll('button, canvas, .tile b, h1, .quelle, .quelle a, #recht a')].filter(e => e.offsetParent && (q => q.right > k.right + 1 || q.left < -1 || q.top + m.scrollTop < -1 || q.bottom + m.scrollTop > m.scrollHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent || e.tagName); }", s)
             if r: errors.append(f"Wizard {w}x{h} {s}: außerhalb {r}")
             if s.endswith("haupt") and not page.evaluate("(q => q.top >= 0 && q.bottom <= innerHeight)(document.getElementById('go').getBoundingClientRect())"): errors.append(f"Wizard {w}x{h} {s}: Aufs Wasser nicht im Bild")
@@ -886,6 +886,9 @@ def main():
                 page.evaluate("l => { T.cfg.light = l; T.play(); for (let i = 0; i < 5; i++) { T.advance(1 / 60); T.draw(1 / 60); } T.cfg.light = 'tag'; }", light)
         if ARGS.teil in (None, "tasten"): tasten(b, page, errors)
         if ARGS.teil in (None, "pause"): ablauf.pause(b, serve, errors)
+        if ARGS.teil in (None, "tagesfahrt"): ablauf.tagesfahrt(b, serve, errors)
+        for teil, arten in (("tagesfahrt2", ["kite"]), ("tagesfahrt3", ["wing", "wind", "sup"])):
+            if ARGS.teil in (None, teil): ablauf.tagesfahrt2(b, serve, errors, arten)
         if ARGS.teil in (None, "kurzhalse"):
             for wind, board in ((12, "twintip"), (18, "twintip"), (25, "twintip"), (33, "twintip"), (18, "direct"), (12, "foil")):
                 rs, ab, zu = page.evaluate(KURZHALSE, [wind, board]); sw = [r["t"] for r in rs if r["sw"]]; print(f"Halse am Stick {board} {wind} kn: aus dem Switch {min(sw)} bis {max(sw)} s, sonst bis {max(r['t'] for r in rs if not r['sw'])} s, mindestens {min(r['v'] for r in rs)} km/h")

@@ -5,11 +5,12 @@ export const DAUER = 120, BONUS = 500, NACHSPIEL = 10; // Sekunden, Punkte je Au
 const WOCHE = ['kite', 'wing', 'kite', 'wind', 'kite', 'sup', 'kite']; // ab Sonntag. Kitefun ist ein Kiteverein. Surfen fehlt, dort gibt es keine Bojen
 // Je Revier: Wind, Bojen, Sprunghöhe (m) und Tempo (km/h), die ein sicherer Fahrer dort in zwei Minuten schafft. Gemessen mit tests/play.py --teil tagesfahrt2
 const ORTE = {
-  kite: [['brouwersdam', 18, 4, 4.5, 45], ['lauterbourg', 18, 4, 2.5, 40], ['gold', 25, 4, 5, 50], ['epplesee', 25, 4, 3, 45], ['ellenbogen', 18, 4, 4.5, 45], ['reschensee', 18, 4, 3.5, 40]],
-  wing: [['epplesee', 18, 3, 1, 32], ['brouwersdam', 18, 3, 1.5, 35], ['gold', 25, 3, 2, 38], ['lauterbourg', 25, 3, 1.5, 35]],
-  wind: [['gold', 25, 4, 1.5, 45], ['brouwersdam', 25, 4, 1.5, 42], ['ellenbogen', 25, 4, 1.5, 45], ['reschensee', 25, 4, 1.5, 38]],
+  kite: [['brouwersdam', 18, 5, 4.5, 45], ['lauterbourg', 18, 5, 2.5, 40], ['gold', 25, 5, 5, 50], ['epplesee', 25, 5, 3, 45], ['ellenbogen', 18, 5, 4.5, 45], ['reschensee', 18, 5, 3.5, 40]],
+  wing: [['epplesee', 25, 4, 1.5, 35], ['brouwersdam', 18, 4, 1.3, 35], ['gold', 25, 4, 2, 38], ['lauterbourg', 25, 4, 1.5, 35]],
+  wind: [['gold', 25, 5, 1.5, 45], ['brouwersdam', 25, 5, 1.5, 42], ['ellenbogen', 25, 5, 1.5, 45], ['reschensee', 25, 5, 1.2, 38]],
   sup: [['lauterbourg', 12, 4, 0, 11], ['gold', 12, 4, 0, 11], ['reschensee', 12, 4, 0, 11], ['epplesee', 12, 4, 0, 11], ['ellenbogen', 12, 4, 0, 11]],
 };
+export const ZIELE = c => { const [, , bojen, hoehe, tempo] = ORTE[c.sport].find(o => o[0] === c.spot); return { bojen, hoehe, tempo }; }; // für den Test
 // Trickleiste des Tages und daraus oder dazu die Tricks, die als Aufgabe kommen. Auf dem SUP gehen nur Tricks auf dem Wasser
 const LEISTE = { kite: ['g', 'b', 'f', 'o', 'd', 'bl'], wing: ['h', 'g', 's', 'r', 'b', 'f'], wind: ['h', 't', 's', 'f', 'b'], sup: ['pv', 'pw', 'eb', 'ht', 'k3'] };
 const GEFRAGT = { kite: ['g', 'b', 'f', 'o', 'l', 'bg', 'tg'], wing: ['h', 'g', 's', 'of', 'tg'], wind: ['h', 'of', 't', 's'], sup: ['pv', 'pw', 'eb', 'ht'] };

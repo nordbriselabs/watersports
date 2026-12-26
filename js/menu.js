@@ -1,6 +1,8 @@
 // Menü: eine Startseite mit Sportart, allen Einstellungen und dem Knopf zum Losfahren. Jede Einstellung öffnet eine eigene Seite und führt nach der Wahl hierher zurück
 import { umriss } from './kites.js';
 import { QUELLEN } from './quellen.js';
+import { aufgabenListe } from './blatt.js';
+import { BONUS } from './tagesfahrt.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -51,7 +53,7 @@ export function createMenu(g) {
   const list = (k, items) => items.map(([v, name, sub]) => tile(k, v, name, sub, () => { set(k, v); show('haupt'); }));
 
   const BODY = {
-    haupt: () => ['Was fährst du?', grid('sport', SPORTARTEN.map(v => tile('sport', v, g.SPORTS[v].n, '', b => { busy = pick('sport', v, b); }))), grid('two sum', felder().map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => show(k); return b; })), stand(true)],
+    haupt: () => ['Was fährst du?', heute(), grid('sport', SPORTARTEN.map(v => tile('sport', v, g.SPORTS[v].n, '', b => { busy = pick('sport', v, b); }))), grid('two sum', felder().map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => show(k); return b; })), stand(true)],
     spot: () => ['Wohin geht es?', grid('two', (cfg.sport === 'surf' ? ['fluss', ...THUMBS.filter(v => g.SPOTS[v].wave)] : THUMBS).map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); if (v !== 'fluss') { const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); } return b; }))],
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${(cfg.board === 'foil' && +v === g.FOILWIND ? g.KITE[cfg.kite].foil : g.KITE[cfg.kite].m[v])[1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
@@ -59,6 +61,7 @@ export function createMenu(g) {
     sup: () => ['Welches Board?', grid('', list('sup', Object.entries(SUP).map(([v, [n, s]]) => [v, n, s])))],
     mat: () => { const zeig = (k, v, n, s) => { const b = tile(k, v, n, s, () => { set(k, v); show('mat'); }); b.prepend(bild(k, v)); return b; }; return ['Welches Material?', grid('two', Object.entries(g.KITE).map(([v, o]) => zeig('kite', v, o.n, o.d))), grid('two', bretter().map(([v, [n, s]]) => zeig('board', v, n, s)))]; },
     kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return [g.SPOTS[cfg.spot].strand ? 'Kitegröße und Start' : 'Welche Kitegröße?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s}`, again('size', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
+    tag: () => { const t = g.tages.tag(), r = g.tages.rekord(t.key), zahl = v => v.toLocaleString('de-DE'); return ['Tagesfahrt', el('p', 'datum', t.name), el('p', 'wahl', `${ort(t.cfg)}, ${t.cfg.wind} Knoten, ${WEATHER[t.cfg.light][0]}`), el('h2', '', 'Drei Aufgaben, zwei Minuten'), aufgabenListe(t.aufgaben.map(a => [false, a.text])), el('p', 'regel', `Jede Aufgabe bringt ${BONUS} Punkte, dazu zählen Bojen, Sprünge und Tricks. Aufgaben, Revier und Bojen sind heute für alle gleich.`), ...(r ? [el('p', 'regel', `Dein Rekord heute: ${zahl(r.punkte)} Punkte, ${r.geschafft} von 3 Aufgaben`)] : [])]; },
     quellen: () => ['Quellen', ...QUELLEN.flatMap(([titel, teile]) => [el('h2', '', titel), ...teile.map(t => { const p = el('p', 'quelle'); p.append(...t.map(x => { if (typeof x === 'string') return x; const a = el('a', '', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; return a; })); return p; })])],
     tricks: () => {
       const B = g.buch, zahl = $('wz'), auf = el('button', 'tile'), auto = el('button', 'typ', 'Auswahl dem Spiel überlassen'), T = [];
@@ -69,6 +72,9 @@ export function createMenu(g) {
       auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' && cfg.board !== 'twintip' ? 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', cfg.sport === 'sup' ? 'Markierte Tricks stehen im Menü hinter dem Knopf „Tricks“. Antippen wählt aus oder ab.' : 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
     },
   };
+
+  const ort = c => `${g.SPORTS[c.sport].n}, ${g.SPOTS[c.spot].name}`;
+  function heute() { const t = g.tages.tag(), r = g.tages.rekord(t.key), e = el('button', 'heute'), s = el('span'); s.append(el('b', '', 'Tagesfahrt'), el('small', '', `Heute ${ort(t.cfg)}${r ? `. Dein Rekord: ${r.punkte.toLocaleString('de-DE')}` : ''}`)); e.append(s, el('i', '', '›')); e.dataset.go = 'tag'; e.onclick = () => show('tag'); return e; }
 
   function stand(knopf) { // Level und Weg bis zum nächsten, auf der Startseite als Knopf zum Trickbuch
     const p = g.buch.stand(), e = el(knopf ? 'button' : 'div', 'stand'), t = el('span'), i = el('i'), n = g.buch.alle.filter(g.buch.frei).length; i.style.setProperty('--x', `${p.teil * 100}%`);
@@ -95,15 +101,16 @@ export function createMenu(g) {
   }
 
   function show(s) {
-    if (!felder().includes(s) && s !== 'tricks' && s !== 'quellen') s = 'haupt'; const a = document.activeElement, bleibt = s === step && $('wb').contains(a) && a.dataset.v ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : '', neu = s !== step; step = s; const [title, ...body] = BODY[s](), haupt = s === 'haupt', h = $('wt');
+    if (!felder().includes(s) && !['tricks', 'quellen', 'tag'].includes(s)) s = 'haupt'; const a = document.activeElement, bleibt = s === step && $('wb').contains(a) && a.dataset.v ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : '', neu = s !== step; step = s; const [title, ...body] = BODY[s](), haupt = s === 'haupt', h = $('wt');
     $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('wz').hidden = s !== 'tricks'; $('recht').hidden = !haupt;
     $('hint').textContent = hinweis || (haupt ? ((cfg.sport === 'kite' && cfg.board === 'foil' && 'Bis etwa 15 km/h schwimmt das Board, dann hebt es ab. Oben brauchst du wenig Zug und läufst viel Höhe. Im Flachen hakt das Foil ein.') || (cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : ''); hinweis = '';
-    $('wback').hidden = haupt || OFFEN.includes(s); $('go').hidden = !haupt && !OFFEN.includes(s); $('go').textContent = haupt ? 'Aufs Wasser' : 'Fertig'; (bleibt && $('wb').querySelector(bleibt) || h).focus({ preventScroll: true }); if (neu) $('menu').scrollTop = 0;
+    $('wback').hidden = haupt || OFFEN.includes(s); $('go').hidden = !haupt && s !== 'tag' && !OFFEN.includes(s); $('go').textContent = haupt ? 'Aufs Wasser' : s === 'tag' ? 'Losfahren' : 'Fertig'; (bleibt && $('wb').querySelector(bleibt) || h).focus({ preventScroll: true }); if (neu) $('menu').scrollTop = 0;
   }
   $('wback').onclick = () => { want = ''; show('haupt'); };
   $('wq').onclick = () => show('quellen');
   $('go').onclick = async () => {
-    if (step !== 'haupt') return show('haupt'); const b = $('go'); let gut = true; b.disabled = true;
+    const b = $('go'); if (step === 'tag') { b.disabled = true; $('hint').textContent = ''; try { await g.tages.start(() => step === 'tag'); } catch { $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; } b.disabled = false; return; }
+    if (step !== 'haupt') return show('haupt'); let gut = true; b.disabled = true;
     while (busy) { const n = busy; gut = await n; if (busy === n) busy = null; } // lädt noch ein Revier, wartet der Start darauf
     b.disabled = false; if (gut && step === 'haupt') g.play();
   };

@@ -8,9 +8,14 @@ export function aufgabenListe(zeilen) {
   const u = el('ul', 'aufg'); u.append(...zeilen.map(([ok, text]) => { const l = el('li', ok ? 'ok' : ''); l.innerHTML = HAKEN; l.append(el('span', '', text)); if (ok) l.setAttribute('aria-label', `${text}, geschafft`); return l; })); return u;
 }
 // knoepfe: [Text, Wirkung], der erste ist der wichtigste und bekommt den Fokus. Die Wirkung schließt das Blatt selbst
-export function zeigeBlatt({ titel, gross = '', unter = '', zeilen = [], knoepfe, esc }) {
-  const h = el('h1', '', titel), k = el('div', 'knoepfe'), b = knoepfe.map(([t, f], i) => { const e = el('button', i ? 'neben' : 'go', t); e.onclick = () => f(e); return e; }); h.id = 'bt'; k.append(...b);
-  $('blatt').firstElementChild.replaceChildren(h, ...(gross ? [el('p', 'gross', gross)] : []), ...(unter ? [el('p', 'unter', unter)] : []), ...(zeilen.length ? [aufgabenListe(zeilen)] : []), k); beiEsc = esc; $('blatt').hidden = false; $('blatt').scrollTop = 0; b[0].focus({ preventScroll: true });
+// sperre: so viele Millisekunden zählt kein Druck, damit der letzte Tipp aus der Fahrt nichts auslöst
+export function zeigeBlatt({ titel, gross = '', unter = '', zeilen = [], knoepfe, esc, sperre = 0 }) {
+  const ab = performance.now() + sperre, reif = f => (...a) => { if (performance.now() >= ab) f(...a); };
+  const h = el('h1', '', titel), k = el('div', 'knoepfe'), b = knoepfe.map(([t, f], i) => { const e = el('button', i ? 'neben' : 'go', t); e.onclick = reif(() => f(e)); return e; }); h.id = 'bt'; k.append(...b);
+  $('blatt').firstElementChild.replaceChildren(h, ...(gross ? [el('p', 'gross', gross)] : []), ...(unter ? [el('p', 'unter', unter)] : []), ...(zeilen.length ? [aufgabenListe(zeilen)] : []), k); beiEsc = reif(esc); $('blatt').hidden = false; $('blatt').scrollTop = 0; b[0].focus({ preventScroll: true });
+}
+export function zeigeText(text) { // zum Kopieren von Hand
+  const t = el('textarea', 'text'); t.readOnly = true; t.value = text; t.rows = text.split('\n').length; t.setAttribute('aria-label', 'Text zum Kopieren'); $('blatt').querySelector('.text')?.remove(); $('blatt').querySelector('.knoepfe').before(t); t.focus(); t.select();
 }
 export function schliesse() { $('blatt').hidden = true; beiEsc = null; }
 export const escape = () => beiEsc?.();
