@@ -319,9 +319,15 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
+| `js/takt.js` | Fester Rechenschritt von 1/60 s und Zwischenbilder |
+| `js/foil.js` | Hydrofoil: Auftrieb, Widerstand und Abriss |
+| `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
+| `js/qualitaet.js` | Vier Grafikstufen und die Automatik dazu |
+| `js/tageslauf.js` | Stand der Sonne und Farben im Lauf eines Tages |
+| `js/glanz.js` | Sonne und Glitzern überstrahlen |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
-| `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind |
+| `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind, dazu Bugwellen und Ringe |
 | `js/wasser.js` | Wasserfläche: Kräuselung, Spiegelung, Schaum, Farbe |
 | `js/muster.js` | malt die Muster für Kräuselung und Schaum beim Start |
 | `js/spray.js` | Gischt aus Tropfen und feinem Nebel |
@@ -350,14 +356,14 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board, Sprung-Skala, Kitestart und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Sprung-Skala, Kitestart und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 | `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
 
 Die Wellenformel steht in `js/waves.js` zweimal, in JavaScript und in GLSL. Änderungen müssen in beiden gleich sein, sonst schwebt der Fahrer über dem Wasser oder versinkt. `tests/play.py` vergleicht beide.
 
-Das Wasser bewegt sich auch waagerecht: am Kamm nach vorn, im Tal zurück. `waves.surface(x, z)` liefert Höhe, Neigung und Strömung an einem Ort. Bisher spürt nur das Kiteboard die Strömung.
+Das Wasser bewegt sich auch waagerecht: am Kamm nach vorn, im Tal zurück. `waves.surface(x, z)` liefert Höhe, Neigung und Strömung an der Oberfläche, `waves.strom(x, z, tiefe)` die Strömung darunter: Sie klingt mit der Tiefe ab, lange Wellen reichen tiefer. Die Bretter spüren sie an der Oberfläche, das Foil in seiner Tiefe.
 
 Wie viel der Fläche je Windstärke bricht, steht in `BREAK` in `js/waves.js`.
 
@@ -427,7 +433,32 @@ Das Ufer: Bäume entstehen beim Start als 3D-Modelle und werden aus acht Richtun
 
 Der Ton kommt ohne Dateien aus: `js/sound.js` filtert Rauschen und Schwingungen. `sound` in `js/game.js` meldet ihm Wind, Fahrt, Abstand und Richtung zum Ufer.
 
+### Fester Takt
+
+Die Physik rechnet immer in Schritten von 1/60 s, egal wie schnell der Bildschirm ist (`js/takt.js`). Zwischen den letzten beiden Schritten mischt `zeichne3d` das Bild, danach stellt es die gerechneten Werte wieder her. Dieselbe Fahrt endet dadurch mit 30, 60 und 144 Bildern je Sekunde am selben Ort. Den Test startet `--teil bildrate`.
+
+### Wind
+
+Zum Wind aus `js/wind.js` kommen große Böen und Winddreher (`js/aero.js`). Sie ziehen als Muster mit 80 % des Windtempos über das Revier. Der Kite 20 m in Lee steht darum in anderem Wind als der Fahrer, bis zu gut 20 %. Hinter Land pendelt die Richtung um gut 10 Grad, auf offenem Wasser um 3.
+
+### Foil
+
+`js/foil.js` rechnet Wingfoil, Foilboard und SUP-Foil als Tragflügel: Auftrieb steigt mit dem Quadrat der Fahrt und mit dem Anstellwinkel, bis die Strömung abreißt. Der Widerstand besteht aus Profil und Mast und dem Anteil, der mit dem Auftrieb wächst. Am leichtesten gleitet es deshalb knapp über dem Abhebetempo. Der Fahrer stellt den Flügel über sein Gewicht an, das dauert 0,07 s und geht nur in Grenzen. Zu langsam sinkt er also ab, in einem steilen Wellenhang kommt er zu spät. Flächen und Spannweiten stehen in `FLUEGEL`, sie sind an übliche Größen angelehnt. Die Widerstandswerte sind so gewählt, dass die Höchsttempi aus dem Spiel gleich bleiben.
+
+Seitlich steht kein Brett still: Damit die Finne den Druck hält, läuft es ein paar Grad schräg durchs Wasser (`finne`), langsam mehr, schnell weniger.
+
+### Grafikstufen und Tageslauf
+
+Im Menü unter „Grafik“ stehen vier Stufen und „Automatisch“. Was eine Stufe umfasst, steht in `STUFE` in `js/qualitaet.js`: Auflösung, Netz der Wasserfläche, Schaumkarte, Schatten, Gischt, Spiegelung, Bugwellen, Überstrahlen. Die Physik ist in allen dieselbe. Die Automatik beginnt am Handy mit Mittel, sonst mit Hoch. Dauert ein Bild im Schnitt länger als 24 ms, geht sie eine Stufe herunter, unter Niedrig senkt sie die Auflösung. Läuft es 25 s flüssig, geht sie wieder hinauf, aber nie auf eine Stufe, die schon einmal zu langsam war. Ultra gibt es nur von Hand. Den Test startet `--teil grafik`.
+
+Beim Wetter „Tageslauf“ wandert die Sonne in 13 Minuten von Morgen bis Abend, die Nacht dauert 24 Sekunden Dämmerung. `Sky.tick` malt je Bild nur einen schmalen Streifen Himmel neu und alle 6 s das Umgebungslicht. Den Test startet `--teil tageslauf`. In der Tagesfahrt kommt dieses Wetter nicht vor.
+
+Bugwellen und Ringe nach Landungen rechnet die Schaumkarte in ihren zwei freien Kanälen als Wellengleichung mit. Sie verändern nur das Bild, das Brett spürt sie nicht.
+
 ### Kitephysik
+
+Der Zug folgt dem Anstellwinkel (`kiteBeiwert` in `js/aero.js`). Im ruhigen Flug kommt die Luft unter dem Gleitwinkel an, dann gilt der eingestellte Beiwert. Trifft eine Böe den Kite, steht sie steiler: Der Zug steigt sofort, noch bevor der Kite schneller fliegt. Wird es zu steil, reißt die Strömung ab und der Zug bricht ein. Beim Laden und im Sprung wirkt das nur halb, weil dort das Spiel den Kite führt.
+
 
 Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg und Karlsruhe reißt der böige Wind nach oben ab, dort sind es auf Level 1 mit voller Power 3 bis 5 m und rund 4 Sekunden, an der Küste 5 bis 9 m, mit hohem Level gut das Doppelte. Der Reschensee liegt dazwischen. Der Wert heißt `hub` in `js/spots.js`, die Größen sind geschätzt. Den Test startet `--teil weite`.
 
@@ -512,7 +543,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
