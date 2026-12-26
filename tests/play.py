@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "tricks", "tricks2", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "stall", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -386,6 +386,20 @@ SCHLAUFEN = """board => {
   T.R.render = malen; return out;
 }"""
 
+# Tempo beim Absprung: Kurs halten (Grad zum Wind wie bei KURSE), auf Wunsch vorher S-Kurven mit „Power“, bei Grün loslassen.
+# vor: km/h beim Druck auf den Knopf, ab: beim Verlassen des Wassers. Mittel aus vier Anläufen, sonst entscheidet eine Böe
+# rasend: Anteil der Fahrt über 65 km/h in Prozent. Ganz null wird er nicht: Hüpft das Board über einen Kamm, bremst eine halbe Sekunde lang kein Wasser
+ABSPRUNG = """([wind, grad, power, board]) => {
+  const malen = T.R.render, D = 1 / 60, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), r = { vor: 0, ab: 0, h: 0, max: 0, n: 0, sturz: 0 }; let b = 0, schnell = 0; T.R.render = () => {}; T.cfg.sport = 'kite';
+  for (const lang of [480, 560, 640, 720]) {
+    T.keys.Space = 0; T.inp.pb = false; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', size: 'passt', kite: 'freeride', board, start: 'wasser' }); T.play();
+    const st = () => { const w = Math.atan2(T.W.x, T.W.z), s = Math.sign(wr(T.P.yaw - w)) || 1; T.inp.ax = Math.max(-1, Math.min(1, wr(T.P.yaw - w - s * (Math.PI - grad / 57.296)) * 2.5)); T.advance(D); if (!T.P.air) { const v = T.P.u * 3.6; r.max = Math.max(r.max, v); b++; schnell += v > 65; } };
+    for (let i = 0; i < lang; i++) { T.inp.pb = power && i > lang - 150; st(); } T.inp.pb = false;
+    const vor = T.P.u * 3.6; let ab = vor, h = 0; T.keys.Space = 1; for (let i = 0; i < T.gruen && !T.P.air; i++) st(); T.keys.Space = 0; for (let i = 0; i < 60 && !T.P.air; i++) { ab = T.P.u * 3.6; st(); }
+    T.inp.ax = 0; if (!T.P.air || T.dead > 0) { r.sturz++; continue; } for (let i = 0; i < 1200 && T.P.air; i++) { T.advance(D); h = Math.max(h, T.P.maxh); } if (T.dead > 0) r.sturz++; r.vor += vor; r.ab += ab; r.h += h; r.n++;
+  }
+  T.R.render = malen; for (const k of ['vor', 'ab', 'h']) r[k] = +(r[k] / r.n).toFixed(1); r.max = Math.round(r.max); r.weg = Math.round((1 - r.ab / r.vor) * 100); r.rasend = +(schnell / b * 100).toFixed(1); return r;
+}"""
 # Tempo je Kurs: Winkel zum wahren Wind in Grad, 90 ist Halbwind, mehr ist Raumwind
 KURSE = """([sport, wind, winkel]) => {
   const cl = x => Math.max(-1, Math.min(1, x)), wr = a => Math.atan2(Math.sin(a), Math.cos(a)); Object.assign(T.cfg, { sport, spot: 'reschensee', wind, light: 'tag', dir: null }); T.play(); const x = T.P.x, z = T.P.z;
@@ -934,6 +948,13 @@ def main():
             r = page.evaluate(BLIND); print("Blind durchs Feld:", r)
             if r["eng"] < 5 or r["stoss"] > 3: errors.append(f"Blind durchs Feld: {r}")
         if ARGS.teil in (None, "skala"): skala(page, errors)
+        if ARGS.teil in (None, "absprung"): # Beim Laden kostet die Kante Tempo, und bei Sturm ist auf dem Twintip bei gut 60 km/h Schluss
+            weg = []
+            for wind, grad, power in ((12, 90, 0), (12, 110, 0), (18, 90, 0), (18, 110, 0), (25, 90, 0), (25, 110, 0), (25, 110, 1), (33, 90, 0), (33, 110, 0), (33, 110, 1), (33, 125, 1)):
+                r = page.evaluate(ABSPRUNG, [wind, grad, power, "twintip"]); print(f"Absprung {wind} kn, {grad}° zum Wind{' mit Power' if power else ''}: {r['vor']} → {r['ab']} km/h ({r['weg']} % weniger), {r['h']} m hoch, höchstens {r['max']} km/h, {r['rasend']} % der Fahrt über 65"); weg.append(r["weg"])
+                tief, hoch, sprung = {12: (24, 32, 3.4), 18: (32, 43, 5), 25: (38, 52, 6), 33: (43, 55, 5.5)}[wind]
+                if r["n"] < 4 or r["sturz"] or not tief <= r["ab"] <= hoch or not 10 <= r["weg"] <= 25 or r["h"] < sprung or r["vor"] > 64 or r["rasend"] > 3: errors.append(f"Absprung {wind} kn, {grad}°: {r}")
+            if not 15 <= sum(weg) / len(weg) <= 20: errors.append(f"Absprung: Laden kostet im Mittel {sum(weg) / len(weg):.0f} % Tempo statt 15 bis 20")
         if ARGS.teil in (None, "foiler"):
             liste, rest = page.evaluate(FOILER, [None, *range(0, 360, 45)])
             for r in liste:

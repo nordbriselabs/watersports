@@ -401,14 +401,16 @@ Das Spiel führt die Bar nach: Lässt der Zug nach, zieht es heran, wird er zu s
 
 | Wind | Kite | halber Wind | Raumwind | voll angeluvt | Höhe voll angeluvt |
 |---|---|---|---|---|---|
-| 12 kn | 17 m² | 33 (91°) | 35 (111°) | 21 (74°) | 6 |
-| 18 kn | 12 m² | 44 (91°) | 51 (110°) | 27 (67°) | 10 |
-| 25 kn | 9 m² | 54 (90°) | 63 (111°) | 32 (69°) | 12 |
-| 33 kn | 6 m² | 63 (92°) | 76 (111°) | 37 (70°) | 12 |
+| 12 kn | 17 m² | 34 (91°) | 36 (111°) | 22 (73°) | 6 |
+| 18 kn | 12 m² | 44 (89°) | 50 (110°) | 27 (68°) | 10 |
+| 25 kn | 9 m² | 53 (90°) | 57 (110°) | 34 (69°) | 12 |
+| 33 kn | 6 m² | 57 (91°) | 59 (111°) | 37 (72°) | 11 |
 
 „Höhe“ ist das Tempo genau gegen den Wind, ebenfalls in km/h. In der Welle sind Höhe und Tempo bei viel Wind geringer, weil das Board über Kämme springt.
 
 Gleitzahl, Widerstand und Zielzug sind so abgestimmt, dass diese Werte zu einem gut angepowerten Fahrer auf einem Twintip passen. Messdaten eines echten Boards stecken nicht darin.
+
+Beim Aufladen stemmt der Fahrer die Kante gegen den Kite, das kostet 15 bis 20 % Tempo. Ab gut 50 km/h schlägt das Board übers Wasser und saugt sich fest, bei gut 60 km/h ist deshalb auch im Sturm Schluss. Nur wenn es über einen Kamm hüpft, bremst kurz kein Wasser, dann steht für einen Moment auch mehr da. Bei 33 Knoten springt er so mit rund 50 km/h ab. Beides steht in `kiteBoard` und gilt für Twintip und Directional, die Zahlen sind geschätzt. Den Test startet `--teil absprung`.
 
 ### Segel, Wing und SUP
 
