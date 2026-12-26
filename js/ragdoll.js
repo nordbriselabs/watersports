@@ -23,6 +23,9 @@ export class Ragdoll {
       for (const k of NAMES) { const q = this.p[k]; q.v.subVectors(q.x, q.o).divideScalar(h); const m = q.v.length(); if (m > 22) q.v.multiplyScalar(22 / m); }
     }
   }
+  // Zwischenbild: q.v zeigt, wo der Punkt im letzten Schritt herkam
+  zwischen(a) { for (const k of NAMES) { const q = this.p[k]; q.i = (q.i || V()).copy(q.x); if (q.o) q.x.addScaledVector(q.v, -(1 - a) / 60); } }
+  zurueck() { for (const k of NAMES) if (this.p[k].i) this.p[k].x.copy(this.p[k].i); }
   tie(a, b, l, min) { const p = this.p[a].x, q = this.p[b].x, d = tv.subVectors(q, p), D = d.length() || 1e-4; if (min && D >= l) return; d.multiplyScalar((D - l) / D * 0.5); p.add(d); q.sub(d); }
   center(o = V()) { return o.addVectors(this.p.hipL.x, this.p.hipR.x).multiplyScalar(0.5); }
 }

@@ -14,7 +14,7 @@ export const HULLS = {
   sup: { len: 1.3, mb: 14, inertia: 14, plane: 90, hull: 18000, keep: 260, damp: 170, h: 0.065 },
 };
 const LEG = 5200, LEGD = 800, BODY = 1500; // Beinfeder und Dämpfung, Auftrieb des eingetauchten Fahrers je m
-const SUB = 8; // Teilschritte je Rechenschritt, die Federn sind steif
+const KEIN = { L: 0, d: 0, vy: 0, lo: 0, hi: 0 }, SUB = 8; // Teilschritte je Rechenschritt, die Federn sind steif
 
 export class BoardBody {
   constructor(o = HULLS.kite) { this.o = o; this.pt = [{}, {}, {}]; this.reset(0); }
@@ -22,8 +22,8 @@ export class BoardBody {
   // Punkt i (Heck, Mitte, Nase): Wasserhöhe h, Neigung sl in Fahrtrichtung und rate, die Hebung der Fläche unter dem fahrenden Board
   // v: Fahrt durchs Wasser, mass: Fahrer, up: Zug nach oben in N, trim: gewünschter Winkel zur Wasserfläche (Nase hoch ist positiv)
   // rail: Wie tief die Kante unter der Boardmitte greift, in m. Sie hält das Board im Wasser, auch wenn der Kite hebt.
-  // lift: Auftrieb eines Foils in N, er hebt das Board selbst
-  step(dt, v, mass, up, trim, rail = 0, lift = 0) {
+  // lift: Auftrieb eines Foils aus foil.js, er hebt das Board selbst. L gilt beim Steigen vy, jeder m/s mehr kostet d Newton, begrenzt auf lo bis hi
+  step(dt, v, mass, up, trim, rail = 0, lift = KEIN) {
     const { len: LEN, mb: MB, inertia: INERTIA, plane: PLANE, hull: HULL, keep, damp } = this.o;
     const hold = -mass * G * clamp(rail / 0.08, 0, 1), n = SUB, q = dt / n, v2 = Math.min(v * v, 260), p = this.pt; let wet = 0, deep = 0, slam = 0, load = 0; const sl = (p[0].sl + p[1].sl + p[2].sl) / 3;
     for (let s = 0; s < n; s++) {
@@ -34,7 +34,7 @@ export class BoardBody {
         const f = w * Math.max(hold, k * im + clamp((im + rail) / 0.03, 0, 1) * (c * rel + (rel > 0 ? 420 * rel * rel : 0))); F += f; M += f * l; sum += w * clamp((im + rail) / 0.02, 0, 1); deep += w * im / n;
       }
       const legF = clamp(LEG * this.leg + LEGD * (this.vy - this.vr) + mass * G - up, 0, 9000); // Beine tragen den Fahrer, ziehen das Board aber nicht hoch
-      this.vy += (F + lift - legF - MB * G) / MB * q; this.vr += (legF + up - mass * G) / mass * q;
+      this.vy += (F + clamp(lift.L + lift.d / (1 + lift.d * q / MB) * (lift.vy - this.vy), lift.lo, lift.hi) - legF - MB * G) / MB * q; this.vr += (legF + up - mass * G) / mass * q;
       const want = Math.atan(sl) + trim; this.wp += (M * 0.25 + (want - this.pitch) * keep - this.wp * damp) / INERTIA * q; this.pitch = clamp(this.pitch + this.wp * q, -0.9, 0.9);
       this.y += this.vy * q; this.leg = this.leg + (this.vy - this.vr) * q; if (this.leg > 0.42 || this.leg < -0.22) { this.leg = clamp(this.leg, -0.22, 0.42); const m = (this.vy * MB + this.vr * mass) / (MB + mass); this.vy = this.vr = m; }
       wet += sum / n; slam = Math.max(slam, F); load += legF / n;

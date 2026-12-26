@@ -6,6 +6,9 @@ import { rauigkeit, windfeld, lies } from '../js/wind.js';
 import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, gelbWert, haelt, hoeher, schwung, spannung, treffer, zeiger, zone } from '../js/skala.js';
 import { beruehrt, weiche, vorfahrt } from '../js/verkehr.js';
 import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
+import { Foil, FLUEGEL, ca, cw, winkel, WASSER } from '../js/foil.js';
+import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/aero.js';
+import { H, Takt, Zwischen } from '../js/takt.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -124,6 +127,52 @@ for (const wind of [12, 18, 25, 33]) { // über echten Seegang fahren, einmal mi
     rms[hz] = Math.sqrt(s / n); dry[hz] = d / n;
   }
   ok(`Fahrt durch Seegang bei ${wind} kn`, worst < 1.6 && dry[60] < 0.15 && Math.abs(rms[60] - rms[30]) < 0.12, `Abstand zum Wasser ${(rms[60] * 100).toFixed(0)} cm, höchstens ${(worst * 100).toFixed(0)} cm, ohne Kontakt ${(dry[60] * 100).toFixed(0)} % der Zeit, bei 30 Bildern ${(rms[30] * 100).toFixed(0)} cm`);
+}
+
+// ---------- Wind ----------
+for (const U of [6.2, 9.3, 12.9, 17]) { // Große Böen: im Mittel unverändert, begrenzt, und sie ziehen mit dem Wind
+  let m = 0, lo = 9, hi = 0, zug = 0, dm = 0, dx = 0, sprung = 0; const n = 60 * 1200; let alt = grossBoe(0, 0, 0, U);
+  for (let i = 0; i < n; i++) { const t = i / 60, g = grossBoe(0, 0, t, U), d = dreher(0, 0, t, U, 0.1, 0.42); m += g / n; lo = Math.min(lo, g); hi = Math.max(hi, g); dm += d / n; dx = Math.max(dx, Math.abs(d)); sprung = Math.max(sprung, Math.abs(g - alt) * 60); alt = g; }
+  for (let i = 0; i < 500; i++) { const s = i * 3.7, t = i * 0.31, T = 4; zug = Math.max(zug, Math.abs(grossBoe(s, 0, t, U) - grossBoe(s + U * 0.8 * T, 0, t + T, U))); }
+  ok(`Böen bei ${(U / 0.5144).toFixed(0)} kn`, Math.abs(m - 1) < 0.01 && lo > 0.8 && hi < 1.2 && zug < 1e-9 && sprung < 0.12 && Math.abs(dm) < 0.004 && dx < 0.08, `Mittel ${m.toFixed(3)}, ${lo.toFixed(2)} bis ${hi.toFixed(2)}, höchstens ${(sprung * 100).toFixed(0)} % je s, ziehen mit ${(U * 0.8).toFixed(1)} m/s, Dreher bis ${(dx * 57.3).toFixed(1)}°`);
+}
+{ const nah = grossBoe(0, 0, 5, 9), fern = grossBoe(20, 0, 5, 9); let a = 0; for (let t = 0; t < 200; t++) a = Math.max(a, Math.abs(grossBoe(0, 0, t, 9) - grossBoe(20, 0, t, 9))); ok('Wind am Kite 20 m in Lee ist ein anderer als beim Fahrer', a > 0.03 && a < 0.3, `Unterschied bis ${(a * 100).toFixed(0)} %`);
+  let land = 0, meer = 0; for (let t = 0; t < 400; t++) { land = Math.max(land, Math.abs(dreher(0, 0, t, 9, 1, 0.42))); meer = Math.max(meer, Math.abs(dreher(0, 0, t, 9, 0.1, 0.42))); } ok('Hinter Land dreht der Wind stärker', land > 3 * meer && land < 0.25, `${(meer * 57.3).toFixed(1)}° gegen ${(land * 57.3).toFixed(1)}°`); }
+
+// ---------- Kitezug ----------
+{ // Kräfte am Kite: im Gleichgewicht der eingestellte Beiwert, mit mehr Anstellung mehr, nach dem Abriss weniger
+  const C = 0.6, ruhe = kiteBeiwert(C, 0).C, mehr = kiteBeiwert(C, 0.1).C, weniger = kiteBeiwert(C, -0.1).C; let gip = 0, bei = 0; for (let a = 0; a < 0.6; a += 0.005) { const c = kiteBeiwert(C, a).C; if (c > gip) { gip = c; bei = a; } } const tief = kiteBeiwert(C, 0.6);
+  ok('Kite: Zug folgt dem Anstellwinkel und reißt ab', Math.abs(ruhe - C) < 1e-9 && mehr > C * 1.4 && weniger < C * 0.5 && gip <= CAMAX && tief.C < gip * 0.8 && tief.ab > 0.9, `Beiwert ${ruhe.toFixed(2)}, 6° steiler ${mehr.toFixed(2)}, 6° flacher ${weniger.toFixed(2)}, höchstens ${gip.toFixed(2)} bei ${(bei * 57.3).toFixed(0)}° mehr, abgerissen ${tief.C.toFixed(2)}`);
+  let st = 0; for (let a = -0.4, v = kiteBeiwert(C, a).C; a < 0.8; a += 0.001) { const c = kiteBeiwert(C, a).C; st = Math.max(st, Math.abs(c - v)); v = c; } ok('Kite: Beiwert ohne Sprünge', st < 0.03, `höchstens ${st.toFixed(3)} je 0,06°`);
+  // Eine Böe trifft einen fliegenden Kite: Der Zug steigt sofort stärker als mit dem Quadrat des Windes, dann holt der Kite auf
+  const E = 4.5, tau = 0.22, A = 10; let v = 3, w = E * v, T0 = 0, spitze = 0, ende = 0; const zug = () => 0.5 * 1.22 * A * kiteBeiwert(C, anstroemung(v, w) - anstroemung(1, E)).C * (v * v + w * w); T0 = zug(); v *= 1.3; for (let i = 0; i < 180; i++) { spitze = Math.max(spitze, zug()); w += (E * v - w) * (1 - Math.exp(-1 / 60 / tau)); ende = zug(); }
+  ok('Kite: Böe von 30 %', Math.abs(ende / T0 - 1.69) < 0.02 && spitze / T0 > 1.4 && spitze < ende * 1.15, `Zug ${T0.toFixed(0)} N, steigt sofort auf ${spitze.toFixed(0)} N, eingependelt ${ende.toFixed(0)} N`);
+}
+
+// ---------- Foil ----------
+for (const [name, W] of [['wing', 942], ['kite', 900], ['sup', 960]]) {
+  const f = FLUEGEL[name]; let cm = 0, am = 0; for (let a = -0.2; a < 0.5; a += 0.001) { const c = ca(f, a); if (c > cm) { cm = c; am = a; } }
+  const heb = v => 0.5 * WASSER * v * v * f.S * cm, ab = Math.sqrt(W / heb(1)), a5 = winkel(f, W / (0.5 * WASSER * 36 * f.S)), a10 = winkel(f, W / (0.5 * WASSER * 100 * f.S));
+  ok(`Foil ${name}: Auftrieb wächst mit v², Abriss bei ${(am * 57.3).toFixed(0)}°`, Math.abs(heb(8) / heb(4) - 4) < 1e-9 && ca(f, am + 0.14) < 0.75 * cm && ab > 2.4 && ab < 4.6 && a5 > a10 + 0.02 && a10 > f.a0, `trägt ihn ab ${(ab * 3.6).toFixed(1)} km/h, Anstellwinkel ${(a5 * 57.3).toFixed(1)}° bei 22 km/h, ${(a10 * 57.3).toFixed(1)}° bei 36 km/h`);
+  // Widerstand: langsam bremst der induzierte Anteil, schnell das Profil. Dazwischen liegt das Tempo mit dem kleinsten Widerstand
+  let best = 1e9, vb = 0; const D = v => { const q = 0.5 * WASSER * v * v * f.S, c = Math.min(cm, W / q); return q * cw(f, c, winkel(f, c)); }; for (let v = ab; v < 14; v += 0.1) if (D(v) < best) { best = D(v); vb = v; } ok(`Foil ${name}: Widerstand`, vb > ab * 0.99 && vb < 8 && D(12) > 2 * best && best > 25 && best < 110, `kleinster ${best.toFixed(0)} N bei ${(vb * 3.6).toFixed(0)} km/h, bei 43 km/h ${D(12).toFixed(0)} N, Gleitzahl ${(W / best).toFixed(0)}`);
+}
+{ // Es schwebt nicht von selbst: Ein Fahrer mit 85 kg auf 11 kg Board, das Foil 60 cm unter Wasser, hält mit einfacher Regelung die Höhe. v gibt vor, ob es dafür reicht
+  const flug = (v, hz, nass = () => 1, wy = () => 0, sec = 6) => { const F = new Foil(FLUEGEL.wing), M = 96; let y = 0, vy = 0, lo = 9, hi = -9; for (let i = 0; i < sec * hz; i++) { const t = i / hz, o = F.step(1 / hz, M * (9.81 + (0 - y) * 18 - vy * 6.6), v, vy, wy(t), nass(t, y), -470, 9e3), n = 8; for (let k = 0; k < n; k++) { const L = Math.min(o.hi, Math.max(o.lo, o.L + o.d / (1 + o.d / hz / n / M) * (o.vy - vy))); vy += (L - M * 9.81) / M / hz / n; y += vy / hz / n; } if (t > 1) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < -1.5) return { fiel: t, lo: y, hi, F }; } return { fiel: 0, y, lo, hi, F }; };
+  const zu = flug(3.6, 60), gut = flug(7, 60), dt = [30, 60, 120].map(h => flug(7, h, () => 1, t => 0.6 * Math.sin(t * 2.2))); ok('Foil: zu langsam sinkt es ab, mit Fahrt trägt es', zu.fiel > 0 && !gut.fiel && Math.abs(gut.y) < 0.05, `bei 13 km/h nach ${zu.fiel.toFixed(1)} s unten, bei 25 km/h ${(gut.y * 100).toFixed(1)} cm neben der Sollhöhe`);
+  ok('Foil: Seegang hebt und senkt es, bei jeder Bildrate gleich', dt.every(r => !r.fiel && r.hi - r.lo > 0.02 && r.hi - r.lo < 0.5) && Math.abs((dt[0].hi - dt[0].lo) - (dt[2].hi - dt[2].lo)) < 0.08, dt.map(r => `${((r.hi - r.lo) * 100).toFixed(0)} cm`).join(', ') + ' bei 30, 60 und 120 Schritten');
+  const luft = flug(7, 60, t => t > 2 && t < 2.6 ? 0 : 1); ok('Foil: aus dem Wasser trägt es nicht', luft.lo < -0.8, `nach 0,6 s ohne Wasser ${(-luft.lo * 100).toFixed(0)} cm gefallen`);
+}
+
+// ---------- Finne ----------
+{ const w = [3, 6, 9, 12].map(v => Math.atan2(5.5 / finne(v), v) * 57.3); ok('Abdrift: je schneller, desto weniger', w.every((x, i) => !i || x < w[i - 1]) && w[2] > 1 && w[2] < 6 && w[0] > 8, w.map((x, i) => `${x.toFixed(1)}° bei ${[11, 22, 32, 43][i]} km/h`).join(', ')); }
+
+// ---------- Fester Takt ----------
+{
+  const lauf = hz => { const t = new Takt(); let n = 0, max = 0; for (let i = 0; i < hz * 20; i++) { const k = t.schritte(1 / hz); n += k; max = Math.max(max, k); } return [n, max, t.anteil]; }, r = [24, 30, 60, 75, 90, 120, 144, 165, 240].map(h => [h, ...lauf(h)]);
+  ok('Fester Takt: 20 Sekunden sind bei jeder Bildrate 1200 Schritte', r.every(x => Math.abs(x[1] - 1200) <= 1 && x[3] >= 0 && x[3] < 1), r.map(x => `${x[0]}: ${x[1]}`).join(', '));
+  const t = new Takt(); let gut = true; for (let i = 0; i < 5000; i++) gut &&= t.schritte(H) === 1; ok('Fester Takt: ein Bild von 1/60 s ist genau ein Schritt', gut);
+  const o = { x: 0, a: 3.1 }, f = [[o, 'x'], [o, 'a', 1], [null, 'x']], z = new Zwischen(); z.merke(f); o.x = 1; o.a = -3.1; z.setze(f, 0.25); const x = o.x, a = o.a; z.zurueck(f); ok('Zwischenbild', Math.abs(x - 0.25) < 1e-12 && Math.abs(Math.cos(a) - Math.cos(3.1208)) < 1e-4 && Math.sin(a) > 0 && o.x === 1 && o.a === -3.1, `ein Viertel des Wegs, Winkel auf dem kurzen Weg: ${a.toFixed(3)}`);
 }
 
 process.exitCode = bad ? 1 : 0;
