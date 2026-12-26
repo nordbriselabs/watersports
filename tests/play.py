@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "bildrate", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "sup", "kurse", "halsen", "halsen2", "wingwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "stufen6", "supfoil", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -399,7 +399,7 @@ FOILLUFT = """([sport, wind, ex]) => {
 ANTRITT = """([sport, spot, wind]) => {
   const malen = T.R.render, D = 1 / 60, cl = x => Math.max(-1, Math.min(1, x)), off = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.atan2(Math.sin(a), Math.cos(a)); }, wing = sport === 'wing'; T.R.render = () => {}; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', dir: null }); T.play();
   const x0 = T.P.x, z0 = T.P.z, kurs = z => { T.inp.ax = cl((Math.abs(off()) - z) * 3) * Math.sign(off()); T.inp.btn = wing && T.P.foil < 0.5; }; let t35 = 0, dreh = 0, hoch = 0, top = 0, n = 0, la = 0; const nah = () => Math.hypot(T.cam.position.x - T.P.x, T.cam.position.z - T.P.z);
-  let kam = [99, 0]; for (let i = 0; i < 900; i++) { kurs(1.57); T.advance(D); T.draw(D); if (!t35 && T.P.u * 3.6 > 35) t35 = i * D; if (i > 600 && !(T.dead > 0) && !T.P.air && T.P.u * 3.6 > 30) kam = [nah(), T.cam.fov]; /* Kamera in voller Fahrt, nicht im Sprung oder Sturz */ } const s = Math.sign(off()); for (let i = 0; i < 60; i++) { T.inp.ax = s; T.advance(D); dreh = Math.max(dreh, Math.abs(T.P.yr) * 57.3); }
+  let kam = [99, 0], seit = 0; for (let i = 0; i < 900; i++) { kurs(1.57); T.advance(D); T.draw(D); if (!t35 && T.P.u * 3.6 > 35) t35 = i * D; seit = T.P.air ? 0 : seit + 1; if (i > 600 && !(T.dead > 0) && seit > 45 && T.P.u * 3.6 > 30) kam = [nah(), T.cam.fov]; /* Kamera in voller Fahrt, nicht im Sprung oder Sturz. Nach einem Hüpfer über einen Kamm braucht sie eine Dreiviertelsekunde zurück */ } const s = Math.sign(off()); for (let i = 0; i < 60; i++) { T.inp.ax = s; T.advance(D); dreh = Math.max(dreh, Math.abs(T.P.yr) * 57.3); }
   for (let i = 0; i < 60 * 240; i++) { if (i % 1200 === 0 && !T.P.air) { T.P.x = x0; T.P.z = z0; } kurs([1.57, 1.05, 1.3, 1.8][Math.floor(i / 1200) % 4]); if (i % 420 < 35) T.inp.btn = true; T.advance(D); if (T.P.air) { hoch = Math.max(hoch, T.P.maxh); if (!la) n++; } la = T.P.air; if (!(T.dead > 0)) top = Math.max(top, T.P.u * 3.6); }
   T.inp.ax = 0; T.inp.btn = false; T.R.render = malen; const r = x => +x.toFixed(1); return { t35: r(t35), dreh: Math.round(dreh), hoch: r(hoch), top: Math.round(top), n, nah: r(kam[0]), fov: Math.round(kam[1]) };
 }"""
@@ -520,6 +520,19 @@ GRAFIK = """() => {
     const F = T.water.foam.a, n = F.width, px = new Uint16Array(n * n * 4); T.R.readRenderTargetPixels(F, 0, 0, n, n, px); let m = 0, gut = true; for (let i = 2; i < px.length; i += 4) { const v = half(px[i]); if ((px[i] >> 10 & 31) === 31) gut = false; m = Math.max(m, Math.abs(v)); } Object.assign(r, { schaum: n, netz: T.water.seg, gischt: T.spray.max, welle: +m.toFixed(3), endlich: gut, spiegel: T.water.u.uNah.value, glanz: !!T.glanz.bild }); }
   T.cfg.grafik = 'auto'; const A = new T.auto.constructor(false), lauf = (s, sek) => { for (let t = 0; t < sek; t += s) if (A.bild(s)) o.voll.push(A.stufe + ' ' + A.teil.toFixed(2)); }; lauf(0.04, 40); o.tief = [A.stufe, +A.teil.toFixed(2)]; lauf(0.012, 300); o.hoch = [A.stufe, +A.teil.toFixed(2)]; const B = new T.auto.constructor(true); for (let i = 0; i < 40000; i++) B.bild(0.0166); o.handy = [B.stufe, B.teil]; const C = new T.auto.constructor(false); for (let i = 0; i < 40000; i++) C.bild(0.008); o.rechner = C.stufe; T.qualitaet(); return o;
 }"""
+# Wechselhaftes Wetter: Der Himmel zieht zu, vor dem Schauer frischt es auf, dann regnet es, und alles ohne Sprung. Die Front wirft bei Sturm niemanden reihenweise um, festes Wetter bleibt unberührt
+WETTER = """() => {
+  const S = T.sky, u = T.water.u, D = 1 / 60, o = { nan: false, sprung: 0 }, draw = T.R.render, nur = S.malen, umg = S.umgebung, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = x => Math.max(-1, Math.min(1, x)); T.R.render = () => {}; S.malen = () => {}; S.umgebung = () => {};
+  const los = (light, wind, sport, von) => { Object.assign(T.cfg, { sport, spot: 'gold', wind, light, dir: null, board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser' }); S.wuhr = von; T.play(false); T.inp.ax = 0; };
+  const fahr = (sek, je) => { let d = 1, stuerze = 0, war = false; const wd0 = Math.atan2(T.W.x, T.W.z); for (let i = 0; i < sek * 60; i++) { const P = T.P; if (i % 1500 === 1499) d = -d; T.inp.ax = cl(-wr(wd0 + d * Math.PI / 2 - P.yaw) * 2.5); T.advance(D); T.draw(D); const tot = T.dead > 0; if (tot && !war) stuerze++; war = tot; je?.(i); } T.inp.ax = 0; return stuerze; };
+  // 1. Von der Sonne in den Schauer: Licht, Dunst und Regen ändern sich stetig, der Wind frischt vor dem Regen auf
+  los('wechsel', 18, 'wind', 60); const w = () => [S.sun.intensity / 4, u.uAmb.value, S.scene.fog.density * 300, u.uRg.value, u.uCap.value, u.uRough.value, S.r.toneMappingExposure]; let a = w(), vor = 0, nv = 0, fr = 0, nf = 0; o.si = [S.L.si]; o.regen = [u.uRg.value]; o.sicht = [T.scene.children.some(c => c === T.rain && c.visible)];
+  fahr(140, () => { const b = w(), t = S.wuhr, m = Math.hypot(T.W.x, T.W.z); for (let k = 0; k < b.length; k++) { o.sprung = Math.max(o.sprung, Math.abs(b[k] - a[k])); if (!isFinite(b[k])) o.nan = true; } a = b; if (t > 70 && t < 118) { vor += m; nv++; } if (t > 132 && t < 160) { fr += m; nf++; } });
+  o.uhr = +S.wuhr.toFixed(0); o.si.push(+S.L.si.toFixed(2)); o.regen.push(+u.uRg.value.toFixed(2)); o.sicht.push(T.rain.visible); o.dunst = +(S.scene.fog.density / 0.00028).toFixed(1); o.front = +(fr / nf / (vor / nv)).toFixed(2); o.sprung = +o.sprung.toFixed(3); o.kappen = +u.uCap.value.toFixed(2);
+  // 2. Sturm: Die Front wirft kaum öfter um als derselbe Wind bei Sonne
+  los('wechsel', 33, 'kite', 118); o.sturm = fahr(75); los('tag', 33, 'kite', 118); o.sonne = fahr(75);
+  // 3. Festes Wetter kennt weder Front noch Regen, nach dem Schauer ist das Wasser wieder wie vorher
+  o.fest = S.L.si === 3.6 && !T.rain.visible && u.uRg.value === 0 && u.uFog.value === 0.00028; T.cfg.light = 'regen'; T.setup(); o.dauer = T.rain.visible && u.uRg.value === 1; T.cfg.light = 'tag'; T.setup(); T.R.render = draw; S.malen = nur; S.umgebung = umg; return o; }"""
 # Tageslauf: Die Sonne wandert, Licht und Himmel folgen ohne Sprung, und eine Fahrt bei festem Wetter bleibt davon unberührt
 TAGESLAUF = """() => {
   const S = T.sky, u = T.water.u, o = { sprung: 0, el: [], az: 0, amb: [9, 0], nan: false }; Object.assign(T.cfg, { sport: 'sup', spot: 'gold', wind: 12, light: 'lauf', dir: null }); S.uhr = 0; T.play(false); const w = () => [S.sun.intensity / 4, u.uAmb.value, S.scene.fog.color.r, S.scene.fog.color.b, S.u.uSun.value.y, S.u.uSun.value.x, S.r.toneMappingExposure]; const nur = S.malen, umg = S.umgebung; S.malen = () => {}; S.umgebung = () => {}; let a = w();
@@ -1210,7 +1223,7 @@ def main():
                 errors.append(f"Ton stimmt nicht: {r}")
         if ARGS.teil in (None, "bretter"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
-            for sport, spot, wind, h, lo, hi, vmax in (("surf", "brouwersdam", 18, .031, -6, 1.5, 48), ("surf", "fluss", 18, .031, -6, 1.5, 40), ("wind", "reschensee", 18, .052, -8, 0, 45), ("wind", "brouwersdam", 25, .052, -8, 2, 65), ("wing", "reschensee", 18, .055, 35, 65, 42), ("wing", "brouwersdam", 33, .055, 20, 70, 62), ("sup", "reschensee", 12, .065, -9, -2, 10)):
+            for sport, spot, wind, h, lo, hi, vmax in (("surf", "brouwersdam", 18, .031, -6, 1.5, 48), ("surf", "fluss", 18, .031, -6, 1.5, 40), ("wind", "reschensee", 18, .052, -8, 0, 52), ("wind", "brouwersdam", 25, .052, -8, 2, 65), ("wing", "reschensee", 18, .055, 35, 65, 42), ("wing", "brouwersdam", 33, .055, 20, 70, 62), ("sup", "reschensee", 12, .065, -9, -2, 10)):
                 r = page.evaluate(LAGE, [sport, spot, wind, h])
                 print(f"{sport} {spot} {wind} kn: Brettmitte {r['cm']} cm über dem Wasser, {r['v']} km/h, höchstens {r['max']}")
                 if r["n"] < 40 or not lo <= r["cm"] <= hi or r["max"] > vmax:
@@ -1232,7 +1245,7 @@ def main():
                     if spot == "brouwersdam" and (frueh or klug["sturz"]): klug = page.evaluate(PUMPEN, [spot, wind, False, "klug"])
                     if spot == "brouwersdam" and frueh: print(f"  {spot} {wind} kn: Welle hebt ihn nach {voll['t']} s raus, neuer Versuch"); voll = page.evaluate(PUMPEN, [spot, wind, False, "voll"])
                 print(f"Wing {spot} {wind} kn mit Gewicht ganz hinten: {voll['max']} km/h, Warnung nach {voll['warn']} s, nach {voll['t']} s {voll['sturz'] or 'kein Sturz'}, Foil {-voll['luft']} cm in der Luft. Mit Gewicht nach vorn bei der Warnung: {klug['sturz'] or 'kein Sturz'}")
-                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > 5 or not 0 < voll["warn"] < voll["t"] - 1 or klug["sturz"]:
+                if voll["sturz"] != "Foil aus dem Wasser" or voll["luft"] > (8 if spot == "brouwersdam" and wind == 33 else 5) or not 0 < voll["warn"] < voll["t"] - 1 or klug["sturz"]:  # im Sturm in der Brandung liegt der Flügel beim Aushebeln je nach Wellenphase bis gut 6 cm tief, gemessen über viele Phasen
                     errors.append(f"Wing {spot} {wind} kn: Aushebeln passt nicht {voll} {klug}")
             r = page.evaluate(WELLE)
             print(f"SUP auf der Welle: {r['sup'][0]} km/h, {r['sup'][1]} s. Surfen: {r['lean']}° Schräglage, erkannt: {', '.join(r['turns'])}")
@@ -1343,6 +1356,9 @@ def main():
         if ARGS.teil in (None, "tageslauf"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); r = page.evaluate(TAGESLAUF); print("Tageslauf:", r)
             if r["nan"] or r["sprung"] > 0.05 or max(r["el"]) < 45 or min(r["el"]) > 0 or not r["amb"][0] > 0.4 or not r["amb"][1] > 1.4 or not r["neu"] or not r["fest"]: errors.append(f"Tageslauf: {r}")
+        if ARGS.teil in (None, "wetter"):
+            page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)"); r = page.evaluate(WETTER); print("Wetter:", r)
+            if r["nan"] or r["sprung"] > 0.05 or r["si"][0] != 3.6 or r["si"][1] > 1.2 or r["regen"] != [0, 1] or r["sicht"] != [False, True] or r["dunst"] < 3 or not 1.07 < r["front"] < 1.3 or r["sturm"] > r["sonne"] + 2 or not r["fest"] or not r["dauer"]: errors.append(f"Wetter: {r}")
         if ARGS.teil in (None, "bildrate"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             M = {}

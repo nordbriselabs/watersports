@@ -158,7 +158,7 @@ Gemessen bei 12 Knoten mit Freeride-Kite:
 | Board | Kite | Halber Wind | Volle Höhe, Winkel zum Wind |
 |---|---|---|---|
 | Twintip | 17 m² | 33 km/h | 75° mit 21 km/h |
-| Foilboard | 10 m² | 30 km/h | 61° mit 18 km/h |
+| Foilboard | 10 m² | 33 km/h | 57° mit 21 km/h |
 
 Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swim`, `tooFast`). Widerstand und Seitenhalt rechnet `foilFahrt` in `js/game.js`. Die Werte sind geschätzt und von Hand abgestimmt. Die Tests starten `--teil kfoil`, `kfoil2` und `kfoil3`.
 
@@ -326,6 +326,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
 | `js/qualitaet.js` | Vier Grafikstufen und die Automatik dazu |
 | `js/tageslauf.js` | Stand der Sonne und Farben im Lauf eines Tages |
+| `js/wetter.js` | Wechselhaftes Wetter: Himmel, Regen, Böenfront und Winddreher aus einer Uhr |
 | `js/glanz.js` | Sonne und Glitzern überstrahlen |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
@@ -358,7 +359,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Sprung-Skala, Kitestart und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Wetter, Sprung-Skala, Kitestart und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 | `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
@@ -445,15 +446,28 @@ Zum Wind aus `js/wind.js` kommen große Böen und Winddreher (`js/aero.js`). Sie
 
 ### Foil
 
-`js/foil.js` rechnet Wingfoil, Foilboard und SUP-Foil als Tragflügel: Auftrieb steigt mit dem Quadrat der Fahrt und mit dem Anstellwinkel, bis die Strömung abreißt. Der Widerstand besteht aus Profil und Mast und dem Anteil, der mit dem Auftrieb wächst. Am leichtesten gleitet es deshalb knapp über dem Abhebetempo. Der Fahrer stellt den Flügel über sein Gewicht an, das dauert 0,07 s und geht nur in Grenzen. Zu langsam sinkt er also ab, in einem steilen Wellenhang kommt er zu spät. Flächen und Spannweiten stehen in `FLUEGEL`, sie sind an übliche Größen angelehnt. Die Widerstandswerte sind so gewählt, dass die Höchsttempi aus dem Spiel gleich bleiben.
+`js/foil.js` rechnet Wingfoil, Foilboard und SUP-Foil als Tragflügel: Auftrieb steigt mit dem Quadrat der Fahrt und mit dem Anstellwinkel, bis die Strömung abreißt. Der Widerstand besteht aus Profil und Mast und dem Anteil, der mit dem Auftrieb wächst. Am leichtesten gleitet es deshalb knapp über dem Abhebetempo. Der Fahrer stellt den Flügel über sein Gewicht an, das dauert 0,07 s und geht nur in Grenzen. Zu langsam sinkt er also ab, in einem steilen Wellenhang kommt er zu spät. Flächen und Spannweiten stehen in `FLUEGEL`, sie sind an übliche Größen angelehnt. Die Widerstandswerte sind so gewählt, dass die Höchsttempi aus dem Spiel gleich bleiben. Nur das Foilboard am Kite hat einen kleineren Wert: Es läuft halbwinds so schnell wie das Twintip und deutlich höher am Wind.
 
 Seitlich steht kein Brett still: Damit die Finne den Druck hält, läuft es ein paar Grad schräg durchs Wasser (`finne`), langsam mehr, schnell weniger.
 
 ### Grafikstufen und Tageslauf
 
-Im Menü unter „Grafik“ stehen vier Stufen und „Automatisch“. Was eine Stufe umfasst, steht in `STUFE` in `js/qualitaet.js`: Auflösung, Netz der Wasserfläche, Schaumkarte, Schatten, Gischt, Spiegelung, Bugwellen, Überstrahlen. Die Physik ist in allen dieselbe. Die Automatik beginnt am Handy mit Mittel, sonst mit Hoch. Dauert ein Bild im Schnitt länger als 24 ms, geht sie eine Stufe herunter, unter Niedrig senkt sie die Auflösung. Läuft es 25 s flüssig, geht sie wieder hinauf, aber nie auf eine Stufe, die schon einmal zu langsam war. Ultra gibt es nur von Hand. Den Test startet `--teil grafik`.
+Im Menü unter „Grafik“ stehen vier Stufen und „Automatisch“. Was eine Stufe umfasst, steht in `STUFE` in `js/qualitaet.js`: Auflösung, Netz der Wasserfläche, Schaumkarte, Schatten, Gischt, Spiegelung, Bugwellen, Überstrahlen. Die Physik ist in allen dieselbe. Auf Niedrig rechnet das Wasser außerdem je Bildpunkt weniger (`schlicht`): ohne die feinste Kräusellage, ohne Lichtnetz am Grund und ohne Relief im Schaum. Die Automatik beginnt am Handy mit Mittel, sonst mit Hoch. Dauert ein Bild im Schnitt länger als 24 ms, geht sie eine Stufe herunter, unter Niedrig senkt sie die Auflösung. Läuft es 25 s flüssig, geht sie wieder hinauf, aber nie auf eine Stufe, die schon einmal zu langsam war. Ultra gibt es nur von Hand. Den Test startet `--teil grafik`.
 
 Beim Wetter „Tageslauf“ wandert die Sonne in 13 Minuten von Morgen bis Abend, die Nacht dauert 24 Sekunden Dämmerung. `Sky.tick` malt je Bild nur einen schmalen Streifen Himmel neu und alle 6 s das Umgebungslicht. Den Test startet `--teil tageslauf`. In der Tagesfahrt kommt dieses Wetter nicht vor.
+
+### Wechselhaftes Wetter
+
+Beim Wetter „Wechselhaft“ zieht in gut fünf Minuten ein Schauer durch: 70 s Sonne, dann schließt sich die Decke, nach zweieinhalb Minuten regnet es gut eine Minute lang, danach reißt es wieder auf. `js/wetter.js` leitet alles aus einer Uhr ab (`sky.wuhr`), ohne Grafik:
+
+| Wert | Wirkung |
+|---|---|
+| `sonne`, `grau`, `dunkel` | Der Himmel mischt die festen Wetter „Sonnig“, „Bedeckt“ und „Regen“ und malt wie beim Tageslauf in Streifen nach |
+| `front` | Vor dem Regen frischt der Wind um ein Sechstel auf und dreht 12 Grad nach rechts, das Wasser raut auf und wirft mehr Schaumkronen |
+| `regen` | Fäden in der Luft, Ringe und Kronen auf dem Wasser, Dunst, Rauschen im Ton |
+| `wind`, `dreh`, `boe` | gehen in denselben Wind ein, den Kite, Segel und Wing spüren. Im Schauer ist er böiger, dahinter kommt ein Loch von 13 % |
+
+Der Seegang selbst (Höhe und Länge der Wellen) bleibt beim gewählten Wind: Er braucht in echt länger als ein Schauer dauert. Die festen Wetter kennen weder Front noch Regenstärke und fahren sich wie bisher. In der Tagesfahrt kommt dieses Wetter nicht vor. `node tests/physics.mjs` prüft den Ablauf, `--teil wetter` Himmel, Wind und Stürze in der Front.
 
 Bugwellen und Ringe nach Landungen rechnet die Schaumkarte in ihren zwei freien Kanälen als Wellengleichung mit. Sie verändern nur das Bild, das Brett spürt sie nicht.
 
@@ -513,7 +527,7 @@ Beim Aufladen stemmt der Fahrer die Kante gegen den Kite, das kostet 15 bis 20 %
 
 ### Segel, Wing und SUP
 
-Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo.
+Windsurfsegel und Wing kennen in `step` einen Seitendruck. Mehr als `side` kann der Fahrer nicht halten, den Rest lässt er aus dem Segel. Finne und Foil bremsen, je mehr sie dagegenhalten (`ind`). Darum ist Raumwind beim Windsurfen am schnellsten, und Höhe kostet Fahrt. Der Wing erreicht bei viel Wind auf beiden Kursen sein Höchsttempo. Die Fläche passt zum Wind (`rig`): bei 12 Knoten das Anderthalbfache, bei 33 Knoten gut zwei Drittel. Segel und Wing sind im Bild entsprechend größer oder kleiner (`gr` in `buildCraft`): Beim Segel wächst das Vorliek weniger als der Gabelbaum, die Gabel bleibt auf ihrer Höhe. So gleitet das Brett auch bei 12 Knoten auf allen Kursen von 75° bis 130° zum Wind, und der Wing hält das Foil bis etwa 65°. Schnelle Fahrt durch raue See kostet das Windsurfbrett Tempo (`seegang`): am Brouwersdam bei 25 Knoten rund 5 % und bei 33 Knoten knapp 10 %, am Wind nichts. Das Foil fliegt darüber.
 
 Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht über die Schräglage. Ab `HOT` hebt das Foil aus, ebenso bei zu viel Druck aus dem Pumpen (`P.dk` in `pump`). Das Windsurfsegel spürt Böen stärker als der Wing. Mit dem Tempo rückt die Kamera bei beiden näher ans Wasser, weitet den Blick und legt sich mit in die Kurve. `jump` begrenzt den Absprung, weil die Wellenbewegung an einer brechenden Kante kurz hochschießt.
 
@@ -545,7 +559,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, bildrate, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
