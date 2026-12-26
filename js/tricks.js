@@ -110,6 +110,12 @@ export const TURNS_D = [
   { id: 'w', n: 'Wende auf Toeside', pts: 180, sw: false, t: 'Kite auf 12 Uhr, durch den Wind, die Füße bleiben stehen' }, { id: 'wr', n: 'Gesprungene Wende', pts: 240, sw: false, t: 'Der Kite hebt dich durch den Wind, Landung auf Toeside' },
   { id: 'ho', n: 'Halse aus Toeside', pts: 80, sw: true, t: 'Kite früh umlenken, Gewicht auf die Fersen' }, { id: 'fo', n: 'Fußwechsel auf Heelside', pts: 60, sw: true, t: 'Kite hoch, erst der hintere Fuß, dann der vordere' }, { id: 'wo', n: 'Wende aus Toeside', pts: 180, sw: true, t: 'Durch den Wind, die Füße bleiben stehen' },
 ];
+// Wingfoilen: Halsen und Wenden nach den Fahrtechnik-Anleitungen von surf-magazin.de und tonicmag.com (Quellen im README). Toeside heißt: Füße nicht gewechselt, Zug auf den Zehen
+export const TURNS_W = [
+  { id: 'w', n: 'Wende', pts: 150, sw: false, t: 'In den Wind carven, Wing über den Kopf und umgreifen' }, { id: 'dj', n: 'Duck Jibe', pts: 180, sw: false, t: 'Abfallen, vordere Hand los: Der Wing taucht vorn durch, dann umgreifen' },
+  { id: 'k', n: 'Foil 360', pts: 250, sw: false, t: 'Mit Tempo nach Lee carven und den ganzen Kreis durchziehen' }, { id: 'hi', n: 'Halse auf Toeside', pts: 100, sw: false, t: 'Halsen, die Füße bleiben stehen' }, { id: 'fi', n: 'Fußwechsel auf Toeside', pts: 40, sw: false, t: 'Erst der hintere Fuß vor, dann der vordere zurück' },
+  { id: 'wo', n: 'Wende aus Toeside', pts: 180, sw: true, t: 'Wing hoch, über die Zehen in den Wind, die Füße bleiben stehen' }, { id: 'ho', n: 'Halse aus Toeside', pts: 100, sw: true, t: 'Über die Fersen abfallen, die Füße bleiben stehen' }, { id: 'fo', n: 'Fußwechsel auf Heelside', pts: 40, sw: true, t: 'Erst der hintere Fuß vor, dann der vordere zurück' },
+];
 // Foilboard: wie das Directional, aber ohne die gesprungene Wende. Das Foil soll dabei im Wasser bleiben
 export const TURNS_F = TURNS_D.filter(t => t.id !== 'wr');
 /* Tricks mit dem Foilboard: Grabs, einfache Rollen und der Kiteloop. Das Brett bleibt an den Füßen, der Mast ist zum Drehen in der Luft zu lang */

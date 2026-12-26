@@ -49,6 +49,10 @@ Auf dem Wasser liegen alle Knöpfe unten am Rand: links der Stick, rechts „Spr
 
 Der Menüknopf und Esc halten das Spiel an, statt die Fahrt zu beenden: „Weiter“ fährt an derselben Stelle weiter, „Ins Menü“ hört auf. Wer die App wechselt oder das Handy sperrt, findet das Spiel danach angehalten vor. Im Hintergrund ist der Ton still, und „Ton aus“ bleibt bis zum nächsten Mal gespeichert. Das Blatt mit den Knöpfen steht in `js/blatt.js`, den Test startet `--teil pause`.
 
+### Das ist neu
+
+Wer das Spiel schon gespielt hat und nach einem Update wiederkommt, sieht nach dem Intro einmal ein Blatt „Das ist neu“ mit den Neuerungen seit seinem letzten Besuch. Wer zum ersten Mal spielt, sieht nichts. Die Einträge stehen als kurze Sätze in `NEU` in `js/neu.js`: Für jedes Update kommt oben einer mit der nächsten Nummer dazu, sonst bleibt das Blatt aus. Der Browser merkt sich die Nummer des letzten gelesenen Eintrags (`luv-neu` im localStorage). Den Test startet `--teil neu`.
+
 ### Tagesfahrt
 
 Jeden Tag gibt es eine Fahrt, die für alle gleich ist: Sportart, Revier, Wind, Wetter, Material, Bojen und drei Aufgaben hängen nur am Datum. Zwei Minuten, jede geschaffte Aufgabe bringt 500 Punkte zu denen für Bojen, Sprünge und Tricks. Läuft die Zeit im Sprung ab, zählt er noch. Danach zeigt ein Blatt das Ergebnis und den eigenen Rekord des Tages. „Teilen“ gibt einen Text für die Vereinsgruppe weiter, der Link darin (`#tag` an der Adresse) öffnet die Tagesfahrt direkt. Böen und Wellen sind bei jeder Fahrt etwas anders.
@@ -307,6 +311,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `index.html` | Seite, Menü, Anzeigen |
 | `js/menu.js` | Startseite mit allen Einstellungen, Windrose, Trickbuch |
 | `js/blatt.js` | Blatt über dem angehaltenen Spiel: Pause und Ergebnis, im Menü die Anleitung zum Installieren |
+| `js/neu.js` | „Das ist neu“: Liste der Neuerungen und das Blatt, das sie nach einem Update einmal zeigt |
 | `js/tagesfahrt.js` | Tagesfahrt: Datum zu Revier, Wind und Aufgaben, Punkte, Rekord, Text zum Teilen |
 | `js/ohnenetz.js` | Meldet `sw.js`, welche Dateien ohne Netz da sein müssen |
 | `js/installieren.js` | „Als App installieren“ im Startmenü |
@@ -481,7 +486,20 @@ Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht ü
 
 Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschritt `P.jb.q`, `js/jibe.js` macht daraus die Haltung. Bis vor den Wind folgt sie dem Kurs und lässt sich abbrechen. Etwa 25° dahinter schiftet der Fahrer. Das Windsurfsegel steht dann mit dem Schothorn voraus, die Füße wechseln, und der Baum schwingt über den Bug auf die neue Seite. Den Wing hebt er über den Kopf und greift um, fährt etwa eine Sekunde verkehrt herum weiter und wechselt erst dann die Füße. In der Mitte fehlt kurz der Druck, darum kostet eine Halse Fahrt.
 
-Beim Wingfoilen gibt es auch die Wende durch den Wind, über den Knopf „Wende“ oder die Taste Q, sobald das Board auf dem Foil fährt. Das Spiel lenkt dabei selbst. Der Fahrer carvt in den Wind, hebt den Wing flach über den Kopf, greift um und holt auf der neuen Seite dicht. Die Füße wechselt er erst danach. Eine Wende auf dem Foil bringt 150 Punkte, setzt das Board unterwegs auf, sind es 60. Sie nutzt denselben Ablauf wie die Halse (`P.jb.w`, Start in `wingWende`). Den Test startet `--teil wingwende`.
+Beim Wingfoilen öffnet der Knopf „Wenden“ oder die Taste Q eine Auswahl, sobald das Board auf dem Foil fährt. Das Spiel lenkt dabei selbst. Punkte gibt es voll, wenn das Board oben bleibt, setzt es unterwegs auf, deutlich weniger.
+
+| Technik | Punkte | Ablauf |
+|---|---|---|
+| Wende | 150 | In den Wind carven, Wing flach über den Kopf, umgreifen. Die Füße wechselt der Fahrer danach |
+| Duck Jibe | 180 | Halse, bei der der Wing schon vor dem Wind vorn tief durchtaucht |
+| Foil 360 | 250 | Ein voller Kreis nach Lee, der Wing schwebt über dem Kopf. Das letzte Viertel kostet viel Fahrt, bei wenig Wind setzt das Board auf |
+| Halse auf Toeside | 100 | Halse ohne Fußwechsel, danach liegt der Zug auf den Zehen |
+| Fußwechsel auf Toeside | 40 | Füße tauschen, ohne die Seite zu wechseln |
+| Wende aus Toeside | 180 | Über die Zehen durch den Wind, die Füße bleiben stehen, danach steht er normal |
+| Halse aus Toeside | 100 | Halse ohne Fußwechsel zurück in die normale Stellung |
+| Fußwechsel auf Heelside | 40 | Zurück in die normale Stellung |
+
+Die unteren drei erscheinen, solange der Fahrer Toeside fährt (`P.tw`). Auch die einfache Halse am Stick führt aus Toeside zurück. Die Liste steht in `TURNS_W` (`js/tricks.js`), der Start in `wingWende`, den Ablauf führt `jibing` (`P.jb.w` Wende, `a` gelenkte Halse, `duck`, `k` Kreis, `halt` Toeside bleiben). Vorlage waren die Fahrtechnik-Anleitungen von surf-magazin.de zu [Duck Jibe](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/die-duckjibe-beim-wingfoilen-technik-tipps-typische-fehler/) und [Foil 360](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/wingfoil-tutorial-so-gelingt-der-foil-360-technik-und-typische-fehler/) und von Tonic zur [Wende aus Toeside](https://www.tonicmag.com/technique/wing-foil/the-toe-to-heel-tack). Die Bewegungen sind vereinfacht: Beim Foil 360 bleibt der Wing die ganze Drehung über dem Kopf, und Heineken Jibe, Race Jibe und die Wende aus dem Kreuzhang fehlen noch. Den Test startet `--teil wingwende`.
 
 Beim SUP drückt der Wind auf Fahrer und Brett (`supWind`): Er bremst, schiebt, treibt quer ab und dreht die Nase nach Lee. `supPaddle` rechnet Schlagzahl, Puste und den Drall, mit dem jeder Zug die Nase wegschiebt. `balance` behandelt den Fahrer als Pendel. Kippt er weiter als `TIP`, fällt er vom Brett.
 
@@ -494,7 +512,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, sup, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

@@ -1,0 +1,17 @@
+// „Das ist neu“: Wer das Spiel schon kennt und nach einem Update wiederkommt, liest einmal kurz, was sich geändert hat.
+// Der Browser merkt sich die Nummer des letzten gelesenen Eintrags (luv-neu). Wer zum ersten Mal spielt, bekommt nichts gezeigt.
+// Neue Einträge kommen oben dazu, mit der nächsten Nummer. Kurze Sätze für Spieler, keine Technik
+import { zeigeBlatt, schliesse } from './blatt.js';
+export const NEU = [
+  { nr: 1, was: ['Wingfoilen: Der Stick vor und zurück ist jetzt dein Gewicht. Nach vorn sinkt das Foil, nach hinten steigt es. Zu weit hinten kommt es aus dem Wasser.', 'Wingfoilen: „Wenden“ öffnet eine Auswahl mit Duck Jibe, Foil 360, Halsen und Wenden auf und aus Toeside und dem Fußwechsel.'] },
+];
+export const STAND = Math.max(...NEU.map(e => e.nr));
+// alt: Nummer, die der Spieler zuletzt gesehen hat. Liefert die Zeilen der neueren Einträge, die neuesten zuerst und höchstens acht
+export const neues = (alt, liste = NEU) => liste.filter(e => e.nr > alt).sort((a, b) => b.nr - a.nr).flatMap(e => e.was).slice(0, 8);
+// gesehen: was im Speicher steht (null: noch nie), kennt: ob der Browser das Spiel schon gespielt hat
+export const gelesen = (gesehen, kennt) => gesehen === null ? (kennt ? 0 : STAND) : Number(gesehen) || 0;
+export function zeigeNeu() {
+  let alt = STAND; try { alt = gelesen(localStorage.getItem('luv-neu'), !!(localStorage.getItem('luv-cfg') || localStorage.getItem('luv-best'))); localStorage.setItem('luv-neu', STAND); } catch { return false; }
+  const zeilen = neues(alt); if (!zeilen.length) return false;
+  const los = () => { if (document.getElementById('intro') || !document.getElementById('blatt').hidden) return setTimeout(los, 300); /* erst nach dem Intro, und nie über einem anderen Blatt */ zeigeBlatt({ titel: 'Das ist neu', unter: 'Seit deinem letzten Besuch:', schritte: zeilen, knoepfe: [['Weiter', schliesse]], esc: schliesse, sperre: 400 }); }; los(); return true;
+}
