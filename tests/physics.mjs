@@ -3,7 +3,7 @@ import { Waves, SEA } from '../js/waves.js';
 import { BoardBody } from '../js/board.js';
 import { Ragdoll } from '../js/ragdoll.js';
 import { rauigkeit, windfeld, lies } from '../js/wind.js';
-import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, gelbWert, haelt, hoeher, schwung, spannung, treffer, zeiger, zone, landung, sinkzeit, ruecke, LANDEHOCH } from '../js/skala.js';
+import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, gelbWert, haelt, hoeher, schwung, spannung, treffer, zeiger, zone, landung, sinkzeit, ruecke, ringzeit, LANDEHOCH } from '../js/skala.js';
 import { beruehrt, weiche, vorfahrt } from '../js/verkehr.js';
 import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
 import { Foil, FLUEGEL, ca, cw, winkel, WASSER } from '../js/foil.js';
@@ -91,6 +91,7 @@ for (const spot of ['brouwersdam', 'reschensee', 'kapstadt', 'maasvlakte']) for 
   ok('Landung: Kleine Sprünge verzeihen', art(0.1, true, LANDEHOCH - 0.1) === 'wackelt' && art(1, false, LANDEHOCH - 0.1) === 'wackelt');
   ok('Landung: Setzt eine Welle ihn vor dem Ende von Grün auf, wackelt es nur', art(0.5, false, 5) === 'wackelt' && art(0.61, false, 5) === 'sturz');
   ok('Landung: Besser getroffen bringt mehr Punkte und Fahrt', L[0].mal > L[1].mal && L[1].mal > L[2].mal && L[0].fahrt === 1 && L[1].fahrt === 1 && L[2].fahrt < 1);
+  { let gut = true; for (const k of [false, true]) { for (let v = 6; v < 16; v++) gut &&= ringzeit(v + 1, 5, k) < ringzeit(v, 5, k); for (let h = 2; h < 12; h++) gut &&= ringzeit(10, h + 1, k) < ringzeit(10, h, k); gut &&= ringzeit(99, 99, k) >= 0.7 && ringzeit(0, 0, k) < 1.6; } ok('Landering: schneller mit Tempo und Höhe', gut); }
   ok('Zeit bis zum Wasser', Math.abs(sinkzeit(10, -5, 4.5, 5) - 2) < 0.05 && Math.abs(sinkzeit(5, 0, 10, 99) - 1) < 0.05 && sinkzeit(0, -3, 9, 9) < 0.03);
   let x = 0, h = 4, vy = -3; const D = 1 / 60; while (h > 0) { x = ruecke(x, sinkzeit(h, vy, 4.5, 5), D); vy = Math.max(-5, vy - 4.5 * D); h += vy * D; } ok('Zeiger ist beim Aufsetzen rechts', x > 0.93 && x <= 1, x.toFixed(2));
 }

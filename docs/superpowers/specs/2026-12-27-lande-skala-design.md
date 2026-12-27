@@ -18,6 +18,10 @@ Nicht jede Landung soll sitzen. Der Spieler muss etwas treffen, ähnlich wie bei
 - Beim Kiten fliegt der Tipp einen Heliloop, ab Level 1. Er zählt nicht als Trick. Beim Freestyle entfällt er, weil der Kite tief steht.
 - In der Tagesfahrt gilt dasselbe. Ein gestürzter Sprung zählt dort nicht.
 
+## Nachtrag: Ring statt Balken
+
+Der Auftraggeber wollte die Landung anders dargestellt als den Absprung, und schneller bei mehr Tempo und Höhe. Statt des Balkens zieht sich jetzt ein Ring um den Fahrer zusammen, so bleibt der Blick bei ihm. Zonen und Folgen sind gleich geblieben. Die Laufzeit rechnet `ringzeit` aus Tempo und Höhe, beide zählen je zur Hälfte.
+
 ## Verworfen
 
 - Eigener Landeloop (Downloop durch die Powerzone) neben dem Heliloop: Zwei Loops auf einem Knopf müsste man erst unterscheiden lernen.

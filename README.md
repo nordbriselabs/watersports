@@ -35,7 +35,7 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Kraft: Pumpen, Power | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
-| Landen | „Landen“ oder „Heliloop“ tippen oder rechts ins Bild, wenn der Zeiger im Grünen steht | Leertaste, beim Kiten auch F |
+| Landen | „Landen“ oder „Heliloop“ tippen oder rechts ins Bild, wenn der Ring im Grünen ist | Leertaste, beim Kiten auch F |
 | Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
 | Kamera | Symbol oben rechts, erscheint nach einem Tipp ins Bild | C |
 | Pause | Symbol oben rechts | Esc |
@@ -107,20 +107,22 @@ Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen
 
 ### Landen
 
-Kurz vor dem Aufsetzen läuft der Zeiger noch einmal über denselben Balken, diesmal nur von links nach rechts. Beim Aufsetzen ist er rechts angekommen. Einmal tippen, es zählt der erste Tipp:
+Kurz vor dem Aufsetzen zieht sich ein Ring um den Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
 
-| Zeiger | Landung | Punkte |
+| Ring | Landung | Punkte |
 |---|---|---|
 | Weißer Streifen | perfekt | 125 % |
 | Grün | sauber | 100 % |
 | Gelb | wacklig, 40 % langsamer | 50 % |
 | Rot oder nicht getippt | Sturz kopfüber | keine |
 
+Je schneller du bist und je höher der Sprung war, desto schneller schließt sich der Ring (`ringzeit`). Beim Kiten lässt der Fahrer die Bar so weit los, dass er mit dem Ring unten ankommt. Tempo und Höhe zählen gleich viel: Bis 20 km/h und 2 m Höhe braucht er 1,55 s, ab 60 km/h und 12 m noch 0,8 s. Bei Sprüngen mit wenig Luftzeit (Windsurfen, Wingfoilen, Foilboard, Freestyle) sind es 1,15 bis 0,7 s, damit vorher Zeit für Tricks bleibt.
+
 Beim Kiten fliegt der Tipp einen **Heliloop**: Der Kite dreht einen engen Kreis hoch über dem Fahrer, trägt ihn und setzt ihn weich ab. Er geht ab Level 1 und zählt nicht als Trick. Mit dem Freestyle-Twintip im Flachwasser steht der Kite dafür zu tief, dort landet der Fahrer ohne Loop. Läuft noch ein Kiteloop, ersetzt der Heliloop ihn nicht, der Tipp zählt trotzdem.
 
-Sprünge unter 2 m enden nie im Sturz, sie wackeln höchstens. Unter 1,2 m, bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keine Skala. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange die Skala läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
+Sprünge unter 2 m enden nie im Sturz, sie wackeln höchstens. Unter 1,2 m, bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keinen Ring. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange der Ring läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
 
-Regeln und Zeiten stehen in `js/skala.js` (`landung`, `LANDEZEIT`, `LANDEHOCH`), den Ablauf führen `landePhase`, `abfangen` und `aufgesetzt` (`js/game.js`). Den Test startet `--teil landeskala`. Alle anderen Tests landen von selbst (`T.landeHilfe`).
+Regeln und Zeiten stehen in `js/skala.js` (`landung`, `ringzeit`, `LANDEHOCH`), den Ablauf führen `landePhase`, `abfangen` und `aufgesetzt`, das Bild `ringZeigen` (`js/game.js`). Den Test startet `--teil landeskala`. Alle anderen Tests landen von selbst (`T.landeHilfe`).
 
 ### Kiten
 
@@ -424,7 +426,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/jibe.js` | Halsen und Wenden beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
-| `js/skala.js` | Sprung- und Lande-Skala: Zonen, Lauf des Zeigers, Farben, Regeln der Landung |
+| `js/skala.js` | Sprung-Skala und Landering: Zonen, Lauf des Zeigers, Farben, Regeln der Landung |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |

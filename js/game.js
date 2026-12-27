@@ -32,7 +32,7 @@ import { H, Takt, Zwischen } from './takt.js';
 import { TRICKS, TURNS, TURNS_D, TURNS_F, TURNS_W, TURNS_S, Tricks, rate, trick, stufe, spanne, STUFEN } from './tricks.js';
 import { zeichne } from './tasten.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo as rittTempo, TRIMM } from './wellenritt.js';
-import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone, landung, sinkzeit, ruecke, LANDEZEIT, LANDEKURZ, LANDEAB } from './skala.js';
+import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone, landung, sinkzeit, ruecke, ringzeit, LANDEAB } from './skala.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -682,7 +682,7 @@ let skX = 0, skT = 0; // Stelle des Zeigers, und wie lange er nach dem Loslassen
 const bahn = () => craft.kite ? BAHN_KITE : BAHN;
 function absetzen() { P.anl = P.hz = P.hl = P.load = P.rq = 0; P.neu = false; P.ab = P.kw = null; P.k0 = undefined; }
 function halten(dt) {
-  if (P.neu) { P.neu = false; P.hl = 1e-3; skL = ''; } if (!P.hl) return null;
+  if (P.neu) { P.neu = false; P.hl = 1e-3; } if (!P.hl) return null;
   if (P.hd) { P.hl += dt; P.hz += dt; if (P.hz >= LAEUFE * bahn()) { absetzen(); tip('Im grünen Bereich loslassen', 2); return null; } skX = zeiger(P.hz, bahn()); P.load = spannung(skX); return null; }
   if (!P.hz) return null; skT = 0.95; const z = zone(skX), w = WERT[z]; absetzen(); if (z === 'frueh') tip('Zu früh losgelassen: bis Grün halten', 2.4); return w;
 }
@@ -691,14 +691,14 @@ function kopfueber(text) {
   const v = Math.hypot(P.vx, P.vz), k = Math.max(1, 2.5 / Math.max(v, 0.01)); P.bre = 1; P.bv = v > 0.3 ? [P.vx * k, P.vz * k] : [Math.sin(P.yaw) * 2.5, Math.cos(P.yaw) * 2.5]; crash(text);
 }
 function verreisst() { kopfueber('Zu spät abgesprungen'); tip(craft.kite && !freestyle() ? 'Der Kite stand schon hinter dir: bei Grün loslassen' : 'Bei Grün loslassen', 3); }
-// Lande-Skala: P.ls gibt es nur in der Luft, x ist die Stelle des Zeigers, w das Ergebnis des Tipps. Hüpfer über Wellen und Aerials auf der Welle landen von selbst.
+// Landering: P.ls gibt es nur in der Luft, x sagt, wie weit er zu ist, w das Ergebnis des Tipps. Hüpfer über Wellen und Aerials auf der Welle landen von selbst.
 // landeHilfe: Er trifft immer von selbst, nur für die Tests, die etwas anderes messen
-let landeHilfe = false, skL = ''; const LANDETEXT = { perfekt: () => 'Perfekt!', sauber: () => 'Sauber', wackelt: x => x < 0.5 ? 'Etwas zu früh' : 'Etwas zu spät', sturz: x => x < 0.5 ? 'Zu früh' : 'Zu spät' };
+let landeHilfe = false, rgT = 0, rgX = 0, rgS = '', rgA = ''; const LANDETEXT = { perfekt: () => 'Perfekt!', sauber: () => 'Sauber', wackelt: x => x < 0.5 ? 'Etwas zu früh' : 'Etwas zu spät', sturz: x => x < 0.5 ? 'Zu früh' : 'Zu spät' };
 const heliGeht = () => !!craft.kite && !P.pop, landet = () => !!P.ls && imSprung(); // beim Freestyle steht der Kite dafür zu tief
 function landePhase(dt, y0) {
-  if (!imSprung() || P.ae || mode !== 'play' || fly || landeHilfe) return; const h = Math.max(0, P.y - y0), g = craft.kite ? 4.5 : P.ga || G, t = sinkzeit(h, P.vy, g, craft.kite ? 5 * bau().B : 99);
-  if (!P.ls) { if (P.air < 0.35 || t > (heliGeht() && !kf() ? LANDEZEIT : LANDEKURZ) || h + Math.max(0, P.vy) ** 2 / 2 / g < LANDEAB) return; P.ls = { x: 0, w: '' }; }
-  if (!P.ls.w) { P.ls.x = ruecke(P.ls.x, t, dt); if (P.pr) abfangen(); } P.pr = false; // hier zieht der Knopf keinen Kiteloop mehr
+  if (!imSprung() || P.ae || mode !== 'play' || fly || landeHilfe) return; if (P.air < 0.05) { P.gm = 4.5; P.gy = P.vy; } P.gm = damp(P.gm, clamp((P.gy - P.vy) / dt, 0, G), 5, dt); P.gy = P.vy; /* so stark zieht es ihn gerade wirklich nach unten: Am Kite ist das viel weniger als im freien Fall */ const h = Math.max(0, P.y - y0), g = craft.kite ? Math.max(0.2, P.gm) : P.ga || G, t = sinkzeit(h, P.vy, g, craft.kite ? 5 * bau().B : 99);
+  let T; if (!P.ls) { if (P.air < 0.35 || t > (T = ringzeit(Math.hypot(P.vx, P.vz), P.maxh, !heliGeht() || kf())) || h + Math.max(0, P.vy) ** 2 / 2 / g < LANDEAB) return; P.ls = { x: 0, w: '', T, rest: T }; }
+  if (!P.ls.w) { const L = P.ls; if (craft.kite) { L.rest = Math.max(0, L.rest - dt); L.x = 1 - L.rest / L.T; } /* der Kite trägt mal mehr, mal weniger: Der Ring läuft gleichmäßig, und kiteAir bringt ihn dazu passend herunter */ else L.x = ruecke(L.x, t, dt); if (P.pr) abfangen(); } P.pr = false; // hier zieht der Knopf keinen Kiteloop mehr
 }
 function abfangen() {
   const L = P.ls; if (L.w) return; L.w = landung(L.x, true, 99).art; P.neu = false; P.hd = true; /* der Tipp lädt nicht gleich den nächsten Sprung */ if (L.w === 'sturz') return;
@@ -706,8 +706,8 @@ function abfangen() {
 }
 const LANDESINK = { perfekt: 2.2, sauber: 2.6, wackelt: 3.6 }; // so schnell sinkt er danach noch (m/s)
 function aufgesetzt(H) { // true: gestürzt
-  const L = P.ls; P.ls = P.lm = null; if (!L) return false; const r = landung(L.x, !!L.w, H); skX = L.x; skT = 0.95; skL = L.w ? LANDETEXT[L.w](L.x) : 'Nicht getippt';
-  if (r.art === 'sturz') { kopfueber(!L.w ? 'Landung verpasst' : L.x < 0.5 ? 'Zu früh abgefangen' : 'Zu spät abgefangen'); if (mode === 'play') tip(`Vor dem Aufsetzen ${phone ? 'einmal tippen' : 'einmal Leertaste'}, wenn der Zeiger im Grünen steht`, 3); return true; }
+  const L = P.ls; P.ls = P.lm = null; if (!L) return false; const r = landung(L.x, !!L.w, H); rgX = L.x; rgT = 0.95; rgA = L.w || 'sturz'; rgS = L.w ? LANDETEXT[L.w](L.x) : 'Nicht getippt';
+  if (r.art === 'sturz') { kopfueber(!L.w ? 'Landung verpasst' : L.x < 0.5 ? 'Zu früh abgefangen' : 'Zu spät abgefangen'); if (mode === 'play') tip(`Vor dem Aufsetzen ${phone ? 'einmal tippen' : 'einmal Leertaste'}, wenn der Ring im Grünen ist`, 3); return true; }
   P.lm = r; P.vx *= r.fahrt; P.vz *= r.fahrt; return false;
 }
 // Absprung ohne Kite: Treffer, Level und Anlauf zählen wie beim Kiten (hoeher, schwung). Dazu Wind, Revier und der Druck aus dem Pumpen.
@@ -842,6 +842,7 @@ function kiteAir(dt, y0, ix, iy) {
   if (kf() && P.foil > 0.5 && P.u < 5.6) { P.vx += Math.sin(P.yaw) * 6 * dt; P.vz += Math.cos(P.yaw) * 6 * dt; } // Landehilfe: genug Fahrt, um wieder aufs Foil zu kommen
   if (P.ae && !K.loop) mitWelle(dt);
   const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
+  if (P.ls && !P.ls.w && !K.loop) P.vy += clamp((-Math.min(5.5, Math.max(0, h - (kf() && P.foil > 0.5 ? 0.42 : 0)) / Math.max(0.08, P.ls.rest)) - P.vy) * 12, -12, 18) * dt; // solange der Ring läuft, lässt er die Bar so weit los, dass er mit ihm unten ankommt
   { const v0 = LANDESINK[P.ls?.w] ? -LANDESINK[P.ls.w] : runde ? Math.max(-5, -h / ((6.28 - Math.abs(K.lt)) * loopR(K) / K.lv + 0.5)) : -5 * bau().B; // im Loop reicht die Höhe bis zum Ende der Runde
     if (P.vy < v0) P.vy += Math.min(K.loop ? 30 : 18, (v0 - P.vy) * 6) * dt; if (runde) shake = Math.max(shake, clamp(K.T / 4200, 0, 1) * 0.32); } // Landehilfe im einfachen Modus: Der Kite fängt dich ab
   if (!P.hop || P.tk.rot || P.tk.pos) { if (!craft.direct) P.tw = false; P.umst = 0; P.mv = null; P.jibe = 0; } stance(dt); /* im Sprung stellt er sich wieder normal hin */ const soon = P.vy < 0 && h < 3.2; tricks(dt, ix, iy);
@@ -1053,7 +1054,7 @@ function trickMenu() {
   for (const b of tm.children) { const id = b.dataset.id, on = P.air ? P.tk.busy(id) || !!P.K?.loop && (P.tk.lr.at(-1) || 'l') === id : P.want === id; b.className = on ? 'on' : P.air && (P.tk.seq.includes(id) || P.tk.lr.includes(id)) ? 'done' : P.air ? ['late', 'risk', ''][P.tk.can(id, left)] : ''; b.setAttribute('aria-pressed', on); } const B = [...tm.children]; tm.classList.toggle('wahl', B.some(b => b.className === 'on')); tm.classList.toggle('aus', P.air > 0.5 && B.every(b => b.className === 'late' || b.className === 'done')); /* geht nichts mehr, ist der Blick auf die Landung frei */
 }
 // Zeitlupe nach dem Absprung, bis ein Trick gewählt ist
-function tempo(raw) { const wait = mode === 'play' && P.air && !P.hop && !P.K?.loop && !P.lq && !P.tk.any && !P.tk.seq.length && P.slow < 0.6 && leftAir() > 0.45; if (wait) P.slow += raw; const zeigt = landet() && !P.ls.w; /* auch die Lande-Skala läuft etwas langsamer */ pace = damp(pace, wait ? (leftAir() < 2 ? 0.38 : 0.6) : zeigt ? 0.75 : 1, wait || zeigt ? 14 : 6, raw); return pace; }
+function tempo(raw) { const wait = mode === 'play' && P.air && !P.hop && !P.K?.loop && !P.lq && !P.tk.any && !P.tk.seq.length && P.slow < 0.6 && leftAir() > 0.45; if (wait) P.slow += raw; const zeigt = landet() && !P.ls.w; /* auch der Landering läuft etwas langsamer */ pace = damp(pace, wait ? (leftAir() < 2 ? 0.38 : 0.6) : zeigt ? 0.75 : 1, wait || zeigt ? 14 : 6, raw); return pace; }
 let pace = 1;
 const kc = $('kw').getContext('2d');
 const rc = $('rose').getContext('2d'); let ht = 0, icT = 0; /* so lange stehen Kamera und Ton noch da, ein Tipp ins Bild holt sie zurück */
@@ -1097,11 +1098,18 @@ const bisHoch = () => !craft.kite ? (S().foil ? 0.5 : 0) + Math.min(steigt(1, 1)
 const gutText = x => { const z = zone(x), t = treffer(x); return z === 'gruen' ? t === 1 ? skR < 0.8 ? 'Perfekt, aber zu langsam' : 'Perfekt!' : t > 0.6 ? 'Sehr gut' : t > 0.25 ? 'Gut' : 'Knapp' : z === 'gelb' ? x < 0.5 ? 'Etwas zu früh' : 'Etwas zu spät' : ''; };
 let skS = '', skR = 1; $('skala').style.background = VERLAUF;
 function skalaZeigen(dt) {
-  const L = landet() && P.ls; if (L) skX = L.x;
-  { const s = L ? L.w ? LANDETEXT[L.w](L.x) : `${heliGeht() ? 'Heliloop' : 'Landen'}: bei Grün ${phone ? 'tippen' : 'Leertaste'}` : P.hz > 0 && !P.kw && !P.air ? `Level ${sprungLevel()}, ${Math.round(anlauf() * 3.6)} km/h: bis ${Math.round(bisHoch())} m${kicker(-0.2, 1.9) ? ', mit Kicker mehr' : ''}` : P.kw || skT > 0 ? skL || gutText(skX) : skS; if (s !== skS) { $('guete').textContent = skS = s; $('guete').classList.toggle('voll', s === 'Perfekt!'); } }
-  const an = P.hz > 0 && !P.air && dead <= 0, da = an || !!L; skT = da ? 0 : skT - dt; $('skala').classList.toggle('show', da || skT > 0); $('hud').classList.toggle('laden', an); if (da || skT > 0) $('zeiger').style.transform = `translateX(${(skX * 100).toFixed(1)}%)`; }
+  { const s = P.hz > 0 && !P.kw && !P.air ? `Level ${sprungLevel()}, ${Math.round(anlauf() * 3.6)} km/h: bis ${Math.round(bisHoch())} m${kicker(-0.2, 1.9) ? ', mit Kicker mehr' : ''}` : P.kw || skT > 0 ? gutText(skX) : skS; if (s !== skS) { $('guete').textContent = skS = s; $('guete').classList.toggle('voll', s === 'Perfekt!'); } }
+  const an = P.hz > 0 && !P.air && dead <= 0; skT = an ? 0 : skT - dt; $('skala').classList.toggle('show', an || skT > 0); $('hud').classList.toggle('laden', an); if (an || skT > 0) $('zeiger').style.transform = `translateX(${(skX * 100).toFixed(1)}%)`; }
+// Der Landering liegt um den Fahrer, damit der Blick bei ihm bleibt. Er bleibt ganz im Bild und über den Knöpfen
+const ringEl = $('ring'), rgP = V();
+function ringZeigen(dt) {
+  const L = landet() && P.ls; if (L) { skT = 0; /* der Sprungbalken macht Platz */ rgX = L.x; rgA = L.w; rgS = L.w ? LANDETEXT[L.w](L.x) : `${heliGeht() ? 'Heliloop' : 'Landen'}: bei Grün ${phone ? 'tippen' : 'Leertaste'}`; rgT = 1e-3; } else rgT -= dt;
+  const an = !!L || rgT > 0 && mode === 'play'; ringEl.classList.toggle('show', an); if (!an) return;
+  const R = ringEl.offsetWidth / 2, k = rgP.set(P.x, P.y + 1, P.z).project(cam), hoch = innerHeight > innerWidth, x = clamp((k.x + 1) / 2 * innerWidth, R + 10, innerWidth - R - (hoch ? 10 : 150)), y = clamp((1 - k.y) / 2 * innerHeight, R + 10, innerHeight - R - (hoch ? 190 : 34));
+  ringEl.style.transform = `translate(${(x - R).toFixed(1)}px,${(y - R).toFixed(1)}px)`; const r = (100 * (1 - rgX)).toFixed(1); $('rz').setAttribute('r', r); $('rs').setAttribute('r', r); ringEl.dataset.w = rgA; if ($('rt').textContent !== rgS) $('rt').textContent = rgS;
+}
 function hud(dt) {
-  windloch(dt); skalaZeigen(dt);
+  windloch(dt); ringZeigen(dt); skalaZeigen(dt);
   if ((msgT -= dt) < 0) $('msg').style.opacity = 0; if ((tipT -= dt) < 0) $('tip').style.opacity = 0; $('ld').firstElementChild.style.strokeDashoffset = 371; if (cfg.sport === 'wing' || craft.kite) { const d = craft.kite ? Math.max(P.ov || 0, 0.45 * (P.sk || 0), kf() ? Math.min(1, (P.hot || 0) / 0.55) : 0) : Math.max(clamp(((P.dk || 0) + (P.hot || 0)) / 0.88, 0, 1), cfg.sport === 'wing' && P.foil > 0.5 ? clamp(0.45 + (P.B.y - P.fw - 0.5) * 1.15, 0, 1) : 0), b = $('pump'); /* Wingfoil: Der Ring zeigt, wie hoch das Board fliegt, die Marke daneben das Gewicht */ b.classList.toggle('gw', cfg.sport === 'wing'); if (cfg.sport === 'wing') b.style.setProperty('--g', (P.gw || 0).toFixed(2)); b.style.setProperty('--d', d.toFixed(3)); b.style.setProperty('--f', d > 0.75 ? '#ff5a36' : d > 0.5 ? '#f0b429' : '#5fd3c9'); b.classList.toggle('rot', d > 0.75); } if ((ht += dt) < 0.08) return; ht = 0;
   { const hoch = P.air && P.maxh > 1 && !P.hop; $('vn').textContent = hoch ? Math.max(0, P.y - waves.height(P.x, P.z)).toFixed(1).replace('.', ',') : Math.round(P.u * 3.6); $('ve').textContent = hoch ? 'm hoch' : 'km/h'; $('hud').classList.toggle('sagt', msgT > 0); $('hud').classList.toggle('ruhig', (icT -= 0.08) < 0); } const b = best[cfg.sport] || {}; $('pkt').textContent = P.air && P.maxh > 1 ? '' : `${score} Punkte${fahrt ? '' : !frei4all ? `, Level ${stufe(xp())}` : b.punkte ? `, Rekord ${b.punkte}` : ''}`; if (fahrt) aufgaben(); $('uhr').hidden = $('auf').hidden = !fahrt; if (!frei4all) { if (!fahrt) $('sub').style.setProperty('--x', `${spanne(xp()).teil * 100}%`); if (dead <= 0 && !P.ss) lernen(P.u * 0.045); if (lvNeu && msgT < 0 && !P.air && dead <= 0) { const n = auswahl().filter(t => t.lv === lvNeu).map(t => t.n); say(`Level ${lvNeu}`, !n.length ? 'Neue Tricks auf Twintip und Directional' : `Neu: ${n.length > 1 ? `${n.slice(0, -1).join(', ')} und ` : ''}${n.at(-1)}`, 4); snd.whoosh(); lvNeu = 0; } } $('sub').classList.toggle('lv', !!fahrt || !frei4all); $('hud').classList.toggle('tippt', tipT > 0);
   $('kn').textContent = `${Math.round(Math.hypot(W.x, W.z) / 0.5144)} kn`; drawMap(); trickMenu(); turnMenu(0.08); $('weg').hidden = !P.ss || /sitzen|bereit/.test(P.ss.ph); stick.classList.toggle('weg', !!P.ss); const ki = !!craft.kite && !P.ss && !P.air && dead <= 0 && (!!P.kw || !P.hz && P.K.down <= 0 && !!kicker(1.15, 1.9)); /* wer jetzt drückt, ist bei Grün kurz vor der Rampe. Eine Viertelsekunde Reaktion ist eingerechnet, und beim Laden wird er langsamer */ $('act').classList.toggle('kicker', ki || !!craft.kite && P.hz > 0 && !!kicker(-0.2, 1.9)); $('act').classList.toggle('lang', !!P.ss); $('act').textContent = P.ss ? { warten: 'Daumen hoch', daumen: 'Er lässt los', hoch: 'Kite steigt', gehen: 'Laufen', sitzen: 'Board an', bereit: 'Los' }[P.ss.ph] : P.dry > 0.35 ? 'Ins Wasser' : landet() ? 'Landen' : craft.kite && P.air && !P.hop && frei(trick(liste(), 'l')) ? 'Loop' : P.hz && !P.kw ? 'Halten' : ki ? 'Kicker' : 'Sprung'; if (craft.kite) stick.classList.toggle('flat', !P.air); stick.classList.toggle('air', !!P.air); leiste();
