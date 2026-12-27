@@ -205,7 +205,7 @@ for (const [name, W] of [['wing', 942], ['kite', 900]]) {
   ok('Wellenritt: Kurven zählen, Wackeln nicht', r.turns >= 4 && r.turns <= 7 && q.turns === 0, `${r.turns} und ${q.turns}`);
   // Die gerittene Welle bricht hinter dem Fahrer, nicht über ihm
   const V = brandung(); V.ground = tief; let u = null; const p = { x: 0, z: S.bz - 25, vz: 3 }; for (let i = 0; i < 4000 && !u; i++) { V.tick(0.05); u = fahrbar(V, p, 1); }
-  let nass = 0; if (u) { V.reite(u.n, p.x - 14, 1); for (let i = 0; i < 200; i++) { V.tick(0.05); const x = p.x + i * 0.05 * tempo(S) * Math.sin(TRIMM), o = {}; for (let z = S.bz; z < 0; z += 2) { V.swell(x, z, o); if (o.n === u.n && Math.abs(o.d - mitte(S)) < 1) nass = Math.max(nass, o.f); } } }
+  let nass = 0; if (u) { V.reite(u.n, p.x - 24, 1, 2.5); V.u.uRit2.value.z = 1.32 * S.c; for (let i = 0; i < 200; i++) { V.tick(0.05); const x = p.x + i * 0.05 * tempo(S) * Math.sin(TRIMM), o = {}; for (let z = S.bz; z < 0; z += 2) { V.swell(x, z, o); if (o.n === u.n && Math.abs(o.d - mitte(S)) < 1) nass = Math.max(nass, o.f); } } }
   ok('Wellenritt: Die Brechkante bleibt hinter ihm', !!u && nass < 0.35, `Schaum höchstens ${nass.toFixed(2)}`);
 }
 

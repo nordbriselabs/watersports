@@ -267,12 +267,12 @@ GROESSE = """([wind, size, art, kite, board, spot]) => {
   for (let i = 0; i < 3600; i++) { if (i % 300 === 0) { T.P.x = x; T.P.z = z; } const P = T.P, r = P.ov || 0; T.inp.ax = art === 'luv' || art === 'lenkt' && r > 0.5 ? -Math.sign(off()) : 0; T.advance(1 / 60); if (T.dead > 0) { o.sturz = T.msg(); o.sek = +(i / 60).toFixed(1); break; }
     const w = Math.hypot(T.W.x, T.W.z); n++; o.v += P.u * 3.6; o.luv -= (P.vx * T.W.x + P.vz * T.W.z) / w * 3.6; o.zug += P.K.T; const q = P.ov || 0; o.ring = Math.max(o.ring, q); if (q >= 0.5 && war < 0.5) o.warnt++; war = q; if (!isFinite(P.x + P.K.T)) o.nan = 1; }
   Math.random = mal; T.inp.ax = 0; T.inp.pb = false; for (const k of ['v', 'luv', 'zug']) o[k] = +(o[k] / n).toFixed(1); o.ring = +o.ring.toFixed(2); return o; }"""
-# Kite fällt mitten in Halse, Wende, Kurswechsel, Sprung oder Sturz ins Wasser, oder der Fahrer springt und wendet während des Starts: 13 s später (bei 12 kn 18 s) fährt er wieder normal. Ohne Lenken käme er bei viel Wind danach am Strand an
+# Kite fällt mitten in Halse, Wende, Kurswechsel, Sprung oder Sturz ins Wasser, oder der Fahrer springt und wendet während des Starts: 13 s später (bei 12 kn 18 s) fährt er wieder normal, oder am Brouwersdam auf einer Welle schräg zum Strand. Ohne Lenken käme er bei viel Wind danach am Strand an
 STARTRAND = """([spot, wind, board, kite]) => {
   T.R.render = () => {}; const out = {}, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), off = () => wr(T.P.yaw - Math.atan2(T.W.x, T.W.z)), s = n => { for (let i = 0; i < n; i++) { T.advance(1 / 60); T.draw(1 / 60); } }, ab = () => { T.P.K.down = 1; }, halse = n => { for (let i = 0; i < 200 && !T.P.jibe; i++) { T.inp.ax = Math.sign(off()); s(1); } s(n); ab(); T.inp.ax = 0; };
   const F = { halse: () => halse(25), halseSpaet: () => halse(80), wende: () => { T.wende('w'); s(40); ab(); }, luv: () => { T.inp.ax = -Math.sign(off()); s(240); ab(); s(400); }, lee: () => { T.inp.ax = Math.sign(off()); s(20); ab(); s(300); }, sprung: () => { T.launch(6); s(20); ab(); }, sturz: () => { ab(); s(30); T.crash(); }, spaetSturz: () => { ab(); s(330); T.crash(); }, sprungImStart: () => { T.crash(); s(200); T.wende('w'); T.launch(6); } };
   for (const [name, f] of Object.entries(F)) { Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag', start: 'wasser', dir: null, kite, board, size: 'passt' }); T.play(); s(300); f(); T.inp.ax = 0; let fall = '', war = true; for (let i = 0; i < (wind > 12 ? 780 : 1080); i++) { s(1); const d = T.P.K.down > 0 || T.dead > 0; if (d && !war) fall += (T.dead > 0 ? T.msg() : 'Kite im Wasser') + ' nach ' + (i / 60).toFixed(1) + ' s '; war = d; }
-    const P = T.P; out[name] = { v: Math.round(P.u * 3.6), kurs: Math.round(180 - Math.abs(off()) * 57.3), seite: Math.sign(off()) * P.K.ks, hoch: Math.round(Math.asin(P.K.k.y) * 57.3), fall, haengt: !!P.ws || P.K.down > 0 || T.st.auf > 0 }; }
+    const P = T.P; out[name] = { v: Math.round(P.u * 3.6), kurs: Math.round(180 - Math.abs(off()) * 57.3), seite: Math.sign(off()) * P.K.ks, hoch: Math.round(Math.asin(P.K.k.y) * 57.3), fall, welle: !!P.wv, haengt: !!P.ws || P.K.down > 0 || T.st.auf > 0 }; }
   return out; }"""
 # Höhe des Kites über dem Wasser beim Fahren, in Grad: Halbwind, Stick voll gegen den Wind gehalten und danach losgelassen. luv: Tempo genau gegen den Wind in km/h bei gehaltenem Stick
 KITEHOCH = """([wind, kite]) => {
@@ -1283,7 +1283,7 @@ def main():
             for fall in (["reschensee", 18, "twintip", "freeride"], ["brouwersdam", 25, "direct", "c"], ["lauterbourg", 12, "foil", "matte"]):
                 r = page.evaluate(STARTRAND, fall); print(f"Kitestart mitten im Manöver {fall}: {r}")
                 for k, x in r.items():
-                    if not (x["v"] or 0) > 18 or not 60 <= x["kurs"] <= 100 or x["seite"] != -1 or not 25 < x["hoch"] < 60 or x["fall"] or x["haengt"]: errors.append(f"Kitestart {fall} {k}: {x}")
+                    if not (x["v"] or 0) > 18 or not (60 <= x["kurs"] <= 100 or x["welle"] and 130 <= x["kurs"] <= 165) or x["seite"] != -1 or not 25 < x["hoch"] < 60 or x["fall"] or x["haengt"]: errors.append(f"Kitestart {fall} {k}: {x}")
             for wind, kite in ((12, "freeride"), (18, "freeride"), (18, "matte"), (25, "c"), (33, "freeride")):
                 r = page.evaluate(KITEHOCH, [wind, kite]); print(f"Kitehöhe {wind} kn {kite}: Halbwind {r['halb']}°, gegen den Wind {r['luv']}°, losgelassen {r['los']}°, Höhe {r['hoehe']} km/h, lose {r['lose']}")
                 if not 33 <= r["luv"] <= 42 or r["hoehe"] < (3 if wind == 12 else 6) or r["lose"]: errors.append(f"Kitehöhe {wind} kn {kite}: {r}")

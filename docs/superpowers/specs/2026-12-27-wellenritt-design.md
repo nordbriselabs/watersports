@@ -18,10 +18,12 @@ Auf Wunsch: Wellen abreiten in allen drei Sportarten. Beim Kiten soll der Kite m
 - **Seite:** mit dem Wind am Strand entlang, damit der Kite vorausschwebt.
 - **Brechkante:** Die gerittene Welle bricht hinter dem Fahrer. Physik und Shader rechnen dieselbe Formel (`uRitt`), andere Wellen bleiben, wie sie sind.
 - **Kite:** Wie ruhig er schwebt, folgt aus dem Beiwert fürs Driften (`KITE.D`). Alle Kites gehen, der Wave-Kite am besten. Das Spiel stellt den Kite nicht um, sondern sagt es nach dem ersten Ritt.
-- **Kamera:** blickt am Kamm entlang, damit die Wellenwand im Bild steht.
+- **Größe:** Die erste Fassung war zu flach, man sah die Welle kaum. Die gerittene Welle baut sich deshalb auf 1,3 m plus 0,9-mal die Höhe der Dünung auf, höchstens 3,4 m, und wird an der Brechkante steil. Die übrigen Wellen bleiben, wie sie sind.
+- **Brechkante jagt:** Ihr Tempo richtet sich nach dem Abstand zum Fahrer (Ziel 12 m, `uRit2.z`), damit Lippe und Gischt immer nah im Bild sind.
+- **Kamera:** steht tief im Wellental und blickt schräg zurück, damit die Wellenwand hinter dem Fahrer aufragt.
 
 ## Grenzen
 
-- Kein Barrel, kein Überschlag von der Lippe. Die Wellenform bleibt eine Höhenkarte und kann nicht überhängen.
+- Kein Ritt durch die Tube, kein Überschlag von der Lippe. Die überschlagende Lippe zeichnet nur der Shader, für die Physik bleibt die Welle eine Höhenkarte.
 - Ritte sind länger als in echt.
 - Die Tagesfahrt bekommt keine Aufgabe dazu, sonst änderten sich alle kommenden Tage.

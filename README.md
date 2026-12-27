@@ -289,7 +289,8 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 Am Brouwersdam und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
 
 - **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
-- **Brechkante:** Die gerittene Welle bricht gleich hinter dir und läuft dir nach. Nach etwa zweieinhalb Sekunden im Weißwasser ist der Ritt vorbei.
+- **Welle:** Unter dir baut sie sich in zwei Sekunden auf und wird höher und steiler als die übrigen, bei 25 Knoten 2,5 m am Brouwersdam und 3,4 m in Kapstadt. Die Kamera steht dabei tief im Wellental und blickt schräg zurück auf die Wand.
+- **Brechkante:** Die Lippe schlägt gut zehn Meter hinter dir über und jagt dir nach. Fährst du lange geradeaus auf den Strand zu, holt sie dich ein. Nach etwa zweieinhalb Sekunden im Weißwasser ist der Ritt vorbei.
 - **Kite:** Er schwebt voraus, und die Leinen sind fast lose. Der Wave-Kite bleibt dabei ruhig stehen (110 bis 190 N Zug). Der Freeride-Kite sackt ab und ruckt (20 bis 640 N), C-Kite und Matte noch etwas mehr.
 - **Ende:** am Strand, im Weißwasser oder mit einem Sprung von der Welle. Danach dreht dich das Spiel wieder aufs Meer, jede Lenkung bricht das ab. Willst du früher weg, lenkst du am Kamm weiter vom Strand weg: Nach gut einer halben Sekunde fährst du über den Kamm hinaus.
 - **Punkte:** 15 je Sekunde auf der grünen Welle, am Ende noch einmal 20 je Sekunde und 30 je Kurve. Der längste Ritt steht bei den Rekorden.
