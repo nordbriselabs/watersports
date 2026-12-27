@@ -94,14 +94,14 @@ def tagesfahrt(b, serve, errors):
           for (const i of ['v', 'sub', 'map', 'tr', 'stick', 'act', 'pump', 'wk', 'lp']) { const b = q(i); if (b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) o.push(i); } return o; }""", t); soll(f"Aufgaben {w}x{h}", r, [])
     page.context.close()
     # Link aus der Vereinsgruppe: führt nach dem Intro direkt zur Tagesfahrt
-    page = oeffne(b, serve, errors, "Tagesfahrt, Link", hash="#tag", uhr="2027-01-01T09:00:00", bereit="document.getElementById('menu').dataset.step", reduced_motion="reduce"); soll("Link öffnet die Seite", page.evaluate("document.getElementById('menu').dataset.step"), "tag"); soll("Freitag SUP", "SUP, " in page.text_content("#wb")); page.context.close(); print("Tagesfahrt geprüft")
+    page = oeffne(b, serve, errors, "Tagesfahrt, Link", hash="#tag", uhr="2027-01-01T09:00:00", bereit="document.getElementById('menu').dataset.step", reduced_motion="reduce"); soll("Link öffnet die Seite", page.evaluate("document.getElementById('menu').dataset.step"), "tag"); soll("Freitag Wingfoil", "Wingfoil, " in page.text_content("#wb")); page.context.close(); print("Tagesfahrt geprüft")
 
 
 # Autopilot: Bojen, Höhe und Tempo jeder Aufgabe sind auf jedem Revier zu schaffen
 PILOT = """([tag, ziel]) => { T.R.render = () => {}; const D = 1 / 60, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = x => Math.max(-1, Math.min(1, x)), sport = tag.cfg.sport, o = { bojen: 0, kmh: 0, hoch: 0, sturz: 0 }; let war = 0;
-  T.tagesfahrt(tag); const f = T.fahrt; for (let i = 0; i < 7100 && f.rest > 0.5; i++) { const b = T.buoy.position, P = T.P; let z = Math.atan2(b.x - P.x, b.z - P.z); if (sport !== 'sup') { const w = Math.atan2(T.W.x, T.W.z), a = wr(z - w); T.inp.ax = cl(-(cl(a / 1.95) * 1.95 - wr(P.yaw - w)) * 2.2); /* immer über Lee drehen, nicht höher als 112° */ } else T.inp.ax = cl(-wr(z - P.yaw) * 2.2); if (sport === 'sup') { T.inp.btn = true; T.inp.pb = P.en > 0.3; } if (sport === 'wing') T.inp.pb = P.foil < 0.5 && (P.dk || 0) < 0.4; T.advance(D); if (T.dead > 0 && !war) o.sturz++; war = T.dead > 0; }
+  T.tagesfahrt(tag); const f = T.fahrt; for (let i = 0; i < 7100 && f.rest > 0.5; i++) { const b = T.buoy.position, P = T.P; let z = Math.atan2(b.x - P.x, b.z - P.z); const w = Math.atan2(T.W.x, T.W.z), a = wr(z - w); T.inp.ax = cl(-(cl(a / 1.95) * 1.95 - wr(P.yaw - w)) * 2.2); /* immer über Lee drehen, nicht höher als 112° */ if (sport === 'wing') T.inp.pb = P.foil < 0.5 && (P.dk || 0) < 0.4; T.advance(D); if (T.dead > 0 && !war) o.sturz++; war = T.dead > 0; }
   o.bojen = f.bojen; o.kmh = Math.round(f.tempo); T.inp.ax = 0; T.inp.btn = false;
-  if (sport !== 'sup') for (const w of [540, 760, 1000]) { if (o.hoch >= ziel) break; T.tagesfahrt(tag); for (let i = 0; i < w; i++) { if (sport === 'wing') T.inp.pb = T.P.foil < 0.5 && (T.P.dk || 0) < 0.4; T.advance(D); } T.inp.pb = false; T.keys.Space = 1; for (let i = 0; i < T.gruen; i++) T.advance(D); T.keys.Space = 0; for (let i = 0; i < 1000 && (i < 100 || T.P.air); i++) T.advance(D); o.hoch = Math.max(o.hoch, T.fahrt.hoch); }
+  for (const w of [540, 760, 1000]) { if (o.hoch >= ziel) break; T.tagesfahrt(tag); for (let i = 0; i < w; i++) { if (sport === 'wing') T.inp.pb = T.P.foil < 0.5 && (T.P.dk || 0) < 0.4; T.advance(D); } T.inp.pb = false; T.keys.Space = 1; for (let i = 0; i < T.gruen; i++) T.advance(D); T.keys.Space = 0; for (let i = 0; i < 1000 && (i < 100 || T.P.air); i++) T.advance(D); o.hoch = Math.max(o.hoch, T.fahrt.hoch); }
   return o; }"""
 
 

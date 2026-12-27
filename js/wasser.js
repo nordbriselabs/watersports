@@ -14,7 +14,7 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uFlow: { value: 0 }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -23,7 +23,7 @@ export class Water {
       uniform vec2 uC; uniform vec3 uPl; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
       // Ort eines Punkts der Dünung. In der Brandung kippt die Welle vor der Brechkante über: Die obere Wand biegt sich nach vorn zur Decke einer Röhre, der Kamm wird zur fallenden Lippe,
       // der Rücken legt sich als Außenhaut darüber. Die Lippe wirft zuerst an der Spitze und rollt dann ganz ein. k: Schaum an der Lippe, Dehnung der Fläche fürs Muster
-      vec3 brand(vec2 p,out vec4 s,out vec2 k){ vec4 e; s=swellE(p,e); k=vec2(0.); vec3 o=vec3(p.x,s.x,p.y); if(uS2.w<.5||uS2.w>1.5) return o;
+      vec3 brand(vec2 p,out vec4 s,out vec2 k){ vec4 e; s=swellE(p,e); k=vec2(0.); vec3 o=vec3(p.x,s.x,p.y); if(uS2.w<.5) return o;
         float d=e.x,H=e.y,wf=e.z,dx=e.w,wb=uS2.z,q=d>0.?exp(-d*d/(wf*wf)):exp(-d*d/(wb*wb));
         k.y=.6*sign(d)*H*(1.-q)*(1.-smoothstep(.3,.48,abs(d)/uS.z)); /* auf der steilen Wand ist die Fläche länger als ihr Grundriss */
         float kp=smoothstep(12.,-1.,dx), w=smoothstep(-9.,-2.5,dx)*smoothstep(0.,.25,kp)*smoothstep(.9,1.5,H/mix(1.,.5,1.-smoothstep(-7.,5.,dx))), /* nur Wellen ab gut einem Meter werfen eine Lippe, kleinere laufen schäumend aus */ d0=1.025*wf, d1=1.2*wf; if(w<.01||d>d0||d<-d1) return o;
@@ -43,7 +43,7 @@ export class Water {
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
       ${CLOUD}
-      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uFlow,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
+      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; 
@@ -64,7 +64,7 @@ export class Water {
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
         // Fernes Wasser: Was das Netz dort nicht mehr formen kann, rechnet jeder Bildpunkt selbst nach, als Neigung und Höhe. Wellen, die kleiner sind als ein Bildpunkt, bleiben weg
         vec2 fs=vec2(0.); float fh=0., fu=max(length(dFdx(vQ)),length(dFdy(vQ))); if(dist>25.&&uFe>.5){ float pd=length(vQ-uC); for(int i=0;i<${FERN};i++){ vec4 w=uW[i]; float m=(1.-exp(-pd*w.z*uDk))*(1.-smoothstep(.5,1.5,w.z*fu)); if(m<.02) continue;
-          float th=w.z*dot(w.xy,vQ)-uP[i], e=exp(${SHARP}*(sin(th)-1.)); fh+=w.w*m*(e-${MEAN}); fs+=w.w*m*${SHARP}*cos(th)*e*w.z*w.xy; } fs*=vE; fh*=vE; } float hC=vF.z+fh; vec2 p=vQ; p.y+=uFlow*uT+vS; // Muster haften am Wasser und schwingen mit
+          float th=w.z*dot(w.xy,vQ)-uP[i], e=exp(${SHARP}*(sin(th)-1.)); fh+=w.w*m*(e-${MEAN}); fs+=w.w*m*${SHARP}*cos(th)*e*w.z*w.xy; } fs*=vE; fh*=vE; } float hC=vF.z+fh; vec2 p=vQ; p.y+=vS; // Muster haften am Wasser und schwingen mit
         vec2 w=uWind*uT, wp=vec2(-uWind.y,uWind.x); float near=exp(-dist*.018), mid=exp(-dist*.0035);
         // Kräuselwellen: fünf Lagen von zwei Zentimetern bis hundert Metern, jede läuft in eigener Richtung so schnell wie echte Wellen dieser Länge
         mat2 wm=mat2(uWind,wp), ra=mat2(.94,.342,-.342,.94), rb=mat2(.906,-.423,.423,.906), rc=mat2(.77,.638,-.638,.77); vec2 q=p*wm;
@@ -200,12 +200,12 @@ export class Water {
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const q = 1 - ((i - cx) ** 2 + (j - cz) ** 2) / (R * R); if (q > 0) { const k = (j & 255) * WAKE + (i & 255), n = v * q * 255; if (n > this.wake[k]) this.wake[k] = n; } }
   }
   spawn(x, z, vx, vz, r, v, life) { if (this.parts.length < 260) this.parts.push({ x, z, vx, vz, r, v, life, t: 0 }); }
-  tick(dt, flow) {
-    { const p = this.u.uPl.value, l = this.pl ||= p.clone(), v = dt > 0 ? Math.hypot(p.x - l.x, p.z - l.z + flow * dt) / dt : 0; l.copy(p); this.bv = (this.bv || 0) + (Math.min(1, v / 9) - (this.bv || 0)) * Math.min(1, dt * 6); this.u.uBv.value = this.bv; } // Tempo des Bretts durchs Wasser, 1 bei 9 m/s
+  tick(dt) {
+    { const p = this.u.uPl.value, l = this.pl ||= p.clone(), v = dt > 0 ? Math.hypot(p.x - l.x, p.z - l.z) / dt : 0; l.copy(p); this.bv = (this.bv || 0) + (Math.min(1, v / 9) - (this.bv || 0)) * Math.min(1, dt * 6); this.u.uBv.value = this.bv; } // Tempo des Bretts durchs Wasser, 1 bei 9 m/s
     this.acc = (this.acc || 0) + dt * 75; const f = Math.floor(this.acc); this.acc -= f; const w = this.wake;
     if (f) for (let i = 0; i < w.length; i++) if (w[i]) w[i] = w[i] > f ? w[i] - f : 0;
     this.parts = this.parts.filter(p => (p.t += dt) < p.life);
-    for (const p of this.parts) { p.x += p.vx * dt; p.z += (p.vz - flow) * dt; p.r += dt * 0.35; this.dab(p.x, p.z, p.r, p.v * (1 - p.t / p.life)); }
+    for (const p of this.parts) { p.x += p.vx * dt; p.z += p.vz * dt; p.r += dt * 0.35; this.dab(p.x, p.z, p.r, p.v * (1 - p.t / p.life)); }
     this.wt.needsUpdate = true;
   }
 }

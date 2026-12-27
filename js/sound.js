@@ -13,14 +13,14 @@ export class Sound {
   // Pause und Hintergrund: Der ganze Ton steht still
   ruhe(v) { if (this.on) this.x[v ? 'suspend' : 'resume']().catch(() => {}); }
   mute(v) { this.muted = v; if (this.on) this.m.gain.value = v ? 0 : 0.5; }
-  // aw scheinbarer Wind, v Fahrt, fly Luft oder Sturz, foil, slam Schlag aufs Wasser, line Leinenzug, shore Abstand zum Ufer, pan Richtung dorthin, Hs Wellenhöhe, wave Brandung, river, trees, alp, rain, gulls Liste [Abstand, Richtung]
+  // aw scheinbarer Wind, v Fahrt, fly Luft oder Sturz, foil, slam Schlag aufs Wasser, line Leinenzug, shore Abstand zum Ufer, pan Richtung dorthin, Hs Wellenhöhe, wave Brandung, trees, alp, rain, gulls Liste [Abstand, Richtung]
   tick(dt, q) {
     if (!this.on) return; const t = this.x.currentTime, s = (c, v, k = 0.12) => c.g.gain.setTargetAtTime(v, t, k), f = (c, v, k = 0.12) => c.F.frequency.setTargetAtTime(v, t, k);
     if ((this.gn -= dt) < 0) { this.gn = 0.35 + R() * 1.6; this.gt = 0.62 + R() * 0.76; } this.gu += (this.gt - this.gu) * Math.min(1, dt * 1.8); const w = q.aw * this.gu, e = clamp(w / 18, 0, 1.3); // Böen: im Ohr schwankt der Wind stärker als am Segel
     s(this.low, 0.5 * e * e); f(this.low, 110 + w * 9); s(this.mid, 0.34 * e ** 1.4); f(this.mid, 300 + w * 24); s(this.whi, 0.05 * clamp((w - 8) / 12, 0, 1) + 0.05 * clamp(q.line, 0, 1.6)); f(this.whi, 900 + w * 46 + 260 * q.line);
-    if ((this.sl -= dt) < 0) { this.sl = 0.05 + R() * 0.12; this.lap = 0.45 + R() * 0.8; } const wet = q.fly ? 0 : q.foil ? 0.22 : 1, v = q.v; s(this.hiss, wet * clamp((v - 2) / 34, 0, 0.3) * (0.7 + 0.4 * this.lap) + (q.river ? 0.12 : 0), 0.05); f(this.hiss, 2100 - 70 * Math.min(v, 14)); s(this.gur, wet * clamp(v / 14, 0.05, 0.34) * this.lap + (q.river ? 0.25 : 0), 0.05); f(this.gur, 330 + 22 * v + 160 * this.lap, 0.05);
-    s(this.hum, q.foil && !q.fly ? 0.012 * clamp((v - 6) / 6, 0, 1) : 0); f(this.hum, 120 + v * 14); const near = clamp(1 - q.shore / 420, 0, 1); s(this.sea, q.river ? 0.45 : (q.wave ? 0.16 : 0.03) + 0.2 * near * clamp(q.Hs, 0.1, 1.4), 0.5); s(this.leaf, q.trees ? 0.10 * near * near * clamp(w / 10, 0, 1.2) : 0, 0.4); s(this.rain, 0.11 * (+q.rain || 0)); /* rain: an, aus oder Stärke 0 bis 1 */
-    if (!q.river && (this.wave -= dt) < 0) { this.wave = 2.2 + R() * 3.4; const g = near ** 1.5 * clamp(0.1 + q.Hs * 0.55, 0.05, 0.75); if (g > 0.02) this.wash(g, q.pan); }
+    if ((this.sl -= dt) < 0) { this.sl = 0.05 + R() * 0.12; this.lap = 0.45 + R() * 0.8; } const wet = q.fly ? 0 : q.foil ? 0.22 : 1, v = q.v; s(this.hiss, wet * clamp((v - 2) / 34, 0, 0.3) * (0.7 + 0.4 * this.lap), 0.05); f(this.hiss, 2100 - 70 * Math.min(v, 14)); s(this.gur, wet * clamp(v / 14, 0.05, 0.34) * this.lap, 0.05); f(this.gur, 330 + 22 * v + 160 * this.lap, 0.05);
+    s(this.hum, q.foil && !q.fly ? 0.012 * clamp((v - 6) / 6, 0, 1) : 0); f(this.hum, 120 + v * 14); const near = clamp(1 - q.shore / 420, 0, 1); s(this.sea, (q.wave ? 0.16 : 0.03) + 0.2 * near * clamp(q.Hs, 0.1, 1.4), 0.5); s(this.leaf, q.trees ? 0.10 * near * near * clamp(w / 10, 0, 1.2) : 0, 0.4); s(this.rain, 0.11 * (+q.rain || 0)); /* rain: an, aus oder Stärke 0 bis 1 */
+    if ((this.wave -= dt) < 0) { this.wave = 2.2 + R() * 3.4; const g = near ** 1.5 * clamp(0.1 + q.Hs * 0.55, 0.05, 0.75); if (g > 0.02) this.wash(g, q.pan); }
     if (q.gulls?.length && (this.bird -= dt) < 0) { this.bird = 2.5 + R() * 9; const [d, p] = q.gulls[Math.floor(R() * q.gulls.length)]; if (d < 170) this.gull(0.10 / (1 + d / 34), p); }
     if (q.alp && (this.cow -= dt) < 0) { this.cow = 0.5 + R() * 5; if (near > 0.2) this.bell(0.020 * near, q.pan + R() * 0.6 - 0.3); }
   }

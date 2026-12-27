@@ -15,17 +15,17 @@ export class Foam {
     this.m = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: /* glsl */`${WAVE_GLSL}
-      varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uFlow,uDtm,uKeep,uCapJ,uT,uTexel,uRi,uCw; uniform vec4 uBrett,uRing;
+      varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uDtm,uKeep,uCapJ,uT,uTexel,uRi,uCw; uniform vec4 uBrett,uRing;
       void main(){
         vec2 q=v*${FOAM_M}.; q+=${FOAM_M}.*floor((uC1-q)/${FOAM_M}.+.5); // Ort dieses Bildpunkts nahe am Fahrer
-        vec2 old=texture2D(uPrev,v-(uWind*.22-vec2(0.,uFlow))*uDtm/${FOAM_M}.).rg; vec2 e=abs(q-uC0); if(max(e.x,e.y)>${FOAM_M / 2 - 1}.||uKeep<.5) old=vec2(0.);
+        vec2 old=texture2D(uPrev,v-uWind*.22*uDtm/${FOAM_M}.).rg; vec2 e=abs(q-uC0); if(max(e.x,e.y)>${FOAM_M / 2 - 1}.||uKeep<.5) old=vec2(0.);
         vec3 o,G; vec2 D; chop(q,0.,o,D,G);
         float J=(1.+G.x)*(1.+G.z)-G.y*G.y, n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
         float br=1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4));
         vec4 s=swell(q); vec2 w=q+D; float wk=texture2D(uWk,w/${wakeM}.).r*(1.-smoothstep(25.,31.,length(w-uPl.xz)));
         float f=old.r*exp(-uDtm*1.5), l=old.g*exp(-uDtm*.16)-uDtm*.012;
         f=min(1.,max(f+br*uDtm*8.,max(s.y,wk*.85)))*smoothstep(-.02,.05,.3-ground(q)); l=max(l,f*.85);
-        vec2 hv=vec2(0.); if(uRi>.5&&uKeep>.5&&max(e.x,e.y)<${FOAM_M / 2 - 2}.){ vec2 a=v+vec2(0.,uFlow)*uDtm/${FOAM_M}.; vec3 d=vec3(uTexel,-uTexel,0.); vec4 c=texture2D(uPrev,a);
+        vec2 hv=vec2(0.); if(uRi>.5&&uKeep>.5&&max(e.x,e.y)<${FOAM_M / 2 - 2}.){ vec2 a=v; vec3 d=vec3(uTexel,-uTexel,0.); vec4 c=texture2D(uPrev,a);
           float dx=${FOAM_M}.*uTexel, dt=min(uDtm,dx*.6/uCw), lap=(texture2D(uPrev,a+d.xz).b+texture2D(uPrev,a+d.yz).b+texture2D(uPrev,a+d.zx).b+texture2D(uPrev,a+d.zy).b-4.*c.b)/(dx*dx); // kleiner Schritt, damit die Rechnung stabil bleibt
           vec2 r=w-uBrett.xy, k=w-uRing.xy; float rk=length(k)/uRing.z, flach=smoothstep(.02,.5,-ground(q));
           hv.y=(c.a+dt*(uCw*uCw*lap-6.*c.b-uBrett.z*exp(-dot(r,r)/uBrett.w)))*exp(-dt*(1.1+6.*(1.-flach)))+uRing.w*(rk*rk*.9-1.)*exp(-rk*rk*1.6); hv.x=(c.b+dt*hv.y)*flach; hv=clamp(hv,vec2(-.35,-4.),vec2(.35,4.)); }

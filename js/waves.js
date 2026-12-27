@@ -114,11 +114,6 @@ export class Waves {
   swell(x, z, o = {}, ts = this.ts) {
     const S = this.s; o.h = 0; o.f = 0; o.d = 99; o.H = 0; o.xp = -999; o.zc = 0;
     if (S.mode < 0.5) return o;
-    if (S.mode > 1.5) {
-      const d = z, p = d > 0 ? Math.exp(-((d / S.wf) ** 2)) : Math.exp(-((d / S.wb) ** 2));
-      o.h = S.H * p - S.H * 0.35 * Math.exp(-(((d + 5.2) / 2) ** 2)); o.d = d; o.H = S.H;
-      o.f = sstep(-1.6, -4, d) * sstep(-34, -8, d); return o;
-    }
     const s = z - S.c * ts, n = Math.floor(s / S.L + 0.5), d = s - n * S.L, zc = S.c * ts + n * S.L;
     const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, xp = (r - 0.5) * 40 + S.vp * tb, dx = x - xp;
     const shoal = 0.3 + 0.7 * sstep(S.bz - 170, S.bz + 10, zc), fade = 1 - sstep(-75, -8, zc), on = sstep(0, 3, tb);
@@ -170,8 +165,6 @@ float gust(vec2 p){ float a=dot(p,uGu.xy)-uGu.z, b=dot(p,vec2(-uGu.y,uGu.x));
 // e: Abstand vor dem Kamm, Höhe, Breite der Front, Abstand zur Brechkante (99, solange die Welle nicht bricht)
 vec4 swellE(vec2 p,out vec4 e){ e=vec4(0.,0.,1.,99.);
   if(uS2.w<.5) return vec4(0.);
-  if(uS2.w>1.5){ float d=p.y; float q=d>0.?exp(-d*d/(uS2.y*uS2.y)):exp(-d*d/(uS2.z*uS2.z));
-    float e1=(d+5.2)/2.; return vec4(uS.x*q-uS.x*.35*exp(-e1*e1), smoothstep(-1.6,-4.,d)*smoothstep(-34.,-8.,d),0.,0.); }
   float s=p.y-uS.y*uTs, n=floor(s/uS.z+.5), d=s-n*uS.z, zc=uS.y*uTs+n*uS.z;
   float r=fract(n*.6180339), tb=(zc-uS.w)/uS.y, dx=p.x-((r-.5)*40.+uS2.x*tb);
   float shoal=.3+.7*smoothstep(uS.w-170.,uS.w+10.,zc), fade=1.-smoothstep(-75.,-8.,zc), on=smoothstep(0.,3.,tb);

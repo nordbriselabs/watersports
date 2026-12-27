@@ -151,7 +151,7 @@ for (const U of [6.2, 9.3, 12.9, 17]) { // Große Böen: im Mittel unverändert,
 }
 
 // ---------- Foil ----------
-for (const [name, W] of [['wing', 942], ['kite', 900], ['sup', 960]]) {
+for (const [name, W] of [['wing', 942], ['kite', 900]]) {
   const f = FLUEGEL[name]; let cm = 0, am = 0; for (let a = -0.2; a < 0.5; a += 0.001) { const c = ca(f, a); if (c > cm) { cm = c; am = a; } }
   const heb = v => 0.5 * WASSER * v * v * f.S * cm, ab = Math.sqrt(W / heb(1)), a5 = winkel(f, W / (0.5 * WASSER * 36 * f.S)), a10 = winkel(f, W / (0.5 * WASSER * 100 * f.S));
   ok(`Foil ${name}: Auftrieb wächst mit v², Abriss bei ${(am * 57.3).toFixed(0)}°`, Math.abs(heb(8) / heb(4) - 4) < 1e-9 && ca(f, am + 0.14) < 0.75 * cm && ab > 2.4 && ab < 4.6 && a5 > a10 + 0.02 && a10 > f.a0, `trägt ihn ab ${(ab * 3.6).toFixed(1)} km/h, Anstellwinkel ${(a5 * 57.3).toFixed(1)}° bei 22 km/h, ${(a10 * 57.3).toFixed(1)}° bei 36 km/h`);

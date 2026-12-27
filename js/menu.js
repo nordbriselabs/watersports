@@ -13,12 +13,11 @@ export const toDeg = w => (Math.atan2(-Math.cos(w), Math.sin(w)) * 180 / Math.PI
 export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(deg * Math.PI / 180));
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
-const SPORTARTEN = ['surf', 'wind', 'kite', 'wing', 'sup'];
-const PLACE = { fluss: 'Stehende Welle', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
+const SPORTARTEN = ['wind', 'kite', 'wing'];
+const PLACE = { brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], lauf: ['Tageslauf', 'Die Sonne zieht vom Morgen bis zum Abend'], wechsel: ['Wechselhaft', 'Erst Sonne, dann ein Schauer mit Böen'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', w => w > 18 ? 'dreht schneller, ruhig in Böen' : 'zieht schwächer, oft „Power“ nötig'], passt: ['Passend', () => 'die übliche Größe für den Wind'], gross: ['Größer', w => w > 18 ? 'zieht nach Lee, Böen reißen dich um' : w > 12 ? 'mehr Zug, läuft weniger Höhe' : 'mehr Zug, dreht langsamer'] };
-const SUP = { foil: ['SUP-Foil', 'Vollgas paddeln, abheben, pumpen und auf Wellen gleiten'], normal: ['Normales SUP', 'Lang und stabil: Touren, Sprints und Tricks auf dem Board'] };
 const BRETT = { twintip: ['Twintip', 'mit Schlaufen, vorn wie hinten gleich'], direct: ['Directional', 'Wellenbrett ohne Schlaufen'], foil: ['Foilboard', 'schwebt bei wenig Wind'] };
 // Kleine Bilder zu Kite und Brett
 const BRETTER = { twintip: '<rect x="3" y="11" width="58" height="13" rx="5" fill="#0e2a47" stroke="#e8f4f3" stroke-width="1.2"/><path d="M3 21L22 11H9Q3 11 3 16Z" fill="#e2572b"/><path d="M22 9.5v16M42 9.5v16" stroke="#e8f4f3" stroke-width="2.6" stroke-linecap="round"/>', direct: '<path d="M62 17.5C52 7 24 7.5 5 11Q2 17.5 5 24C24 27.5 52 28 62 17.5Z" fill="#e8f4f3"/><path d="M5 11Q2 17.5 5 24L17 25.7L13 9.8Z" fill="#138a86"/><path d="M4 17.5H61" stroke="#8b949a" stroke-width=".8"/><path d="M9 17.5h7M14 13h5M14 22h5" stroke="#0e2a47" stroke-width="1.8"/>', foil: '<path d="M4 6Q5 3 12 3H54Q60 3 62 5Q58 9 50 9H10Q5 9 4 6Z" fill="#e8f4f3"/><path d="M4 6Q5 3 12 3H20V9H10Q5 9 4 6Z" fill="#138a86"/><path d="M30 9V28" stroke="#8b949a" stroke-width="3"/><path d="M16 28.5H44" stroke="#8b949a" stroke-width="2.4" stroke-linecap="round"/><path d="M34 28.5H50M12 28.5H19" stroke="#f0b429" stroke-width="3.6" stroke-linecap="round"/>' };
@@ -26,10 +25,10 @@ const bild = (k, v) => { const e = el('i', 'bild'), z = (d, x) => `<path d="${d}
 const START = { strand: ['Strandstart', 'Ein Helfer hält den Kite, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
 const THUMBS = ['lauterbourg', 'plobsheim', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold'];
 
-/* g: { cfg, SPORTS, SPOTS, KITE, records(), loadSpot, spotFor(), apply(), play(), chart(), buch } */
+/* g: { cfg, SPORTS, SPOTS, KITE, records(), loadSpot, apply(), play(), chart(), buch } */
 export function createMenu(g) {
-  const { cfg } = g, river = () => cfg.spot === 'fluss', kiteSize = v => g.groessen()[['klein', 'passt', 'gross'].indexOf(v)], bretter = () => Object.entries(BRETT).filter(([v]) => v !== 'foil' || cfg.wind === g.FOILWIND);
-  const felder = () => ['spot', ...(river() ? [] : ['wind', 'dir']), 'light', ...(cfg.sport === 'kite' ? ['mat', 'kite'] : cfg.sport === 'sup' ? ['sup'] : [])];
+  const { cfg } = g, kiteSize = v => g.groessen()[['klein', 'passt', 'gross'].indexOf(v)], bretter = () => Object.entries(BRETT).filter(([v]) => v !== 'foil' || cfg.wind === g.FOILWIND);
+  const felder = () => ['spot', 'wind', 'dir', 'light', ...(cfg.sport === 'kite' ? ['mat', 'kite'] : [])];
   const OFFEN = ['dir', 'mat', 'kite', 'tricks', 'quellen']; // hier lässt sich mehreres einstellen, „Fertig“ schließt die Seite. Überall sonst genügt ein Tipp auf die Wahl
   let hinweis = '', step = 'haupt', want = '', busy = null;
 
@@ -38,13 +37,13 @@ export function createMenu(g) {
     const a = toAng(deg) - dreh(), s = g.SPOTS[cfg.spot].shore[2], d = Math.cos(a) * Math.sin(s) + Math.sin(a) * Math.cos(s);
     return d > 0.9 ? 'Auflandig: Der Wind drückt dich zum Strand.' : d > 0.35 ? 'Schräg auflandig: gut zum Üben, du treibst zurück zum Strand.' : d > -0.35 ? 'Seitlich: Du fährst raus und wieder rein.' : d > -0.9 ? 'Schräg ablandig: Du treibst langsam vom Strand weg.' : 'Ablandig: Der Wind trägt dich hinaus. In echt gefährlich.';
   }
-  const value = { spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], sup: () => SUP[cfg.sup][0], mat: () => `${g.KITE[cfg.kite].n}, ${BRETT[cfg.board][0]}`, kite: () => `${kiteSize(cfg.size)} m²${g.SPOTS[cfg.spot].strand ? `, ${START[cfg.start][0]}` : ''}` };
-  const LABEL = { spot: 'Revier', wind: 'Wind', dir: 'Windrichtung', light: 'Wetter', mat: 'Kite und Board', kite: 'Kitegröße', sup: 'Board' };
+  const value = { spot: () => g.SPOTS[cfg.spot].name, wind: () => `${WIND[cfg.wind]}, ${cfg.wind} Knoten`, dir: () => compass(degree()) + (cfg.dir == null ? ' (typisch)' : ''), light: () => WEATHER[cfg.light][0], mat: () => `${g.KITE[cfg.kite].n}, ${BRETT[cfg.board][0]}`, kite: () => `${kiteSize(cfg.size)} m²${g.SPOTS[cfg.spot].strand ? `, ${START[cfg.start][0]}` : ''}` };
+  const LABEL = { spot: 'Revier', wind: 'Wind', dir: 'Windrichtung', light: 'Wetter', mat: 'Kite und Board', kite: 'Kitegröße' };
 
-  function set(k, v) { if (k === 'grafik') { cfg.grafik = v; g.stufe(); return; }  if (k === 'sport' && g.spotFor(v, cfg.spot) !== cfg.spot) { cfg.spot = g.spotFor(v, cfg.spot); cfg.dir = null; } if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; if (cfg.board === 'foil' && cfg.wind !== g.FOILWIND) { cfg.board = 'twintip'; if (cfg.sport === 'kite') hinweis = `Das Foilboard gibt es nur bei ${g.FOILWIND} Knoten. Du fährst jetzt Twintip.`; } g.apply(); }
+  function set(k, v) { if (k === 'grafik') { cfg.grafik = v; g.stufe(); return; }  if (k === 'spot' && cfg.spot !== v) cfg.dir = null; cfg[k] = v; if (cfg.board === 'foil' && cfg.wind !== g.FOILWIND) { cfg.board = 'twintip'; if (cfg.sport === 'kite') hinweis = `Das Foilboard gibt es nur bei ${g.FOILWIND} Knoten. Du fährst jetzt Twintip.`; } g.apply(); }
   async function pick(k, v, b) { // Sportart oder Revier wählen, das Gelände dazu vorher laden. false: ließ sich nicht laden
     want = v; b.classList.add('lädt'); $('hint').textContent = '';
-    try { await g.loadSpot(k === 'spot' ? v : g.spotFor(v, cfg.spot)); } catch { if (want === v) $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; return want !== v; } finally { b.classList.remove('lädt'); }
+    try { await g.loadSpot(k === 'spot' ? v : cfg.spot); } catch { if (want === v) $('hint').textContent = 'Das Revier ließ sich nicht laden. Prüf die Verbindung und tipp noch einmal.'; return want !== v; } finally { b.classList.remove('lädt'); }
     if (want === v) { set(k, v); show(k === 'spot' ? 'haupt' : step); } return true; // sonst ist inzwischen etwas anderes gewählt
   }
 
@@ -56,12 +55,11 @@ export function createMenu(g) {
 
   const BODY = {
     haupt: () => ['Was fährst du?', heute(), grid('sport', SPORTARTEN.map(v => tile('sport', v, g.SPORTS[v].n, '', b => { busy = pick('sport', v, b); }))), grid('two sum', felder().map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => show(k); return b; })), stand(true)],
-    spot: () => ['Wohin geht es?', grid('two', (cfg.sport === 'surf' ? ['fluss', ...THUMBS.filter(v => g.SPOTS[v].wave)] : THUMBS).map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); if (v !== 'fluss') { const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); } return b; }))],
+    spot: () => ['Wohin geht es?', grid('two', THUMBS.map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); return b; }))],
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${(cfg.board === 'foil' && +v === g.FOILWIND ? g.KITE[cfg.kite].foil : g.KITE[cfg.kite].m[v])[1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
     grafik: () => ['Wie fein soll das Bild sein?', grid('', list('grafik', [['auto', 'Automatisch', `Passt sich an, wenn es ruckelt. Jetzt: ${STUFE[g.grafik()].n}`], ...Object.entries(STUFE).map(([v, o]) => [v, o.n, o.d])]))],
-    sup: () => ['Welches Board?', grid('', list('sup', Object.entries(SUP).map(([v, [n, s]]) => [v, n, s])))],
     mat: () => { const zeig = (k, v, n, s) => { const b = tile(k, v, n, s, () => { set(k, v); show('mat'); }); b.prepend(bild(k, v)); return b; }; return ['Welches Material?', grid('two', Object.entries(g.KITE).map(([v, o]) => zeig('kite', v, o.n, o.d))), grid('two', bretter().map(([v, [n, s]]) => zeig('board', v, n, s)))]; },
     kite: () => { const again = (k, v) => () => { set(k, v); show('kite'); }; return [g.SPOTS[cfg.spot].strand ? 'Kitegröße und Start' : 'Welche Kitegröße?', grid('three', Object.entries(SIZE).map(([v, [n, s]]) => tile('size', v, `${kiteSize(v)} m²`, `${n}: ${s(cfg.wind)}`, again('size', v)))), ...(g.SPOTS[cfg.spot].strand ? [grid('two', Object.entries(START).map(([v, [n, s]]) => tile('start', v, n, s, again('start', v))))] : [])]; },
     tag: () => { const t = g.tages.tag(), r = g.tages.rekord(t.key), zahl = v => v.toLocaleString('de-DE'); return ['Tagesfahrt', el('p', 'datum', t.name), el('p', 'wahl', `${ort(t.cfg)}, ${t.cfg.wind} Knoten, ${WEATHER[t.cfg.light][0]}`), el('h2', '', 'Drei Aufgaben, zwei Minuten'), aufgabenListe(t.aufgaben.map(a => [false, a.text])), el('p', 'regel', `Jede Aufgabe bringt ${BONUS} Punkte, dazu zählen Bojen, Sprünge und Tricks. Aufgaben, Revier und Bojen sind heute für alle gleich.`), ...(r ? [el('p', 'regel', `Dein Rekord heute: ${zahl(r.punkte)} Punkte, ${r.geschafft} von 3 Aufgaben`)] : [])]; },
@@ -72,7 +70,7 @@ export function createMenu(g) {
       const tipp = t => { const S = B.slots().map(x => x.id), drin = S.includes(t.id); if (drin && S.length < 2) zahl.textContent = 'Ein Trick muss im Menü bleiben'; else if (!drin && S.length > 5) zahl.textContent = 'Alle 6 Plätze belegt, wähl erst einen ab'; else { B.wahl(drin ? S.filter(i => i !== t.id) : [...S, t.id]); neu(); } };
       const teile = [...new Set(B.alle.map(t => t.cat))].flatMap(c => [el('h2', '', c), grid('two', B.alle.filter(t => t.cat === c).map(t => { const b = el('button', 'tile'), s = el('span'), f = B.frei(t); s.append(el('b', '', t.n), el('small', '', f ? t.t : `Ab Level ${t.lv}`)); b.append(s); b.dataset.t = t.id; b.disabled = !f; if (f) { b.onclick = () => tipp(t); T.push([t, b]); } return b; }))]);
       const s = el('span'); s.append(el('b', '', 'Alle Tricks freischalten'), el('small', '', 'Zum Ausprobieren. Dein Level zählt weiter.')); auf.append(s); auf.dataset.t = 'alle'; auf.setAttribute('aria-pressed', B.offen); auf.onclick = () => { B.oeffnen(!B.offen); show('tricks'); };
-      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' && cfg.board !== 'twintip' ? 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', cfg.sport === 'sup' ? 'Markierte Tricks stehen im Menü hinter dem Knopf „Tricks“. Antippen wählt aus oder ab.' : 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
+      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' && cfg.board !== 'twintip' ? 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
     },
   };
 
@@ -106,7 +104,7 @@ export function createMenu(g) {
   function show(s) {
     if (!felder().includes(s) && !['tricks', 'quellen', 'tag', 'grafik'].includes(s)) s = 'haupt'; const a = document.activeElement, bleibt = s === step && $('wb').contains(a) && a.dataset.v ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : '', neu = s !== step; step = s; const [title, ...body] = BODY[s](), haupt = s === 'haupt', h = $('wt');
     $('menu').dataset.step = s; h.textContent = title; $('wb').replaceChildren(...body); $('wz').hidden = s !== 'tricks'; $('recht').hidden = !haupt;
-    $('hint').textContent = hinweis || (haupt ? ((cfg.sport === 'kite' && cfg.board === 'foil' && 'Bis etwa 15 km/h schwimmt das Board, dann hebt es ab. Oben brauchst du wenig Zug und läufst viel Höhe. Im Flachen hakt das Foil ein.') || (cfg.sport === 'sup' && cfg.sup === 'foil' && (g.SPORTS.sup.hinweis[cfg.spot] || g.SPORTS.sup.hinweis.alle)) || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : ''); hinweis = '';
+    $('hint').textContent = hinweis || (haupt ? ((cfg.sport === 'kite' && cfg.board === 'foil' && 'Bis etwa 15 km/h schwimmt das Board, dann hebt es ab. Oben brauchst du wenig Zug und läufst viel Höhe. Im Flachen hakt das Foil ein.') || g.SPORTS[cfg.sport].hint[cfg.spot] || g.SPOTS[cfg.spot].hint) + g.records() + (matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? ' Quer gehalten siehst du mehr vom Revier.' : '') : ''); hinweis = '';
     $('wback').hidden = haupt || OFFEN.includes(s); $('go').hidden = !haupt && s !== 'tag' && !OFFEN.includes(s); $('go').textContent = haupt ? 'Aufs Wasser' : s === 'tag' ? 'Losfahren' : 'Fertig'; (bleibt && $('wb').querySelector(bleibt) || h).focus({ preventScroll: true }); if (neu) $('menu').scrollTop = 0;
   }
   let start = 0; $('wback').onclick = () => { want = ''; if (step === 'tag') { start++; $('go').disabled = false; } show('haupt'); };
