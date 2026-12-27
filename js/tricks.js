@@ -86,6 +86,12 @@ export const TURNS_W = [
   { id: 'k', n: 'Foil 360', pts: 250, sw: false, t: 'Mit Tempo nach Lee carven und den ganzen Kreis durchziehen' }, { id: 'hi', n: 'Halse auf Toeside', pts: 100, sw: false, t: 'Halsen, die Füße bleiben stehen' }, { id: 'fi', n: 'Fußwechsel auf Toeside', pts: 40, sw: false, t: 'Erst der hintere Fuß vor, dann der vordere zurück' },
   { id: 'wo', n: 'Wende aus Toeside', pts: 180, sw: true, t: 'Wing hoch, über die Zehen in den Wind, die Füße bleiben stehen' }, { id: 'ho', n: 'Halse aus Toeside', pts: 100, sw: true, t: 'Über die Fersen abfallen, die Füße bleiben stehen' }, { id: 'fo', n: 'Fußwechsel auf Heelside', pts: 40, sw: true, t: 'Erst der hintere Fuß vor, dann der vordere zurück' },
 ];
+// Windsurfen: Wenden und Halsen nach surf-magazin.de, star-board.com und windsurf.co.uk (Quellen im README). Halsen gehen nur im Gleiten, Wenden auch langsamer
+export const TURNS_S = [
+  { id: 'w', n: 'Schnelle Wende', pts: 120, sw: false, t: 'In den Wind, vorn um den Mast herum und auf der neuen Seite dichtholen' }, { id: 'hp', n: 'Powerhalse', pts: 100, sw: false, t: 'Mit Tempo abfallen, durchcarven und das Segel über den Bug schiften' },
+  { id: 'dj', n: 'Duck Jibe', pts: 180, sw: false, t: 'Vor dem Wind unter dem Segel durchtauchen' }, { id: 'ht', n: 'Helitack', pts: 220, sw: false, t: 'Durch den Wind, Segel back halten, dann schlägt es über den Bug herum' },
+  { id: 'k', n: 'Carving 360', pts: 250, sw: false, t: 'Mit viel Tempo nach Lee carven und den ganzen Kreis durchziehen' },
+];
 // Foilboard: wie das Directional, aber ohne die gesprungene Wende. Das Foil soll dabei im Wasser bleiben
 export const TURNS_F = TURNS_D.filter(t => t.id !== 'wr');
 /* Tricks mit dem Foilboard: Grabs, einfache Rollen und der Kiteloop. Das Brett bleibt an den Füßen, der Mast ist zum Drehen in der Luft zu lang */

@@ -5,7 +5,7 @@ export const WASSER = 1025, TAU_N = 0.07; // Dichte in kg/m³, so träge folgt d
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
 // S: Fläche in m², b: Spannweite in m, cl: größter Auftriebsbeiwert, a0: Winkel ohne Auftrieb, cd: Widerstand von Profil, Rumpf und Mast samt Spritzern, bezogen auf S
 export const FLUEGEL = {
-  wing: { S: 0.08, b: 0.98, cl: 1.17, a0: -0.045, cd: 0.0495 },
+  wing: { S: 0.08, b: 0.98, cl: 1.17, a0: -0.045, cd: 0.041 },
   kite: { S: 0.1, b: 0.82, cl: 1.17, a0: -0.04, cd: 0.02 }, // schlanker Mast und kleiner Rumpf: Das Foilboard läuft bei 12 Knoten so schnell wie das Twintip
 };
 const E_ = 0.88; // Güte der Auftriebsverteilung

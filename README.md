@@ -71,7 +71,7 @@ Solange du den Sprungknopf hältst, läuft ein Zeiger über einen Balken von Rot
 | Grün | volle Höhe |
 | Rot rechts | zu spät: Der Fahrer stürzt kopfüber nach vorn |
 
-Beim Kiten zählt außerdem, wie genau du triffst und wie gut du bist. Der helle Streifen in der Mitte ist der perfekte Absprung, zum Rand von Grün hin wird der Sprung niedriger. Am Kicker gilt das genauso. Jedes Level hebt die Decke, und auch das Tempo beim Absprung zählt (`schwung`): Langsam fehlt der Druck auf der Kante, mit Anlauf geht es höher. Wer besser fährt, wird bis zur Grenze von gut 60 km/h schneller, hält „Power“ länger durch und kann die Kante bei mehr Tempo noch halten. Gemessen an der Küste bei 25 Knoten, perfekt getroffen:
+In jeder Sportart zählt außerdem, wie genau du triffst und wie gut du bist. Der helle Streifen in der Mitte ist der perfekte Absprung, zum Rand von Grün hin wird der Sprung niedriger. Am Kicker gilt das genauso. Jedes Level hebt die Decke, und auch das Tempo beim Absprung zählt (`schwung`): Langsam fehlt der Druck auf der Kante, mit Anlauf geht es höher. Wer beim Kiten besser fährt, wird bis zur Grenze von gut 60 km/h schneller, hält „Power“ länger durch und kann die Kante bei mehr Tempo noch halten. Gemessen an der Küste bei 25 Knoten, perfekt getroffen:
 
 | Level | langsam | ruhige Fahrt | mit Power angefahren |
 |---|---|---|---|
@@ -84,7 +84,17 @@ Es zählt das Tempo, mit dem du anfährst: Im ersten Lauf des Zeigers steckt es 
 
 Wer nur knapp Grün trifft, kommt trotzdem nicht höher als ein Anfänger mit perfektem Absprung. Unter dem Balken steht beim Halten, wie hoch es mit deinem Tempo, Level, Wind, Kite und Revier etwa gehen kann und ob ein Kicker mehr hergibt, und nach dem Loslassen, wie gut der Absprung saß. Ab 10 m heißt der Sprung „Big Air“. In der Tagesfahrt springen alle wie auf Level 6. Die Formel steht in `hoeher` (`js/skala.js`), die Höhen misst `--teil bigair`.
 
-Von einem Ende zum anderen braucht der Zeiger 1,1 Sekunden, beim Kiten 1,8. Wer nach drei Läufen noch hält, springt nicht, und der Balken verschwindet ohne Strafe.
+Beim Windsurfen und Wingfoilen gilt dasselbe, `steigt` (`js/game.js`) rechnet daraus den Absprung. Druck aus dem Pumpen und eine Welle im richtigen Moment kommen dazu. Gemessen, perfekt getroffen, je drei Sprünge aus normaler Fahrt:
+
+| Level | Windsurfen, Fehmarn Gold, 25 kn | Wingfoilen, Reschensee, 18 kn | Wingfoilen, Fehmarn Gold, 25 kn |
+|---|---|---|---|
+| 1 | 3 bis 4 m | 2,5 m | 5 m |
+| 4 | 4 bis 5,5 m | 3,5 bis 4 m | 7 m |
+| 12 | 6 bis 7 m | 5 m | 9 m |
+
+Dass Tempo die Höhe bringt, sagen auch die Anleitungen von surf-magazin.de zum [Chop Hop](https://www.surf-magazin.de/windsurfen/how-to/fahrtechnik/fahrtechnik-springen-so-gelingen-die-ersten-sprunge-beim-windsurfen/) und zum [Springen beim Wingfoilen](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/springen-beim-wingsurfen-tipps-im-video-tutorial/). Die besten Wingfoiler springen laut [Benjamin May](https://www.surf-magazin.de/wingsurfen/szene-und-events/interview-benjamin-may-ueber-die-faszination-big-air/) im Schnitt 10 bis 13 m. Alle drei Seiten waren nur in Suchauszügen einsehbar. Die Zahlen im Spiel sind von Hand abgestimmt.
+
+Von einem Ende zum anderen braucht der Zeiger 1,5 Sekunden, beim Kiten 1,8. Wer nach drei Läufen noch hält, springt nicht, und der Balken verschwindet ohne Strafe.
 
 **Big Air:** Beim Kiten vor dem Brouwersdam sind die Wellen ab 25 Knoten steil genug für einen Kicker. Zeigt der Sprungknopf „Kicker“, sofort drücken und bei Grün loslassen: Der Fahrer fährt die Welle noch hinauf und hebt oben ab. Bei 33 Knoten geht es auf einer guten Welle rund 20 m hoch, auf hohem Level bis etwa 25 m.
 
@@ -344,7 +354,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/spots.js` | Die sieben echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
-| `js/jibe.js` | Halse beim Windsurfen und Wingfoilen und Wende beim Wingfoilen als Bewegungsablauf |
+| `js/jibe.js` | Halsen und Wenden beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
 | `js/skala.js` | Sprung-Skala: Zonen, Lauf des Zeigers, Farben |
@@ -530,6 +540,18 @@ Der Wing beschleunigt bei 25 Knoten in knapp 3 Sekunden auf 35 km/h und dreht ü
 
 Die Halse läuft als Bewegung ab: `jibing` in `js/game.js` führt den Fortschritt `P.jb.q`, `js/jibe.js` macht daraus die Haltung. Bis vor den Wind folgt sie dem Kurs und lässt sich abbrechen. Etwa 25° dahinter schiftet der Fahrer. Das Windsurfsegel steht dann mit dem Schothorn voraus, die Füße wechseln, und der Baum schwingt über den Bug auf die neue Seite. Den Wing hebt er über den Kopf und greift um, fährt etwa eine Sekunde verkehrt herum weiter und wechselt erst dann die Füße. In der Mitte fehlt kurz der Druck, darum kostet eine Halse Fahrt.
 
+Beim Windsurfen öffnet der Knopf „Wenden“ oder die Taste Q eine Auswahl. Das Spiel lenkt dabei selbst:
+
+| Technik | Punkte | Ablauf |
+|---|---|---|
+| Schnelle Wende | 120 | Durch den Wind, der Fahrer geht vorn um den Mast herum |
+| Powerhalse | 100 | Mit Tempo durchcarven, das Segel schwingt über den Bug |
+| Duck Jibe | 180 | Vor dem Wind kippt das Rigg nach vorn, der Fahrer taucht unter dem Baum durch |
+| Helitack | 220 | Durch den Wind, das Segel bleibt kurz back und schlägt dann über den Bug herum |
+| Carving 360 | 250 | Ein voller Kreis nach Lee |
+
+Halsen und Carving 360 brauchen gut 25 km/h, die Wenden nur etwas Fahrt. Fällt das Brett in der Halse aus dem Gleiten, gibt es weniger Punkte. Die Liste steht in `TURNS_S` (`js/tricks.js`), den Test startet `--teil windwende`. Grundlage waren Suchauszüge zu [Duck Jibe](https://www.surf-magazin.de/windsurfen/fahrtechnik/manoever/fahrtechnik-so-meisterst-du-die-duck-jibe/), [Powerhalse](https://www.surf-magazin.de/fahrtechnik/tipps/windsurf-tutorial-powerhalse) und [Wenden](https://www.windsurf.co.uk/jem-hall-light-wind-transitions/). Die Bewegungen sind vereinfacht: Beim Carving 360 bleibt der Fahrer die ganze Drehung auf seiner Seite.
+
 Beim Wingfoilen öffnet der Knopf „Wenden“ oder die Taste Q eine Auswahl, sobald das Board auf dem Foil fährt. Das Spiel lenkt dabei selbst. Punkte gibt es voll, wenn das Board oben bleibt, setzt es unterwegs auf, deutlich weniger.
 
 | Technik | Punkte | Ablauf |
@@ -543,7 +565,7 @@ Beim Wingfoilen öffnet der Knopf „Wenden“ oder die Taste Q eine Auswahl, so
 | Halse aus Toeside | 100 | Halse ohne Fußwechsel zurück in die normale Stellung |
 | Fußwechsel auf Heelside | 40 | Zurück in die normale Stellung |
 
-Die unteren drei erscheinen, solange der Fahrer Toeside fährt (`P.tw`). Auch die einfache Halse am Stick führt aus Toeside zurück. Die Liste steht in `TURNS_W` (`js/tricks.js`), der Start in `wingWende`, den Ablauf führt `jibing` (`P.jb.w` Wende, `a` gelenkte Halse, `duck`, `k` Kreis, `halt` Toeside bleiben). Vorlage waren die Fahrtechnik-Anleitungen von surf-magazin.de zu [Duck Jibe](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/die-duckjibe-beim-wingfoilen-technik-tipps-typische-fehler/) und [Foil 360](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/wingfoil-tutorial-so-gelingt-der-foil-360-technik-und-typische-fehler/) und von Tonic zur [Wende aus Toeside](https://www.tonicmag.com/technique/wing-foil/the-toe-to-heel-tack). Die Bewegungen sind vereinfacht: Beim Foil 360 bleibt der Wing die ganze Drehung über dem Kopf, und Heineken Jibe, Race Jibe und die Wende aus dem Kreuzhang fehlen noch. Den Test startet `--teil wingwende`.
+Die unteren drei erscheinen, solange der Fahrer Toeside fährt (`P.tw`). Auch die einfache Halse am Stick führt aus Toeside zurück. Die Liste steht in `TURNS_W` (`js/tricks.js`), der Start in `segelWende`, den Ablauf führt `jibing` (`P.jb.w` Wende, `a` gelenkte Halse, `duck`, `k` Kreis, `halt` Toeside bleiben). Vorlage waren die Fahrtechnik-Anleitungen von surf-magazin.de zu [Duck Jibe](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/die-duckjibe-beim-wingfoilen-technik-tipps-typische-fehler/) und [Foil 360](https://www.surf-magazin.de/wingsurfen/how-to/fahrtechnik/wingfoil-tutorial-so-gelingt-der-foil-360-technik-und-typische-fehler/) und von Tonic zur [Wende aus Toeside](https://www.tonicmag.com/technique/wing-foil/the-toe-to-heel-tack). Die Bewegungen sind vereinfacht: Beim Foil 360 bleibt der Wing die ganze Drehung über dem Kopf, und Heineken Jibe, Race Jibe und die Wende aus dem Kreuzhang fehlen noch. Den Test startet `--teil wingwende`.
 
 ## Testen
 
