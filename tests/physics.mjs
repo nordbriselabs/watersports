@@ -14,9 +14,9 @@ import * as THREE from 'three';
 
 let bad = 0;
 const ok = (name, pass, info = '') => { if (!pass) bad++; console.log(`${pass ? 'ok    ' : 'FEHLER'} ${name}${info ? `: ${info}` : ''}`); };
-const sea = (spot, wind) => { const w = new Waves(); w.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 }); w.setSea(SEA[spot][wind], 0.35, 1, wind); for (let i = 0; i < 600; i++) w.tick(1 / 60); return w; };
+const sea = (spot, wind) => { const w = new Waves(); w.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 }); w.setSea(SEA[spot][wind], 0.35, 1, wind, spot === 'kapstadt' ? Math.PI / 2 : null); for (let i = 0; i < 600; i++) w.tick(1 / 60); return w; };
 
-for (const spot of ['brouwersdam', 'reschensee']) for (const wind of [12, 18, 25, 33]) {
+for (const spot of ['brouwersdam', 'reschensee', 'kapstadt']) for (const wind of [12, 18, 25, 33]) {
   const w = sea(spot, wind), o = {}; let err = 0, fold = 9, vmax = 0, dv = 0, ds = 0, brk = 0; const n = 3000;
   for (let i = 0; i < n; i++) {
     const x = (i * 7.31) % 400 - 200, z = (i * 13.77) % 400 - 200; w.rest(x, z, o); err = Math.max(err, Math.hypot(o.x + o.X - x, o.z + o.Z - z)); const J = (1 + o.xx) * (1 + o.zz) - o.xz ** 2; fold = Math.min(fold, J); if (J < w.u.uCapJ.value) brk++; vmax = Math.max(vmax, Math.hypot(o.u, o.v));

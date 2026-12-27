@@ -106,8 +106,10 @@ export class Sky {
     // Blätter und Gras blenden ihre Kanten über die Deckkraft weich. Die darf nicht im fertigen Bild stehen bleiben, sonst scheint die Seite dahinter durch und ferne Bäume bekommen dunkle Punkte
     const gl = renderer.getContext(); scene.onAfterRender = () => { if (renderer.getRenderTarget()) return; gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); };
   }
-  set(name, storm = 0) {
-    const key = `${name} ${storm.toFixed(2)}`; if (key === this.key) return; this.key = key; // gleicher Himmel, nichts neu zu malen
+  // sonne: eigener Sonnenlauf eines Reviers als [mittags, Aufgang, Untergang] im Winkel der Karte. Auf der Südhalbkugel steht sie im Norden
+  stand(L) { const s = this.sonne, l = (a, b, c, d) => c + (d - c) * (L.az - a) / (b - a); if (!s) return L.az; if (L === this.lt) return L.az > -2.2 ? l(1.1, -2.2, s[1], s[2]) : l(-2.2, 1.1 - 2 * Math.PI, s[2], s[1] - 2 * Math.PI); return L.el < 0.2 ? s[2] : L.az - 0.9 + s[0]; }
+  set(name, storm = 0, sonne = null) {
+    this.sonne = sonne; const key = `${name} ${storm.toFixed(2)} ${sonne}`; if (key === this.key) return; this.key = key; // gleicher Himmel, nichts neu zu malen
     this.storm = storm; const D = LIGHTS[name]; if (D.dyn) { this.wx = D.dyn === 'wetter'; this.lauf = this.wx ? this.lw ||= {} : this.lt ||= {}; } this.L = D.dyn ? this.rechne() : D; this.farben(); this.malen(); this.umgebung();
   }
   // Licht, das sich während der Fahrt ändert: Tageslauf nach der Uhr, wechselhaftes Wetter nach seiner eigenen (wuhr)
@@ -116,7 +118,7 @@ export class Sky {
   // Farben und Lichter aus this.L
   farben() {
     const L = this.L, b = this.bake.uniforms, storm = this.storm;
-    this.u.uSun.value.set(Math.cos(L.el) * Math.cos(L.az), Math.sin(L.el), Math.cos(L.el) * Math.sin(L.az));
+    const az = this.stand(L); this.u.uSun.value.set(Math.cos(L.el) * Math.cos(az), Math.sin(L.el), Math.cos(L.el) * Math.sin(az));
     this.u.uSunC.value.setRGB(...L.sun).multiplyScalar(L.si / 3.6);
     b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.hell.value = L.hell || 1; b.cu.value = L.cu ? L.cu + 0.05 * storm : 0; b.cover.value = L.cu ? 0.72 : L.cover - 0.13 * storm; lamps(L.el < 0.2 ? 1.5 * ss(0.2, 0.14, L.el) : L.si < 1.2 ? 0.5 : 0); landU.uSd.value.copy(this.u.uSun.value); { const k = L === this.lauf ? ss(0.5, 3.2, L.si) : L.si < 2 ? 0 : 1; landU.uSs.value = 0.15 + 0.4 * k; landU.uCs.value = 0.12 + (0.38 + 0.15 * storm) * k; }
     const F = L.hor; this.scene.environmentIntensity = L.env; this.fill.color.setRGB(...F); this.fill.groundColor.setRGB(F[0] * 0.42, F[1] * 0.55, F[2] * 0.52); this.fill.intensity = 0.24 + 0.1 * L.si;

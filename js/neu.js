@@ -3,6 +3,7 @@
 // Neue Einträge kommen oben dazu, mit der nächsten Nummer. Kurze Sätze für Spieler, keine Technik
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 7, was: ['Neues Revier Kapstadt: Kite Beach in Blouberg mit Blick auf Tafelberg und Robben Island. Die Dünung rollt in Sets herein: drei große Wellen, dann eine Pause.', 'Kapstadt: Mit dir sind viele Kiter draußen, darunter Profis. Sie springen bei viel Wind bis 30 m hoch, mit Megaloops, Rollen und Board-offs.', 'Kapstadt: Fahr aufs Meer hinaus. Dort triffst du Robben, Delfine, Haie und ganz draußen Wale.'] },
   { nr: 6, was: ['Windsurfen und Wingfoilen: Der Sprungbalken hat jetzt den weißen Streifen in der Mitte. Triff ihn mit viel Fahrt, dann springst du am höchsten. Jedes Level bringt mehr.', 'Windsurfen: „Wenden“ öffnet eine Auswahl mit Schneller Wende, Powerhalse, Duck Jibe, Helitack und Carving 360.', 'Wingfoilen: Das Foil ist schneller, bei 18 Knoten gut 40 km/h, und springt etwa doppelt so hoch.'] },
   { nr: 5, was: ['Surfen und SUP gibt es nicht mehr, mit ihnen geht die Flusswelle. Es bleiben Kiten, Wingfoilen und Windsurfen.', 'Tagesfahrt: Freitags geht es jetzt zum Wingfoilen.'] },
   { nr: 4, was: ['Kiten: Mit „Power“ fliegt der Kite runde, gleichmäßige Bögen statt eckiger Haken.', 'Kiten: Der Downloop in Fahrt kippt eng an, zieht tief durch die Powerzone und schiebt dich spürbar an. Danach ist der Zug sofort wieder da.'] },
