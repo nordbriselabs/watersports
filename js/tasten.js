@@ -6,7 +6,7 @@ export function belegung(z) {
   const kraft = [['E'], z.kraft, z.e], q = [['Q'], z.seite, z.q], laden = [['Leertaste'], 'Halten, bei Grün los: Springen', true];
   if (z.sport === 'kite') return [LENKEN, laden, kraft, [['F'], 'Loop', z.f], q];
   if (z.sport === 'wing') return [LENKEN, [['W', 'S'], 'Gewicht vor: Foil sinkt, zurück: steigt', true], laden, kraft, q];
-  return [LENKEN, [['W', 'S'], 'Mehr, weniger Zug', true], laden];
+  return [LENKEN, [['W', 'S'], 'Mehr, weniger Zug', true], laden, q];
 }
 const IMMER = [[['C'], 'Kamera', true], [['Esc'], 'Menü', true], [['H'], 'Leiste aus', true]];
 export function zeichne(el, z) { // baut nur neu, wenn sich etwas ändert

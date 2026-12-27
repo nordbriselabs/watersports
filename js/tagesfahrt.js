@@ -6,8 +6,8 @@ const WOCHE = ['kite', 'wing', 'kite', 'wind', 'kite', 'wing', 'kite']; // ab So
 // Je Revier: Wind, Bojen, Sprunghöhe (m) und Tempo (km/h), die ein sicherer Fahrer dort in zwei Minuten schafft. Gemessen mit tests/play.py --teil tagesfahrt2
 const ORTE = {
   kite: [['brouwersdam', 18, 5, 4.5, 45], ['lauterbourg', 18, 5, 2.5, 40], ['gold', 25, 5, 5, 50], ['epplesee', 25, 5, 3, 45], ['ellenbogen', 18, 5, 4.5, 45], ['reschensee', 18, 5, 3.5, 40]],
-  wing: [['epplesee', 25, 4, 1.5, 35], ['brouwersdam', 18, 4, 1.3, 35], ['gold', 25, 4, 2, 38], ['lauterbourg', 25, 4, 1.5, 35]],
-  wind: [['gold', 25, 5, 1.5, 45], ['brouwersdam', 25, 5, 1.5, 42], ['ellenbogen', 25, 5, 1.5, 45], ['reschensee', 25, 5, 1.2, 38]],
+  wing: [['epplesee', 25, 4, 3, 40], ['brouwersdam', 18, 4, 2.5, 38], ['gold', 25, 4, 4, 42], ['lauterbourg', 25, 4, 3, 40]],
+  wind: [['gold', 25, 5, 2.5, 45], ['brouwersdam', 25, 5, 2.5, 42], ['ellenbogen', 25, 5, 2.5, 45], ['reschensee', 25, 5, 2, 38]],
 };
 export const ZIELE = c => { const [, , bojen, hoehe, tempo] = ORTE[c.sport].find(o => o[0] === c.spot); return { bojen, hoehe, tempo }; }; // für den Test
 // Trickleiste des Tages und daraus oder dazu die Tricks, die als Aufgabe kommen.
