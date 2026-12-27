@@ -2,19 +2,18 @@
 // deshalb braucht es keinen Server. Diese Datei kennt weder Bild noch Physik, js/game.js meldet Bojen, Landungen, Tricks und Zeit (tests/tagesfahrt.mjs)
 import { TRICKS, trick } from './tricks.js';
 export const DAUER = 120, BONUS = 500, NACHSPIEL = 10; // Sekunden, Punkte je Aufgabe, so lange darf ein Sprung nach Ablauf noch dauern
-const WOCHE = ['kite', 'wing', 'kite', 'wind', 'kite', 'sup', 'kite']; // ab Sonntag. Kitefun ist ein Kiteverein. Surfen fehlt, dort gibt es keine Bojen
+const WOCHE = ['kite', 'wing', 'kite', 'wind', 'kite', 'wing', 'kite']; // ab Sonntag. Kitefun ist ein Kiteverein
 // Je Revier: Wind, Bojen, Sprunghöhe (m) und Tempo (km/h), die ein sicherer Fahrer dort in zwei Minuten schafft. Gemessen mit tests/play.py --teil tagesfahrt2
 const ORTE = {
   kite: [['brouwersdam', 18, 5, 4.5, 45], ['lauterbourg', 18, 5, 2.5, 40], ['gold', 25, 5, 5, 50], ['epplesee', 25, 5, 3, 45], ['ellenbogen', 18, 5, 4.5, 45], ['reschensee', 18, 5, 3.5, 40]],
   wing: [['epplesee', 25, 4, 1.5, 35], ['brouwersdam', 18, 4, 1.3, 35], ['gold', 25, 4, 2, 38], ['lauterbourg', 25, 4, 1.5, 35]],
   wind: [['gold', 25, 5, 1.5, 45], ['brouwersdam', 25, 5, 1.5, 42], ['ellenbogen', 25, 5, 1.5, 45], ['reschensee', 25, 5, 1.2, 38]],
-  sup: [['lauterbourg', 12, 4, 0, 11], ['gold', 12, 4, 0, 11], ['reschensee', 12, 4, 0, 11], ['epplesee', 12, 4, 0, 11], ['ellenbogen', 12, 4, 0, 11]],
 };
 export const ZIELE = c => { const [, , bojen, hoehe, tempo] = ORTE[c.sport].find(o => o[0] === c.spot); return { bojen, hoehe, tempo }; }; // für den Test
-// Trickleiste des Tages und daraus oder dazu die Tricks, die als Aufgabe kommen. Auf dem SUP gehen nur Tricks auf dem Wasser
-const LEISTE = { kite: ['g', 'b', 'f', 'o', 'd', 'bl'], wing: ['h', 'g', 's', 'r', 'b', 'f'], wind: ['h', 't', 's', 'f', 'b'], sup: ['pv', 'pw', 'eb', 'ht', 'k3'] };
-const GEFRAGT = { kite: ['g', 'b', 'f', 'o', 'l', 'bg', 'tg'], wing: ['h', 'g', 's', 'of', 'tg'], wind: ['h', 'of', 't', 's'], sup: ['pv', 'pw', 'eb', 'ht'] };
-const DAZU = { kite: ['hoehe', 'tempo', 'spruenge', 'tricks'], wing: ['hoehe', 'tempo', 'spruenge', 'tricks'], wind: ['hoehe', 'tempo', 'spruenge', 'tricks'], sup: ['tempo', 'tricks'] };
+// Trickleiste des Tages und daraus oder dazu die Tricks, die als Aufgabe kommen.
+const LEISTE = { kite: ['g', 'b', 'f', 'o', 'd', 'bl'], wing: ['h', 'g', 's', 'r', 'b', 'f'], wind: ['h', 't', 's', 'f', 'b'] };
+const GEFRAGT = { kite: ['g', 'b', 'f', 'o', 'l', 'bg', 'tg'], wing: ['h', 'g', 's', 'of', 'tg'], wind: ['h', 'of', 't', 's'] };
+const DAZU = { kite: ['hoehe', 'tempo', 'spruenge', 'tricks'], wing: ['hoehe', 'tempo', 'spruenge', 'tricks'], wind: ['hoehe', 'tempo', 'spruenge', 'tricks'] };
 const WETTER = ['tag', 'tag', 'tag', 'abend', 'abend', 'grau', 'regen'];
 const zahl = v => v.toLocaleString('de-DE');
 
@@ -27,8 +26,8 @@ export function tagVon(d = new Date()) {
   const [spot, wind, bojen, hoehe, tempo] = ORTE[sport][folge % ORTE[sport].length], art = aus(DAZU[sport]), id = aus(GEFRAGT[sport]), kombi = sport === 'kite' && w() < 0.2, name = trick(sport, id).n;
   const DAZUTEXT = { hoehe: [hoehe, `${zahl(hoehe)} m hoch springen`, `${zahl(hoehe)} m hoch`], tempo: [tempo, `${tempo} km/h fahren`, `${tempo} km/h`], spruenge: [3, '3 Sprünge über 1 m landen', 'Sprünge'], tricks: [3, '3 verschiedene Tricks zeigen', 'Tricks'] }[art];
   return {
-    key: `${y}-${z(m)}-${z(t)}`, name: d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), kurz: `${t}.${m}.`, saat, cfg: { sport, spot, wind, dir: null, light: aus(WETTER), size: 'passt', start: 'wasser', sup: 'normal', kite: 'freeride', board: 'twintip' },
-    aufgaben: [{ art: 'bojen', v: bojen, text: `${bojen} Bojen anfahren`, kurz: 'Bojen' }, { art, v: DAZUTEXT[0], text: DAZUTEXT[1], kurz: DAZUTEXT[2] }, kombi ? { art: 'kombi', text: 'Zwei Tricks in einem Sprung', kurz: 'Zwei Tricks' } : { art: 'trick', id, text: `„${name}“ ${id === 'l' ? 'im Sprung fliegen' : sport === 'sup' ? 'zeigen' : 'landen'}`, kurz: name }],
+    key: `${y}-${z(m)}-${z(t)}`, name: d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), kurz: `${t}.${m}.`, saat, cfg: { sport, spot, wind, dir: null, light: aus(WETTER), size: 'passt', start: 'wasser', kite: 'freeride', board: 'twintip' },
+    aufgaben: [{ art: 'bojen', v: bojen, text: `${bojen} Bojen anfahren`, kurz: 'Bojen' }, { art, v: DAZUTEXT[0], text: DAZUTEXT[1], kurz: DAZUTEXT[2] }, kombi ? { art: 'kombi', text: 'Zwei Tricks in einem Sprung', kurz: 'Zwei Tricks' } : { art: 'trick', id, text: `„${name}“ ${id === 'l' ? 'im Sprung fliegen' : 'landen'}`, kurz: name }],
     tricks: [...[...new Set([...(kombi || id === 'l' ? [] : [id]), ...LEISTE[sport]])].slice(0, 6), ...(sport === 'kite' ? ['l'] : [])],
   };
 }
@@ -43,7 +42,6 @@ export class Fahrt {
   }
   boje() { this.bojen++; }
   sprung(h, seq) { this.hoch = Math.max(this.hoch, h); if (h >= 1) this.spruenge++; for (const id of seq) this.arten.add(id); if (new Set(seq).size > 1) this.kombi = true; }
-  trick(id) { this.arten.add(id); }
   wert(a) { return { bojen: this.bojen, hoehe: this.hoch, tempo: this.tempo, spruenge: this.spruenge, tricks: this.arten.size, trick: +this.arten.has(a.id), kombi: +this.kombi }[a.art]; }
   neu() { return this.tag.aufgaben.filter(a => !this.da.has(a) && this.wert(a) >= (a.v ?? 1) && this.da.add(a)); } // was seit dem letzten Aufruf geschafft wurde
   get geschafft() { return this.da.size; }

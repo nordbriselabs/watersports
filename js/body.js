@@ -54,12 +54,12 @@ export class Body {
     const d = V().subVectors(b, a); let D = d.length(); const mx = (l1 + l2) * 0.998, mn = Math.abs(l1 - l2) + 0.06; if (D > mx || D < mn) { const n = clamp(D, mn, mx); if (D < 1e-4) d.set(0, -1, 0); else d.divideScalar(D); D = n; b.copy(a).addScaledVector(d, D); } else d.divideScalar(D);
     const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = V().copy(pole).addScaledVector(d, -pole.dot(d)); if (n.lengthSq() < 1e-6) n.set(d.y, d.z, d.x).addScaledVector(d, -(d.y * d.x + d.z * d.y + d.x * d.z)); n.normalize(); mid.copy(a).addScaledVector(d, x).addScaledVector(n, h); return n.cross(d); // Scharnierachse
   }
-  // p: Gelenkziele, grip: Griffachse je Hand oder leer. o.prone: liegend, o.free: Beine ziehen die Hüfte nicht, o.auf: Lot der Welt im Raum des Boards, hält den Kopf waagerecht,
+  // p: Gelenkziele, grip: Griffachse je Hand oder leer. o.free: Beine ziehen die Hüfte nicht, o.auf: Lot der Welt im Raum des Boards, hält den Kopf waagerecht,
   // o.rund: runder Rücken (+) oder Hohlkreuz (-), o.atem: Atemzug in Bogenmaß, o.hoch: gehobene Schultern in m, o.hand: Griff von oben (1) oder unten (-1) je Hand
   solve(p, grip = {}, o = {}, dt = 0.016) {
-    const { J, j, q, rest, len } = this, lose = o.prone || o.free, pz = V().copy(p.pel), cz = V().copy(p.che), pel = j.pel, up = V(), ax = V(), f = V(), uC = V(), ank = {}, sp = V(), ch = V(), nk = V(), rund = o.rund || 0;
+    const { J, j, q, rest, len } = this, lose = o.free, pz = V().copy(p.pel), cz = V().copy(p.che), pel = j.pel, up = V(), ax = V(), f = V(), uC = V(), ank = {}, sp = V(), ch = V(), nk = V(), rund = o.rund || 0;
     // Füße zeigen etwas auseinander, die Knie gehen mit
-    const mitte = V().addVectors(p.fL, p.fR).multiplyScalar(0.5), knie = {}, zeh = {}; for (const s of 'LR') { const w = V().subVectors(p['f' + s], mitte).setY(0), l = w.length(); if (l > 1e-3) w.divideScalar(Math.max(l, 0.12)); knie[s] = V().copy(p.kn); zeh[s] = V().copy(p.kn); if (!lose) { knie[s].addScaledVector(w, 0.2); zeh[s].addScaledVector(w, 0.26); } ank[s] = V().copy(p['f' + s]); if (!o.free) ank[s].addScaledVector(UP, 0.079 * !o.prone).addScaledVector(zeh[s], -0.035 * !o.prone); }
+    const mitte = V().addVectors(p.fL, p.fR).multiplyScalar(0.5), knie = {}, zeh = {}; for (const s of 'LR') { const w = V().subVectors(p['f' + s], mitte).setY(0), l = w.length(); if (l > 1e-3) w.divideScalar(Math.max(l, 0.12)); knie[s] = V().copy(p.kn); zeh[s] = V().copy(p.kn); if (!lose) { knie[s].addScaledVector(w, 0.2); zeh[s].addScaledVector(w, 0.26); } ank[s] = V().copy(p['f' + s]); if (!o.free) ank[s].addScaledVector(UP, 0.079).addScaledVector(zeh[s], -0.035); }
     this.t += dt * 1.9; for (let z = 0; z < 3; z++) {
       up.subVectors(cz, pz).normalize(); ax.copy(p.ax).addScaledVector(up, -p.ax.dot(up)).normalize(); f.crossVectors(ax, up); const leg = V().copy(mitte).sub(pz).normalize();
       // Becken folgt halb den Knien und kippt etwas zu den Beinen, die Brust hält dagegen

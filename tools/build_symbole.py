@@ -15,7 +15,7 @@ SZENE = """() => { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647)
 SEITE = """<style>@font-face{font-family:SG;font-weight:300 700;src:url(http://game.test/assets/schrift/space-grotesk.woff2)}@font-face{font-family:JB;font-weight:400 800;src:url(http://game.test/assets/schrift/jetbrains-mono.woff2)}
 body{margin:0;width:1200px;height:630px;position:relative;overflow:hidden;font-family:SG;color:#e8f4f3;background:#0e2a47}#b{position:absolute;right:0;top:0;height:630px;width:680px;object-fit:cover;object-position:50%}#f{position:absolute;left:0;top:0}
 #t{position:absolute;left:76px;top:170px}#n{display:flex;align-items:center;font-size:92px;font-weight:600;letter-spacing:-.035em;white-space:pre;line-height:1}#n i{font:500 .885em JB;letter-spacing:-.04em;color:#5fd3c9}p{margin:34px 0 0;font-size:33px;line-height:1.3;font-weight:500;max-width:440px}small{position:absolute;left:78px;bottom:66px;font:500 21px JB;color:#9fb6c8}</style>
-<img id="b" src="BILD"><svg id="f" width="640" height="630"><path fill="#0e2a47" d="KANTE"/></svg><svg viewBox="22 14 80 94" style="position:absolute;left:72px;top:62px;height:92px">ZEICHEN</svg><div id="t"><div id="n">luv <i>und</i> lee</div><p>Kiten, Wingfoilen, Windsurfen, SUP und Surfen auf echten Revieren</p></div><small>nordbriselabs ~ Kitefun e.V.</small>"""
+<img id="b" src="BILD"><svg id="f" width="640" height="630"><path fill="#0e2a47" d="KANTE"/></svg><svg viewBox="22 14 80 94" style="position:absolute;left:72px;top:62px;height:92px">ZEICHEN</svg><div id="t"><div id="n">luv <i>und</i> lee</div><p>Kiten, Wingfoilen und Windsurfen auf echten Revieren</p></div><small>nordbriselabs ~ Kitefun e.V.</small>"""
 
 
 def serve(r):
