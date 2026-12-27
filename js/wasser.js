@@ -114,8 +114,8 @@ export class Water {
         #endif
         vec3 tr=exp(-vD*vec3(1.75,1.05,1.2)); body=uSand*(.72+1.6*caus)*tr+body*(1.-tr); body*=1.-.22*vG;
         float up=clamp(hC/uHs*.9+.35,0.,1.3)+clamp(vF.w*.45,0.,.35), /* Brandungswelle */ back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
-        float lit=.5+.5*max(dot(N,uSun),0.), slope=1.-N.y*N.y;
-        float wa=clamp(vF.w*.34,0.,1.); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
+        float lit=.5+.5*max(dot(N,uSun),0.), slope=min(1.-N.y*N.y,mix(1.,.10,smoothstep(1.,2.2,vF.w))); /* hohe Brandungswellen sind dicker, sie leuchten nicht bis unten durch */
+        float wa=clamp(vF.w*.34,0.,.62); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
         float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
         vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd;
         // Was unter Wasser liegt (Foil, Brett, Beine, Bojen), scheint gebrochen und vom Wasser gefärbt durch, je tiefer, desto schwächer

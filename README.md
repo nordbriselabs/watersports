@@ -121,7 +121,7 @@ Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Ma
 | Kite | Bauart | Fahrgefühl |
 |---|---|---|
 | Freeride | Tubekite mit fünf Latten, wenig gebogen | Ruhig, springt hoch, viel Zeit in der Luft |
-| Wave | Tubekite mit drei Latten, kleiner gefahren | Dreht schnell und eng, wenig Zug im Loop, springt niedriger |
+| Wave | Tubekite mit drei Latten, kleiner gefahren | Dreht schnell und eng, wenig Zug im Loop, springt niedriger, schwebt auf der Welle ruhig mit |
 | C-Kite | Fünf Latten, stark gebogen | Direkt, enger Loop mit vollem Zug, läuft weniger Höhe |
 | Matte | Softkite mit 31 Kammern, Waage und Bremsleinen | Viel Höhe am Wind, stark bei wenig Wind, gleitet lange, dreht langsam |
 
@@ -173,7 +173,7 @@ Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swi
 
 ### Seitenwechsel beim Kiten
 
-Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Kapstadt) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
 
 | Technik | Beginnt | Endet | Seite |
 | --- | --- | --- | --- |
@@ -284,6 +284,21 @@ Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Auf
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
+### Wellen abreiten
+
+Am Brouwersdam und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
+
+- **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
+- **Welle:** Unter dir baut sie sich in zwei Sekunden auf und wird höher und steiler als die übrigen, bei 25 Knoten 2,5 m am Brouwersdam und 3,4 m in Kapstadt. Die Kamera steht dabei tief im Wellental und blickt schräg zurück auf die Wand.
+- **Brechkante:** Die Lippe schlägt gut zehn Meter hinter dir über und jagt dir nach. Fährst du lange geradeaus auf den Strand zu, holt sie dich ein. Nach etwa zweieinhalb Sekunden im Weißwasser ist der Ritt vorbei.
+- **Kite:** Er schwebt voraus, und die Leinen sind fast lose. Der Wave-Kite bleibt dabei ruhig stehen (110 bis 190 N Zug). Der Freeride-Kite sackt ab und ruckt (20 bis 640 N), C-Kite und Matte noch etwas mehr.
+- **Ende:** am Strand, im Weißwasser oder mit einem Sprung von der Welle. Danach dreht dich das Spiel wieder aufs Meer, jede Lenkung bricht das ab. Willst du früher weg, lenkst du am Kamm weiter vom Strand weg: Nach gut einer halben Sekunde fährst du über den Kamm hinaus.
+- **Punkte:** 15 je Sekunde auf der grünen Welle, am Ende noch einmal 20 je Sekunde und 30 je Kurve. Der längste Ritt steht bei den Rekorden.
+
+Am Brouwersdam sind die Wellen erst ab 18 Knoten groß genug. Dort dauert ein Ritt bei 18 Knoten 15 bis 25 Sekunden, bei 25 Knoten und in Kapstadt meist 20 bis 55. Das ist länger als in echt, wo die Welle meist nach 10 bis 20 Sekunden zu Ende ist.
+
+Welle, Linie und Kurven rechnet `js/wellenritt.js`, Fahrer, Kite und Knopf führt der Abschnitt „Wellenritt“ in `js/game.js`. Auf der Welle gilt eine eigene, einfache Rechnung statt der normalen Fahrphysik. Ihre Werte sind geschätzt und von Hand abgestimmt. Den Test starten `--teil welle` bis `welle4`.
+
 ### Die anderen auf dem Wasser
 
 Auf dem Wasser gelten Vorfahrtsregeln, wie im Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, S. 21 und 22). Die erste passende zählt:
@@ -336,6 +351,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/wetter.js` | Wechselhaftes Wetter: Himmel, Regen, Böenfront und Winddreher aus einer Uhr |
 | `js/glanz.js` | Sonne und Glitzern überstrahlen |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
+| `js/wellenritt.js` | Wellen abreiten: welche Welle trägt, Linie am Hang, Kurven zählen |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind, dazu Bugwellen und Ringe |
 | `js/wasser.js` | Wasserfläche: Kräuselung, Spiegelung, Schaum, Farbe |

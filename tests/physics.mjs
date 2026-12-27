@@ -10,6 +10,7 @@ import { Foil, FLUEGEL, ca, cw, winkel, WASSER } from '../js/foil.js';
 import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/aero.js';
 import { H, Takt, Zwischen } from '../js/takt.js';
 import { wetter, wetterlicht, RUNDE, ZU, REGEN, NACH } from '../js/wetter.js';
+import { fahrbar, kurve, lauf, mitte, richtung, tempo, TRIMM, HMIN } from '../js/wellenritt.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -187,6 +188,25 @@ for (const [name, W] of [['wing', 942], ['kite', 900]]) {
   ok('Wetter: Wind frischt höchstens um ein Sechstel auf, dahinter ein Loch', wmax > 1.12 && wmax <= 1.17 && wmin < 0.92 && wmin > 0.85, `${wmin.toFixed(2)} bis ${wmax.toFixed(2)}`);
   const S = { tag: { zen: [0, 0, 1], hor: [1, 1, 1], sun: [1, 1, 1], si: 3.6, glow: 0.3, exp: 0.8, env: 0.7, amb: 1.4, cu: 0.43, az: 0.9, el: 0.7, cover: 0.5 }, grau: { zen: [0.3, 0.4, 0.5], hor: [0.6, 0.7, 0.8], sun: [1, 1, 1], si: 1.5, glow: 0.1, exp: 0.85, env: 1, cu: 0.62, hell: 0.52 }, regen: { zen: [0.2, 0.2, 0.3], hor: [0.4, 0.5, 0.5], sun: [1, 1, 1], si: 0.9, glow: 0.05, exp: 0.85, env: 0.95, cu: 0.7, hell: 0.26, fog: 0.0012, amb: 0.72 } };
   const a = wetterlicht(0, S, {}), si0 = a.si, cu0 = a.cu, b = wetterlicht((REGEN + NACH) / 2, S, {}); ok('Wetter: Himmel wie „Sonnig“ und im Schauer wie „Regen“', si0 === 3.6 && cu0 === 0.43 && Math.abs(b.si - 0.9) < 1e-9 && Math.abs(b.fog - 0.0012) < 1e-9 && Math.abs(b.hell - 0.26) < 1e-9 && b.el === 0.7 && b.regen === 1, `Sonne ${si0} und ${b.si.toFixed(1)}, Dunst ${b.fog}`);
+}
+
+// ---------- Wellenritt ----------
+{
+  const brandung = () => { const w = sea('brouwersdam', 25); w.setSwell({ H: 1.9, c: 6.5, L: 62, bz: -105, vp: 9, wf: 4.4, wb: 8, mode: 1 }); return w; }, W = brandung(), S = W.s, tief = () => -8; W.ground = tief; let n = 0, falsch = '', da = 0;
+  for (let i = 0; i < 6000; i++) { W.tick(0.05); const p = { x: (i % 41) * 5 - 100, z: S.bz - 20 + (i % 7) * 4, vz: (i % 5) - 1 }, w = fahrbar(W, p, 1); if (!w) continue; n++; const o = W.swell(p.x, p.z, {}); if (o.n !== w.n || o.f > 0.15 || o.H < 0.01) falsch = `n ${w.n}/${o.n}, Schaum ${o.f}`; W.ground = () => -0.5; if (fahrbar(W, p, 1)) da++; W.ground = tief; }
+  ok('Wellenritt: nimmt nur grüne Wellen und keine über zu flachem Grund', n > 50 && !falsch && !da, falsch || `${n} Gelegenheiten`);
+  ok('Wellenritt: ohne Brandung keine Welle', fahrbar(sea('reschensee', 25), { x: 0, z: 0, vz: 0 }, 1) === null);
+  let schlimm = 0; for (const d0 of [-3, 0, 4, 12, 28]) { let d = d0; for (let t = 0; t < 40; t += 1 / 60) d += lauf(S, d, Math.cos(TRIMM)) / 60; schlimm = Math.max(schlimm, Math.abs(d - mitte(S))); }
+  ok('Wellenritt: losgelassen findet er in die Mitte des Hangs', schlimm < 0.05, `${schlimm.toFixed(3)} m daneben`);
+  ok('Wellenritt: zum Strand hin hinunter, am Kamm entlang hinauf', lauf(S, mitte(S), 1) > 1 && lauf(S, mitte(S), 0) < -1 && Math.abs(tempo(S) * Math.cos(TRIMM) - S.c) < 1e-9);
+  let luv = 0; for (let g = 0; g < 360; g += 5) { const wind = { x: Math.sin(g * Math.PI / 180), z: Math.cos(g * Math.PI / 180) }, a = richtung(wind, 1) * TRIMM; if (Math.abs(a - Math.atan2(wind.x, wind.z)) % (2 * Math.PI) > 2.25 && Math.cos(a - Math.atan2(wind.x, wind.z)) < Math.cos(2.25)) luv++; }
+  ok('Wellenritt: führt bei keinem Wind gegen den Wind', luv === 0, `${luv} Richtungen`);
+  const r = { turns: 0 }, q = { turns: 0 }; for (let t = 0; t < 10; t += 1 / 60) { kurve(r, 0.9 + 0.7 * Math.sin(t * 2), 0.2); kurve(q, 0.9 + 0.2 * Math.sin(t * 6), 0.2); }
+  ok('Wellenritt: Kurven zählen, Wackeln nicht', r.turns >= 4 && r.turns <= 7 && q.turns === 0, `${r.turns} und ${q.turns}`);
+  // Die gerittene Welle bricht hinter dem Fahrer, nicht über ihm
+  const V = brandung(); V.ground = tief; let u = null; const p = { x: 0, z: S.bz - 25, vz: 3 }; for (let i = 0; i < 4000 && !u; i++) { V.tick(0.05); u = fahrbar(V, p, 1); }
+  let nass = 0; if (u) { V.reite(u.n, p.x - 24, 1, 2.5); V.u.uRit2.value.z = 1.32 * S.c; for (let i = 0; i < 200; i++) { V.tick(0.05); const x = p.x + i * 0.05 * tempo(S) * Math.sin(TRIMM), o = {}; for (let z = S.bz; z < 0; z += 2) { V.swell(x, z, o); if (o.n === u.n && Math.abs(o.d - mitte(S)) < 1) nass = Math.max(nass, o.f); } } }
+  ok('Wellenritt: Die Brechkante bleibt hinter ihm', !!u && nass < 0.35, `Schaum höchstens ${nass.toFixed(2)}`);
 }
 
 process.exitCode = bad ? 1 : 0;
