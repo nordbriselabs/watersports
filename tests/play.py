@@ -924,7 +924,8 @@ def welle(page, errors):
         if r["knopf"] or r["liste"]: errors.append(f"Welle {n}: Knopf da oder Liste der Wenden offen: {r}")
         if not r["auf"]: errors.append(f"Welle {n}: kommt nicht auf die Welle: {r}"); continue
         if r["nan"] or r["dy"] > 0.12 or not r["da"] or r["abstand"] > 9 or (r["sek"] > 15 and abs(r["tempo"] / r["c"] - 1) > 0.12): errors.append(f"Welle {n}: läuft nicht mit der Welle: {r}")
-        if art in ("", "kurven") and (r["sek"] < 8 or r["gut"] < 5 or r["sturz"]): errors.append(f"Welle {n}: zu kurz oder Sturz: {r}")
+        # Hinter der Spitze der Maasvlakte ist Flachwasser: Wer die Welle erst dort erwischt, hat nur ein paar Sekunden
+        if art in ("", "kurven") and (r["sek"] < (4 if spot == "maasvlakte" else 8) or r["gut"] < (3 if spot == "maasvlakte" else 5) or r["sturz"]): errors.append(f"Welle {n}: zu kurz oder Sturz: {r}")
         if art == "kurven" and r["turns"] < 3: errors.append(f"Welle {n}: Kurven zählen nicht: {r}")
         if art == "sprung" and not (r["luft"] and r["gelandet"]): errors.append(f"Welle {n}: springt nicht ab: {r}")
         if art == "raus" and not (5 < r["sek"] < 8 and not r["luft"] and not r["sturz"]): errors.append(f"Welle {n}: steigt nicht aus: {r}")
