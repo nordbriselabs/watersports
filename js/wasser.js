@@ -14,13 +14,13 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uRuh: { value: 0 }, /* 1: Wo Sandbänke die Wellen abhalten, ist auch die Oberfläche glatt */ uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: /* glsl */`${WAVE_GLSL}
-      uniform vec2 uC; uniform vec3 uPl; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
+      uniform vec2 uC; uniform vec3 uPl; uniform float uRuh; varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
       // Ort eines Punkts der Dünung. In der Brandung kippt die Welle vor der Brechkante über: Die obere Wand biegt sich nach vorn zur Decke einer Röhre, der Kamm wird zur fallenden Lippe,
       // der Rücken legt sich als Außenhaut darüber. Die Lippe wirft zuerst an der Spitze und rollt dann ganz ein. k: Schaum an der Lippe, Dehnung der Fläche fürs Muster
       vec3 brand(vec2 p,out vec4 s,out vec2 k){ vec4 e; s=swellE(p,e); k=vec2(0.); vec3 o=vec3(p.x,s.x,p.y); if(uS2.w<.5) return o;
@@ -38,7 +38,7 @@ export class Water {
         vec4 s,s1; vec2 k,k1; vec3 B=brand(p,s,k), ns=normalize(cross((brand(p+vec2(0.,.2),s1,k1)-B)/.2,(brand(p+vec2(.2,0.),s1,k1)-B)/.2));
         vec3 P=vec3(B.x+D.x,c.x+B.y,B.z+D.y);
         P.y+=s.y*smoothstep(1.,5.,length(p-uPl.xz))*(.20*sin(p.x*2.3+uTs*5.)*sin(p.y*2.9-uTs*7.)+.26*sin(p.x*.83-uTs*2.1+sin(p.y*.7))*sin(p.x*.31+p.y*.9+uTs*1.3)+.16*sin(p.x*4.7-p.y*1.9+uTs*6.)); P.y-=s.y*.22*(1.-smoothstep(1.,4.,length(p-uPl.xz))); /* Weißwasser brodelt; am Brett nicht (die Physik kennt diese Höhe nicht), dort liegt es etwas tiefer, damit das Heck frei bleibt */
-        vG=gust(p)*uGu.w; vW=windf(p).r; vP=P; float A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=ns+vec3((c.z*G.y-C*c.y)/J,0.,(c.y*G.y-A*c.z)/J); vF=vec4(max(s.y,k.x),s.w,c.x,s.x); vS=k.y;
+        vG=gust(p)*uGu.w; { vec4 wf=windf(p); vW=wf.r*mix(1.,.56+.44*smoothstep(.3,.75,wf.a),uRuh); } vP=P; float A=1.+G.x, C=1.+G.z, J=max(.1,A*C-G.y*G.y); vN=ns+vec3((c.z*G.y-C*c.y)/J,0.,(c.y*G.y-A*c.z)/J); vF=vec4(max(s.y,k.x),s.w,c.x,s.x); vS=k.y;
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}

@@ -1,13 +1,13 @@
 // Echte Reviere: Höhen, Bodenfarben, Wald, Gebäude und Straßen aus Vermessung, Luftbild und Karte (tools/build_spots.py), dazu Wind, Start und Wahrzeichen.
 // x zeigt nach Osten, z nach Süden (beim Brouwersdam gedreht: die Nordsee liegt bei -z). 0 ist der Wasserspiegel.
 import * as THREE from 'three';
-import { noise, fbm, ss, rnd, mat, mesh, scatter, landU } from './world.js';
+import { noise, fbm, ss, rnd, mat, mesh, scatter, landU, bake } from './world.js';
 import { rauigkeit } from './wind.js';
 import { blocks } from './houses.js';
 import { trees, grassTex } from './trees.js';
 import { wingNetz } from './foiler.js';
 import { fernsicht } from './horizont.js';
-const NF = 256, N = 512, M = 200, AN = 400, AF = 200, FEIN = 512, FERN = 16000, data = {}, extra = {};
+const TAU = Math.PI * 2, NF = 256, N = 512, M = 200, AN = 400, AF = 200, FEIN = 512, FERN = 16000, data = {}, extra = {};
 // Kubischer B-Spline über ein Raster von n x n Höhen mit den Kanten w, d
 function field(a, n, w, d, e) {
   const B = t => { const u = 1 - t; return [u * u * u / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * u * u * u - 6 * u * u + 4) / 6, t * t * t / 6]; }, c = i => (i < 0 ? 0 : i >= n ? n - 1 : i);
@@ -17,18 +17,18 @@ export const teile = key => ['.bin', '_fern.jpg', '.jpg', '_fein.jpg', ...(REAL[
 const hol = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`Revier ${u}: ${r.status}`); return r; };
 export async function loadSpot(key) {
   const S = REAL[key]; if (!S || data[key]) return; const puffer = u => hol(u).then(r => r.arrayBuffer()), foto = u => hol(u).then(r => r.blob()).then(i => createImageBitmap(i)), [b, ...im] = await Promise.all(teile(key).map(u => (u.endsWith('.bin') ? puffer : foto)(u))), weit = im.splice(3);
-  const [nh, nw] = new Int32Array(b, 0, 2); let o = 8; const lies = (T, n) => { const a = new T(b, o, n); o += a.byteLength; return a; }, [fx, fz] = S.fein;
+  const [nh, nw] = new Int32Array(b, 0, 2); let o = 8; const lies = (T, n) => { const a = new T(b, o, n); o += a.byteLength; return a; }, [fx, fz] = S.fein, [vx, vz] = S.versatz || [0, 0];
   const fein = field(lies(Int16Array, NF * NF), NF, FEIN, FEIN, S.unit), near = field(lies(Int16Array, N * N), N, ...S.near, S.unit), far = field(lies(Int16Array, M * M), M, FERN, FERN, S.unit), art = lies(Uint8Array, AN * AN), fern = lies(Uint8Array, AF * AF), haus = lies(Int16Array, nh * 7), weg = lies(Int16Array, nw);
   const c = document.createElement('canvas'); c.width = im[2].width; c.height = im[2].height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im[2], 0, 0); extra[key] = { im, weit, art, fern, haus, weg, px: g.getImageData(0, 0, c.width, c.height).data, n: c.width };
-  data[key] = (x, z) => { const m = Math.min(S.near[0] / 2 - Math.abs(x), S.near[1] / 2 - Math.abs(z)), f = FEIN / 2 - Math.max(Math.abs(x - fx), Math.abs(z - fz)); if (f >= 30) return fein(x - fx, z - fz); const h = m <= 0 ? far(x, z) : m > 160 ? near(x, z) : near(x, z) * ss(0, 160, m) + far(x, z) * (1 - ss(0, 160, m)); return f > 0 ? h + (fein(x - fx, z - fz) - h) * ss(0, 30, f) : h; };
+  data[key] = (x, z) => { const m = Math.min(S.near[0] / 2 - Math.abs(x - vx), S.near[1] / 2 - Math.abs(z - vz)), f = FEIN / 2 - Math.max(Math.abs(x - fx), Math.abs(z - fz)); if (f >= 30) return fein(x - fx, z - fz); const h = m <= 0 ? far(x, z) : m > 160 ? near(x - vx, z - vz) : near(x - vx, z - vz) * ss(0, 160, m) + far(x, z) * (1 - ss(0, 160, m)); return f > 0 ? h + (fein(x - fx, z - fz) - h) * ss(0, 30, f) : h; };
 }
 const at = (key, x, z) => { const f = data[key]; if (!f) throw new Error(`Gelände ${key} ist noch nicht geladen`); return f(x, z); };
 // Die drei Luftbilder als Texturen für den Bodenshader
 function bilder(key) {
-  const S = REAL[key], u = {}; extra[key].im.forEach((b, i) => { const t = new THREE.Texture(b), [w, d] = [[FERN, FERN], S.near, [FEIN, FEIN]][i], [x, z] = i === 2 ? S.fein : [0, 0]; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; u[`uP${i}`] = { value: t }; u[`uB${i}`] = { value: new THREE.Vector4(x, z, w, d) }; }); return u;
+  const S = REAL[key], u = {}; extra[key].im.forEach((b, i) => { const t = new THREE.Texture(b), [w, d] = [[FERN, FERN], S.near, [FEIN, FEIN]][i], [x, z] = i === 2 ? S.fein : i === 1 && S.versatz || [0, 0]; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; u[`uP${i}`] = { value: t }; u[`uB${i}`] = { value: new THREE.Vector4(x, z, w, d) }; }); return u;
 }
 // Landart: 0 offen, 1 Wald, 2 Kies und Sand, 3 bebaut, 4 Wasser, 5 Gebüsch
-const land = (key, x, z) => { const [w, d] = REAL[key].near, E = extra[key], f = (a, n, u, v) => { const i = Math.floor((u + 0.5) * n), j = Math.floor((v + 0.5) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : a[j * n + i]; }; return Math.abs(x) < w / 2 && Math.abs(z) < d / 2 ? f(E.art, AN, x / w, z / d) : f(E.fern, AF, x / FERN, z / FERN); };
+const land = (key, x, z) => { const [w, d] = REAL[key].near, [vx, vz] = REAL[key].versatz || [0, 0], E = extra[key], f = (a, n, u, v) => { const i = Math.floor((u + 0.5) * n), j = Math.floor((v + 0.5) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : a[j * n + i]; }; return Math.abs(x - vx) < w / 2 && Math.abs(z - vz) < d / 2 ? f(E.art, AN, (x - vx) / w, (z - vz) / d) : f(E.fern, AF, x / FERN, z / FERN); };
 // Bewuchs und Höhen fürs Windfeld (wind.js)
 export const rauh = key => { const S = REAL[key]; return (extra[key].rauh ||= rauigkeit((x, z) => S.h(x, z), (x, z) => land(key, x, z), S.lim, S.baum)); };
 // Wie grün ist der Boden am Startplatz (nur im feinen Ausschnitt bekannt)
@@ -126,8 +126,24 @@ function boeschung(g, S, ufer, z0, z1, oben = 7.3) {
 // Treppe einen Hang hinunter, von a nach b, Stufen aus Beton
 function treppe(g, S, a, b, w = 2.2) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 0.42), m = mat(0xb9b6ab, 0.95), r = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * q, z = a[1] + (b[1] - a[1]) * q, o = box(w, 0.6, 0.44, m, x, S.h(x, z) - 0.16, z); o.rotation.y = r; g.add(o); } }
 
+// Containerschiff, 210 m lang, Bug nach +z
+function frachter(c) { const o = new THREE.Group(), r = mat(c, 0.7); o.add(box(32, 13, 190, r, 0, 4, 0), box(26, 13, 18, r, 0, 5, 100), box(32.4, 2.4, 190.4, mat(0x5b231d, 0.8), 0, -0.4, 0), box(27, 21, 15, mat(0xe9e8e2, 0.6), 0, 21, -80), box(29, 3, 11, mat(0x1a262e, 0.2), 0, 30, -79), box(6, 11, 6, mat(0xd9a441, 0.6), 0, 35, -88)); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) if ((i * 3 + k + (c & 7)) % 5) o.add(box(8.6, 5 + (i * 7 + k * 3) % 3 * 2.6, 22, mat([0xb0492f, 0x2f5f86, 0x8c8f8c, 0x3f7a55, 0xc99a3a][(i + k * 2) % 5], 0.8), (k - 1) * 9.4, 14, 78 - i * 25)); return o; }
+// Windrad: Turm steht, die Gondel dreht sich in den Wind (gier), der Rotor läuft. nabe: Höhe der Nabe, R: Halbmesser des Rotors. Alle Räder einer Größe teilen sich Gondel und Rotor
+const raeder = {}; function windrad(nabe, R) {
+  const w = mat(0xe9ecec, 0.5), k = R / 56, M = raeder[R] ||= (() => {
+    const o = new THREE.Group(), kopf = new THREE.Group(), r = new THREE.Group(), b = new THREE.Shape(); kopf.add(box(12 * k, 4 * k, 4 * k, w, 1.5 * k, 0.4 * k, 0)); b.moveTo(-0.9 * k, 0); b.lineTo(-1.1 * k, R * 0.06); b.lineTo(-1.5 * k, R * 0.2); b.lineTo(-0.35 * k, R * 0.97); b.lineTo(0, R); b.lineTo(0.45 * k, R * 0.95); b.lineTo(1.6 * k, R * 0.2); b.lineTo(0.9 * k, 0); const G = new THREE.ExtrudeGeometry(b, { depth: 0.5 * k, bevelEnabled: false });
+    for (let i = 0; i < 3; i++) { const f = new THREE.Group(), l = mesh(G.clone(), w); l.rotation.y = 0.28; f.add(l); f.rotation.z = i * TAU / 3; r.add(f); } const n = mesh(new THREE.SphereGeometry(2.1 * k, 12, 8), w, 0, 0, 0.6 * k); n.scale.z = 1.3; r.add(n);
+    r.userData.spin = -80 / R; const h = new THREE.Group(); h.rotation.y = -Math.PI / 2; h.position.x = -5.6 * k; h.add(r); o.add(kopf, h); o.userData.gier = true; bake(r); bake(kopf); return o; })();
+  const t = new THREE.Group(), o = M.clone(true); o.position.y = nabe; o.traverse(q => { if (q.userData.spin) q.rotation.z = rnd() * TAU; }); t.add(cyl(1.5 * k, 2.4 * k, nabe, w, 0, nabe / 2, 0, 14), o); return t;
+}
+// Containerbrücke am Kai: Ausleger über dem Wasser nach +z, hoch: hochgeklappt
+function kran(farbe, hoch) {
+  const o = new THREE.Group(), m = mat(farbe, 0.6), d = mat(0x33424e, 0.7); for (const x of [-12, 12]) { for (const z of [-17, 17]) o.add(box(2, 50, 2, m, x, 25, z)); o.add(box(1.8, 2.4, 36, m, x, 17, 0), box(1.8, 2.4, 36, m, x, 49, 0)); const s = box(1.4, 1.4, 44, m, x, 33, 0); s.rotation.x = 0.8; o.add(s, box(1.6, 34, 1.6, m, x * 0.55, 66, 13)); }
+  for (const z of [-17, 17]) o.add(box(26, 2.4, 2, m, 0, 49, z)); o.add(box(14, 2, 2, m, 0, 83, 13), box(8, 3, 54, m, 0, 53, -8), box(9, 6, 13, d, 0, 57, -22)); const a = new THREE.Group(); a.add(box(6, 3, 66, m, 0, 0, 33)); for (const x of [-3, 3]) { const s = box(0.7, 0.7, 60, m, x, hoch ? 7 : 15, hoch ? 24 : 26); s.rotation.x = hoch ? 0.12 : 0.56; a.add(s); } a.position.set(0, 53, 19); if (hoch) a.rotation.x = -1.35; o.add(a); return o;
+}
+
 // ---------- Reviere ----------
-// near: Kanten des Nahbereichs, fein: Mitte des 512 m großen Startplatzes (beides wie in tools/build_spots.py), licht: Helligkeit des Luftbilds
+// near: Kanten des Nahbereichs, versatz: seine Mitte, wenn sie nicht im Nullpunkt liegt, fein: Mitte des 512 m großen Startplatzes (beides wie in tools/build_spots.py), licht: Helligkeit des Luftbilds
 export const REAL = {
   lauterbourg: {
     hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.',
@@ -237,6 +253,44 @@ export const REAL = {
       for (let i = 0; i < 8; i++) { const x = -720 + i * 150, z = Math.min(0, wl(x)) - 360, b = new THREE.Group(); b.add(mesh(new THREE.SphereGeometry(0.75, 18, 12), mat(0xf2c200, 0.5), 0, 0.25, 0), cyl(0.05, 0.05, 1.6, mat(0x333333), 0, 1.3, 0, 6)); b.position.set(x, 0, z); b.userData.float = true; g.add(b); } // Gelbe Bojen begrenzen die Kitezone
     },
   },
+  maasvlakte: {
+    hint: 'Rotterdams Hafenstrand, zwei Spots in einem: Am Weststrand rollt die Nordseewelle. Fahr nach Süden um die Sandspitze herum, dahinter liegt die Slufterbucht mit glattem, stehtiefem Wasser für Freestyle. Auf den Sandbänken ruhen Seehunde, halte Abstand. In echt gelten hier Schutzzonen.',
+    name: 'Maasvlakte, Slufter', real: true, see: 1200, baum: 7, dreh: -104.7 * Math.PI / 180, wave: 0.8, /* Welle wie in Kapstadt: Höhe je Windstärke, Tempo, Abstand, Brechzone */ welle: { H: { 12: 0.8, 18: 1.4, 25: 2.1, 33: 2.8 }, c: 6.6, L: 64, bz: -140, wf: 4.8, wb: 9 }, wind: 1.04, near: [4800, 4800], versatz: [-300, 1200], fein: [-250, 0], unit: 0.02, licht: 0.92, water: { deep: [0.024, 0.058, 0.052], shal: [0.080, 0.165, 0.125], sand: [0.42, 0.36, 0.25] },
+    bounds: [-2750, -1300, 4200, 3900], lim: [-2600, 1250, -1150, 2350], start: [-350, -260], view: [-632, 781], shore: [-350, -30, 0], mesh: [380, 1900, 5800, 1900, 5800],
+    kiter: 12, profis: 2, tiere: { seehund: 17, robbe: 2 }, /* Bänke wie BANK in tools/build_spots.py: Mitte, Halbmesser, Zahl der Seehunde */ baenke: [[-1255, 590, 60, 8], [-1330, 635, 50, 5], [-2400, 440, 40, 4]],
+    /* Slufterbucht: Name für den Hinweis, ab welchem z sie beginnt, Mitte der Freestyler und ihre Zahl */ bucht: { n: 'Slufterbucht', z: 130, platz: [-1750, 900], kiter: 6 },
+    ruhe: (x, z) => 1 - 0.8 * ss(-60, 260, z) * (0.6 + 0.4 * ss(-2600, -2000, x)), // Sandspitze und Bänke halten die Wellen aus der Bucht
+    h(x, z) { return z > 30 && z < 330 && x > -420 ? dunes(at('maasvlakte', x, z), x, z, 0.9, 3) : at('maasvlakte', x, z); }, bilder: () => bilder('maasvlakte'),
+    deco(g, S) {
+      const K = 'maasvlakte', wl = x => { let z = 80; while (S.h(x, z) > 0.1 && z > -260) z -= 1; return z; }; bauten(g, S, K, { klein: 30, flach: true, ohne: [[215, 82, 12]], /* steht nur in der Karte, nicht im Luftbild */ wand: [0xd9dcdb, 0xc4cacc, 0xe6e4de, 0xb4bcc0, 0xcfd2cc] }); straßen(g, S, K, 6);
+      // Windräder an ihren echten Plätzen: 14 Vestas V112 auf dem Slufterdamm und im Hafen, 150 m bis zur Spitze, dahinter die V162 von Maasvlakte 2 (Nabenhöhe geschätzt) und die Haliade-X mit 260 m
+      for (const [x, z] of [[-632, 781], [117, 680], [-219, 589], [-763, 1603], [-722, 2042], [-708, 2682], [-437, 2386], [-795, 1165], [963, 1597], [717, 2126], [695, 1290], [374, 2540], [404, 967], [-17, 2481]]) put(g, S, windrad(94, 56), x, z, 0, -0.4);
+      for (const [x, z] of [[1745, -124], [2194, -185], [2646, -234], [3099, -282], [3550, -331], [4005, -342], [4452, -263], [4874, -97], [5253, 151], [5578, 470], [5882, 808], [6146, 1142]]) { const o = windrad(119, 81); o.position.set(x, Math.max(2, S.h(x, z)) - 0.4, z); g.add(o); }
+      { const o = windrad(150, 110); o.position.set(3817, 4, 3124); g.add(o); }
+      // Radarturm und der alte Leuchtturm Maasvlakte
+      { const b = mat(0xb9b8b0, 0.9), o = new THREE.Group(); o.add(cyl(3, 4.5, 58, b, 0, 29, 0, 8), cyl(5, 4, 5, mat(0x2c3a42, 0.4), 0, 60, 0, 12), box(16, 1.4, 1.2, b, 0, 67, 0), cyl(0.5, 0.5, 5, b, 0, 64.5, 0, 6)); o.position.set(6570, 5, 1898); g.add(o); const l = new THREE.Group(); l.add(cyl(3.4, 4.6, 58, b, 0, 29, 0, 8), cyl(3.8, 3.8, 5, mat(0x26343c, 0.3), 0, 60, 0, 8), mesh(new THREE.ConeGeometry(3.6, 3, 8), mat(0x8c2f2a, 0.6), 0, 64, 0)); l.position.set(4604, 5, 3501); g.add(l); }
+      // Amaliahafen: Containerbrücken an beiden Kais, Schiffe davor, dahinter die Stapel
+      const q = [0.694, 0.72], n = [-0.72, 0.694], cont = [0xa8452f, 0x2f5f86, 0x8c8f8c, 0x3f7a55, 0xc99a3a, 0xd8d6cc, 0x27435c], stapel = [];
+      for (const [x0, z0, s, m, l, farbe] of [[2048, 309, 1, 11, 2150, 0x2f6aa0], [1724, 584, -1, 14, 2790, 0xd9dcdb]]) {
+        for (let i = 0; i < m; i++) { const t = l * (i + 0.7 + rnd() * 0.3) / (m + 0.6), o = kran(farbe, i % 3 === 1); o.position.set(x0 + q[0] * t - n[0] * s * 22, 4.5, z0 + q[1] * t - n[1] * s * 22); o.rotation.y = Math.atan2(n[0] * s, n[1] * s); g.add(o); }
+        for (let t = 60; t < l - 60; t += 34) for (let e = 0; e < 7; e++) for (let k = 0; k < 4; k++) if (rnd() < 0.86 - k * 0.17) stapel.push([x0 + q[0] * (t + (e % 2) * 4) - n[0] * s * (95 + e * 44), 4.5 + 2.7 * k, z0 + q[1] * (t + (e % 2) * 4) - n[1] * s * (95 + e * 44), cont[Math.floor(rnd() * 7)]]);
+        for (const t of [l * 0.35, l * 0.72]) { const o = frachter(s > 0 ? 0x2a4d74 : 0x7b2d2a); o.scale.setScalar(1.45); o.position.set(x0 + q[0] * t + n[0] * s * 34, 0, z0 + q[1] * t + n[1] * s * 34); o.rotation.y = Math.atan2(q[0], q[1]) + (s < 0 ? Math.PI : 0); g.add(o); }
+      }
+      { const b = new THREE.BoxGeometry(26, 2.6, 38), i = new THREE.InstancedMesh(b, mat(0xffffff, 0.8), stapel.length), M = new THREE.Matrix4(), c = new THREE.Color(), a = Math.atan2(n[0], n[1]); stapel.forEach(([x, y, z, f], k) => { M.makeRotationY(a).setPosition(x, y + 1.3, z); i.setMatrixAt(k, M); i.setColorAt(k, c.setHex(f)); }); i.frustumCulled = false; g.add(i); }
+      // Schiffe draußen auf dem Weg zur Maasmündung
+      for (const [x, z, a, c, k] of [[1900, -3700, 1.25, 0x2a4d74, 1.5], [-900, -5200, 1.35, 0x8f2f27, 1.2], [3900, -4600, 1.3, 0x2f4a3b, 1.6]]) { const o = frachter(c); o.scale.setScalar(k); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
+      // Wellenstrand: Kites, Fahnen und der Sandfangzaun aus dem Luftbild. Parkplatz hinter den Dünen
+      [0xe2572b, 0x1f7fb5, 0xf0b429, 0xe8e6e0].forEach((c, i) => put(g, S, flag(c), -330 + i * 6, wl(-320) + 34, 0.6)); for (let i = 0; i < 14; i++) { const x = -470 + i * 27 + rnd() * 12; put(g, S, parked(i), x, wl(x) + 13 + rnd() * 16, 2.2 + rnd() * 0.5); }
+      { const p = [[-135, 122], [-118, 96], [-60, 83], [0, 74], [90, 71], [200, 63], [300, 62]], h = mat(0x8a7a5e, 0.95); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < l; t += 2.4) { const x = a[0] + (b[0] - a[0]) * t / l, z = a[1] + (b[1] - a[1]) * t / l, o = box(2.3, 1.1, 0.07, h, x, S.h(x, z) + 0.35, z); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); g.add(o); } } }
+      for (const z of [198, 213]) reihe(g, S, [156, z], [430, z - 23], 2.9, 0.45); for (let i = 0; i < 9; i++) { const x = -985 - i * 14, z = 850 + i * 62; if (S.h(x, z) > 0.4) put(g, S, parked(i + 2), x, z, 1.2 + rnd() * 0.6); } // Kites auch auf der Sandspitze an der Bucht
+      // Deich und Dünen: Gras auf den Flanken, Gebüsch am Fuß des Slufterdamms, Strandhafer am Sand
+      const deich = (x, z) => { const h = S.h(x, z); return h > 4 && [0, 5].includes(land(K, x, z)) && [x, h, z]; };
+      g.add(scatter(grassTex(), 1.8, 0.8, 9000, () => deich(-600 + (rnd() * 2 - 1) * 420, 1150 + (rnd() * 2 - 1) * 950), 0.14, 1.5), marram(S, 60, 130, 460, 70, 5200, 3, 0.4), marram(S, -420, 420, 420, 200, 4200, 2.6, 0.42));
+      g.add(wald(S, K, 'busch', 5, 3.4, 2200, [-760, 1500, 330, 1500], 0.12, 1.7, { art: 5, lo: 1.6 }), wald(S, K, 'laub', 7, 6, 900, [-700, 2900, 300, 700], 0.06, 1.4, { lo: 1.6 }));
+      // Gelbe Tonnen vor der Ruhezone der Seehunde
+      for (const [x, z] of [[-1130, 500], [-1150, 720], [-1330, 760], [-1470, 620], [-1340, 480]]) { const b = new THREE.Group(); b.add(mesh(new THREE.SphereGeometry(0.75, 18, 12), mat(0xf2c200, 0.5), 0, 0.25, 0), cyl(0.05, 0.05, 1.6, mat(0x333333), 0, 1.3, 0, 6)); b.position.set(x, 0, z); b.userData.float = true; g.add(b); }
+    },
+  },
   kapstadt: {
     hint: 'Kite Beach in Blouberg, die Heimat der Big-Air-Profis: Der Südost, hier „Cape Doctor“ genannt, weht am Strand entlang, dazu rollt Dünung vom Atlantik herein. Gegenüber stehen Tafelberg und Robben Island. Weiter draußen leben Delfine, Robben, Haie und Wale.',
     name: 'Kapstadt, Kite Beach', real: true, see: 1100, hub: 0.95, baum: 6, dreh: -113 * Math.PI / 180, ort: [-33.8283, 18.47911], horizont: true, quer: Math.PI / 2, sonne: [-1.2, 2.48, -1.68], wave: 1, /* Dünung: Höhe je Windstärke, Tempo, Abstand der Kämme, wo sie bricht. Sie kommt von weit her und ist auch bei wenig Wind da */ welle: { H: { 12: 1.7, 18: 2.2, 25: 2.8, 33: 3.3 }, c: 7.4, L: 78, bz: -150, wf: 5.8, wb: 12 }, wind: 0.1, near: [5200, 5600], fein: [0, -40], unit: 0.04, licht: 0.8, water: { deep: [0.011, 0.062, 0.078], shal: [0.06, 0.19, 0.17], sand: [0.50, 0.45, 0.35] },
@@ -263,7 +317,7 @@ export const REAL = {
       // Dünen mit Strandhafer und Fynbos
       g.add(marram(S, 0, 55, 420, 26, 5200, 3, 0.36), marram(S, 0, 60, 1500, 60, 5200, 3, 0.4), scatter(grassTex(), 1.5, 0.6, 2600, () => { const x = (rnd() * 2 - 1) * 1300, z = 40 + rnd() * 80, h = S.h(x, z); return h > 3.2 && noise(x / 14, z / 14) > 0.5 && [x, h, z]; }, 0.12, 1.1)); g.add(wald(S, K, 'busch', 4.4, 2.2, 900, [-900, 130, 700, 120], 0.12, 0.95, { art: 0, lo: 3 }), wald(S, K, 'laub', 7, 6, 1500, [0, 900, 2000, 800], 0.05, 0.9, { art: 0, lo: 3, sonst: (x, z) => z > 230 }));
       // Frachter auf Reede in der Tafelbucht, dort lagen sie auch auf dem Satellitenbild
-      for (const [x, z, a, c] of [[1661, -3736, 2.3, 0x8f2f27], [769, -3245, 2.35, 0x9c3b2a], [-144, -4013, 2.2, 0x2f4a3b]]) { const o = new THREE.Group(), r = mat(c, 0.7); o.add(box(32, 13, 190, r, 0, 4, 0), box(26, 13, 18, r, 0, 5, 100), box(32.4, 2.4, 190.4, mat(0x5b231d, 0.8), 0, -0.4, 0), box(27, 21, 15, mat(0xe9e8e2, 0.6), 0, 21, -80), box(29, 3, 11, mat(0x1a262e, 0.2), 0, 30, -79), box(6, 11, 6, mat(0xd9a441, 0.6), 0, 35, -88)); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) if ((i * 3 + k + (c & 7)) % 5) o.add(box(8.6, 5 + (i * 7 + k * 3) % 3 * 2.6, 22, mat([0xb0492f, 0x2f5f86, 0x8c8f8c, 0x3f7a55, 0xc99a3a][(i + k * 2) % 5], 0.8), (k - 1) * 9.4, 14, 78 - i * 25)); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
+      for (const [x, z, a, c] of [[1661, -3736, 2.3, 0x8f2f27], [769, -3245, 2.35, 0x9c3b2a], [-144, -4013, 2.2, 0x2f4a3b]]) { const o = frachter(c); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
     },
   },
   reschensee: {

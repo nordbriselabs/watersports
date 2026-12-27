@@ -1,4 +1,4 @@
-// Tiere im offenen Meer: Wale, Haie, Delfine und Robben. Sie halten sich in ihrer Zone auf, gemessen als Abstand zum Strand (-z), und tauchen in der Nähe des Fahrers auf.
+// Tiere im offenen Meer: Wale, Haie, Delfine und Robben, dazu Seehunde auf Sandbänken. Sie halten sich in ihrer Zone auf, gemessen als Abstand zum Strand (-z), und tauchen in der Nähe des Fahrers auf.
 // Das Wasser verdeckt alles, was unter der Oberfläche ist. Ein Tier taucht also einfach auf, indem es steigt
 import * as THREE from 'three';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, rr = a => (Math.random() * 2 - 1) * a, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -55,22 +55,30 @@ function robbe() {
   const l = new Leib().rumpf([[0.95, 0.03, 0.02, 0.02], [0.9, 0.03, 0.05, 0.05], [0.76, 0.06, 0.12, 0.13], [0.55, 0.02, 0.14, 0.15], [0.2, 0, 0.25, 0.25], [-0.2, 0, 0.23, 0.22], [-0.65, 0, 0.1, 0.1], [-0.85, 0, 0.04, 0.05]], o => o > -0.3 ? 0x4a3a2c : 0x7d6850, 12, 4);
   for (const e of [-1, 1]) { l.flosse([e * 0.05, 0, -0.75], [e * 0.03, 0, -0.88], [e * 0.2, 0, -1.15], 0.015, 0x2c221a); l.flosse([e * 0.2, -0.1, 0.36], [e * 0.2, -0.1, 0.14], [e * 0.55, -0.16, -0.05], 0.02, 0x2c221a); l.flosse([e * 0.11, 0.11, 0.72], [e * 0.11, 0.11, 0.69], [e * 0.15, 0.08, 0.64], 0.01, 0x2c221a); } return l.netz(false, 0.5);
 }
+// Seehund, bis 1,8 m: rundlich, grau bis sandbraun mit dunklen Flecken, runder Kopf ohne Ohren
+function seehund(i) {
+  const g = [0x8b8578, 0x77736b, 0x9b907c, 0x66645f][i % 4], k = 0.82 + (i * 7 % 5) * 0.045, l = new Leib().rumpf([[0.93, 0.04, 0.02, 0.02], [0.89, 0.04, 0.07, 0.06], [0.76, 0.08, 0.125, 0.125], [0.58, 0.03, 0.15, 0.15], [0.25, 0, 0.27, 0.24], [-0.15, 0, 0.28, 0.24], [-0.55, 0, 0.15, 0.14], [-0.8, 0, 0.06, 0.06]], (o, z, n) => (o < -0.35 ? 0xb9b1a0 : Math.sin(z * 31 + n * 5.3 + i) * Math.sin(z * 17 - n * 3.1) > 0.42 ? mix(g, 0x2b2a28, 0.55) : g), 14, 5);
+  for (const e of [-1, 1]) { l.flosse([e * 0.04, 0, -0.72], [e * 0.02, 0, -0.84], [e * 0.17, 0.02, -1.1], 0.02, 0x4a4742); l.flosse([e * 0.22, -0.1, 0.36], [e * 0.22, -0.1, 0.18], [e * 0.42, -0.17, 0.06], 0.02, 0x4a4742); l.rumpf([[0.86, 0.1, 0.004, 0.004], [0.845, 0.1, 0.02, 0.02], [0.825, 0.1, 0.004, 0.004]].map(r => r), () => 0x0c0c0c, 6, 1); }
+  const n = l.netz(false, 0.55); n.o.scale.setScalar(k); return n;
+}
 
 // ---------- Verhalten ----------
 // zone: Abstand vom Strand in m, ab dem es sie gibt. weit: So weit vom Fahrer dürfen sie sein, danach tauchen sie woanders auf. lang: halbe Länge
 export const ARTEN = {
   suedkaper: { bau: suedkaper, zone: 750, weit: 420, lang: 7, v: 1.6, n: 'Südkaper' }, buckelwal: { bau: buckelwal, zone: 900, weit: 460, lang: 6.6, v: 2.6, n: 'Buckelwal' },
   hai: { bau: hai, zone: 520, weit: 240, lang: 2.3, v: 3, n: 'Weißer Hai' }, delfin: { bau: delfin, zone: 230, weit: 220, lang: 0.95, v: 7.5, n: 'Delfine' }, robbe: { bau: robbe, zone: 160, weit: 200, lang: 0.95, v: 2.2, n: 'Robbe' },
+  seehund: { bau: seehund, zone: -1e9, weit: 1e9, sicht: 130, lang: 0.93, v: 1.5, n: 'Seehund' },
 };
 const WAL = a => a === 'suedkaper' || a === 'buckelwal';
 
 export class Meer {
-  constructor(scene, spritz, schaum) { this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.alle = []; this.spritz = spritz; this.schaum = schaum; this.gesehen = {}; }
-  // liste: { suedkaper: 2, … }, null: hier gibt es keine Tiere
-  setzen(liste, tief) {
-    this.g.visible = !!liste; this.tief = tief; this.gesehen = {}; if (!liste) return;
-    if (!this.alle.length) for (const [art, n] of Object.entries(liste)) for (let i = 0; i < n; i++) { const { o, u } = ARTEN[art].bau(); o.rotation.order = 'YXZ'; this.g.add(o); this.alle.push({ art, i, o, u, A: ARTEN[art] }); }
+  constructor(scene, spritz, schaum) { this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.alle = []; this.gruppen = {}; this.spritz = spritz; this.schaum = schaum; this.gesehen = {}; }
+  // liste: { suedkaper: 2, … }, null: hier gibt es keine Tiere. baenke: Sandbänke der Seehunde als [x, z, Halbmesser, Zahl]
+  setzen(liste, tief, baenke = []) {
+    this.g.visible = !!liste; this.tief = tief; this.gesehen = {}; for (const a of this.alle) { a.da = false; a.o.visible = false; } this.alle = []; if (!liste) return; const key = JSON.stringify(liste); this.alle = this.gruppen[key] ||= [];
+    if (!this.alle.length) for (const [art, n] of Object.entries(liste)) for (let i = 0; i < n; i++) { const { o, u } = ARTEN[art].bau(i); o.rotation.order = 'YXZ'; this.g.add(o); this.alle.push({ art, i, o, u, A: ARTEN[art] }); }
     for (const a of this.alle) { a.da = false; a.o.visible = false; a.warte = a.i * 2 + Math.random() * 5; }
+    const S = this.alle.filter(a => a.art === 'seehund'); for (const [x, z, r, n] of baenke) for (let i = 0, erst = null; i < n && S.length; i++) { const a = S.shift(); for (let k = 0; k < 400; k++) { const w = Math.random() * TAU, q = r * Math.sqrt(Math.random()), X = x + Math.sin(w) * q, Z = z + Math.cos(w) * q; if (tief(X, Z) > -0.07 || k < 300 && (tief(X, Z) < -0.22 || erst && Math.hypot(X - erst[0], Z - erst[1]) > 8 + k / 15) /* als Rudel, fluchtbereit nah an der Wasserlinie */ || this.alle.some(b => b.da && b.heim && Math.hypot(b.x - X, b.z - Z) < 2.4)) continue; erst ||= [X, Z]; Object.assign(a, { x: X, z: Z, heim: [X, Z], yaw: Math.random() * TAU, da: true, t: Math.random() * 20, tu: 'ruht', nick: 0, roll: 0, lage: -0.4, weg: 0, scheu: 26 + Math.random() * 22 }); break; } }
   }
   // Neue Stelle suchen: vor dem Fahrer, weit genug weg und weit genug draußen
   auf(a, P) {
@@ -83,11 +91,11 @@ export class Meer {
   step(dt, time, P, hoehe) {
     if (!this.g.visible || !dt) return null; let neu = null;
     for (const a of this.alle) {
-      const { A, o, u } = a; if (!a.da) { o.visible = false; if ((a.warte -= dt) < 0 && !this.auf(a, P)) a.warte = 1.5; continue; }
+      const { A, o, u } = a; if (!a.da) { o.visible = false; if (a.art === 'seehund') continue; if ((a.warte -= dt) < 0 && !this.auf(a, P)) a.warte = 1.5; continue; }
       const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz); if (d > A.weit || -a.z < A.zone * 0.8) { a.da = false; a.warte = 1 + Math.random() * 4; continue; }
-      a.t += dt; this[a.art === 'hai' ? 'hai' : a.art === 'delfin' ? 'delfin' : a.art === 'robbe' ? 'robbe' : 'wal'](a, dt, P, d, dx, dz, a.art === 'hai' ? Math.min(...[-1.4, 0, 1.4].map(q => hoehe(a.x + Math.sin(a.yaw) * q, a.z + Math.cos(a.yaw) * q))) : hoehe(a.x, a.z)); /* beim Hai zählt das Wellental, sonst käme der Rücken heraus */
+      a.t += dt; this[a.art === 'seehund' ? 'seehund' : a.art === 'hai' ? 'hai' : a.art === 'delfin' ? 'delfin' : a.art === 'robbe' ? 'robbe' : 'wal'](a, dt, P, d, dx, dz, a.art === 'hai' ? Math.min(...[-1.4, 0, 1.4].map(q => hoehe(a.x + Math.sin(a.yaw) * q, a.z + Math.cos(a.yaw) * q))) : hoehe(a.x, a.z)); /* beim Hai zählt das Wellental, sonst käme der Rücken heraus */
       o.visible = true; o.position.set(a.x, a.hy, a.z); o.rotation.set(-(a.nick || 0), a.yaw, a.roll || 0); u.ph.value += dt * (a.schlag || 1); u.bieg.value = a.bieg || 0;
-      if (!this.gesehen[a.art] && a.zeigt && d < A.weit * 0.45) { this.gesehen[a.art] = true; neu = a; }
+      if (!this.gesehen[a.art] && a.zeigt && d < (A.sicht || A.weit * 0.45)) { this.gesehen[a.art] = true; neu = a; }
     }
     return neu;
   }
@@ -121,6 +129,15 @@ export class Meer {
   // Robbe: treibt mit dem Kopf über Wasser, schaut dem Fahrer nach und taucht weg, wenn er zu nahe kommt
   robbe(a, dt, P, d, dx, dz, y) {
     const flucht = d < 14 || a.weg > 0; a.weg = d < 14 ? 5 : Math.max(0, (a.weg || 0) - dt); a.v = lerp(a.v ?? 0, flucht ? 5 : 0.25, Math.min(1, dt * 2)); this.dreh(a, flucht ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz), flucht ? 2.5 : 1, dt); a.lage = lerp(a.lage ?? -1, flucht ? -1.6 : -0.42, Math.min(1, dt * 1.6)); a.nick = lerp(a.nick || 0, flucht ? -0.2 : 0.95, Math.min(1, dt * 2)); a.hy = y + a.lage + 0.04 * Math.sin(a.t * 1.7); a.roll = 0; a.bieg = 0.12; a.u.amp.value = 0.06; a.schlag = flucht ? 10 : 2; a.zeigt = !flucht;
+  }
+  hinab(a) { const e = 4, x = this.tief(a.x + e, a.z) - this.tief(a.x - e, a.z), z = this.tief(a.x, a.z + e) - this.tief(a.x, a.z - e), l = Math.hypot(x, z) || 1; return [x / l, z / l]; } // Richtung ins Tiefe
+  // Seehund: ruht mit erhobenem Kopf und Schwanz auf der Bank. Kommt jemand zu nahe, robbt er ins Wasser, schaut von dort zu und kehrt zurück, wenn es ruhig ist
+  seehund(a, dt, P, d, dx, dz, y) {
+    const t = this.tief(a.x, a.z), sand = -t, u = a.u, robben = v => { a.v = v * (0.55 + 0.45 * Math.sin(a.t * 8)); a.hy = Math.max(sand + 0.2 + 0.07 * Math.max(0, Math.sin(a.t * 8)), y - 0.3); a.bieg = -0.16 + 0.16 * Math.sin(a.t * 8); a.nick = lerp(a.nick || 0, 0.06, Math.min(1, dt * 4)); };
+    if (a.tu === 'ruht') { const wach = d < 110 || Math.sin(a.t * 0.23 + a.i) > 0.45; a.v = 0; a.schlag = 0; u.amp.value = 0; a.hy = sand + 0.19; a.bieg = lerp(a.bieg || 0, wach ? -0.34 - 0.03 * Math.sin(a.t * 0.9) : -0.06, Math.min(1, dt * 1.4)); a.nick = 0; a.roll = lerp(a.roll || 0, wach ? 0 : 0.35 * Math.sin(a.i * 2.3), Math.min(1, dt)); a.zeigt = true; if (d < a.scheu || d < 110 && Math.random() < dt * 0.7 && this.alle.some(b => b.tu === 'flucht' && b.da && Math.hypot(b.x - a.x, b.z - a.z) < 22)) { a.tu = 'flucht'; a.t = 0; } return; } // Flucht steckt die Nachbarn an
+    if (a.tu === 'flucht') { const [gx, gz] = this.hinab(a), k = Math.max(d, 1); a.roll = 0; robben(t > 0.25 ? 4.2 : 3.2); this.dreh(a, Math.atan2(gx * 1.4 - dx / k, gz * 1.4 - dz / k) + 0.5 * Math.sin(a.i * 2.4), 2.4, dt); /* jeder etwas anders, sonst laufen alle auf denselben Punkt */ a.zeigt = true; if (t > 0.45) { a.tu = 'schwimmt'; a.t = 0; a.v = 3; a.lage = -0.4; this.schaum(a.x, a.z, 0.8); } return; }
+    if (a.tu === 'schwimmt') { this.robbe(a, dt, P, d, dx, dz, y); a.zeigt = false; for (const b of this.alle) { const q = Math.hypot(a.x - b.x, a.z - b.z); if (b.tu === 'schwimmt' && q > 0 && q < 2.5) { a.x += (a.x - b.x) / q * dt * 0.6; a.z += (a.z - b.z) / q * dt * 0.6; } } if (t < 0.7 + a.i % 6 * 0.13) { a.v = Math.max(a.v, 0.8); this.dreh(a, Math.atan2(...this.hinab(a)), 4, dt); } if (Math.hypot(a.x - a.heim[0], a.z - a.heim[1]) > 110 || a.t > 25 && d > 130) { if (d > 70) { a.tu = 'heim'; a.t = 0; } } return; }
+    const hx = a.heim[0] - a.x, hz = a.heim[1] - a.z; a.roll = 0; a.schlag = 6; if (t > 0.45) { a.v = 2; a.hy = y - 0.36; a.nick = 0.25; a.bieg = 0; u.amp.value = 0.06; } else { u.amp.value = 0; robben(1.8); } this.dreh(a, Math.atan2(hx, hz), 2.5, dt); a.zeigt = false; if (d < a.scheu) { a.tu = t > 0.45 ? 'schwimmt' : 'flucht'; a.t = 0; } else if (Math.hypot(hx, hz) < 0.8) { a.tu = 'ruht'; a.t = Math.random() * 20; }
   }
   // Wal im Weg? Liefert ihn, wenn der Fahrer gegen seinen Rücken fährt
   rammt(P) { if (!this.g.visible || P.air) return null; for (const a of this.alle) { if (!a.da || !WAL(a.art) || !a.zeigt) continue; const dx = P.x - a.x, dz = P.z - a.z, l = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw), q = dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw); if (Math.abs(l) < a.A.lang * 0.75 && Math.abs(q) < 2) return a; } return null; }
