@@ -14,7 +14,7 @@ export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
 const SPORTARTEN = ['wind', 'kite', 'wing'];
-const PLACE = { maasvlakte: 'Wellen unter Windrädern', slufter: 'Flache Lagune, stehtief', kapstadt: 'Big Air, Wale und Haie', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
+const PLACE = { maasvlakte: 'Wellen, dahinter Flachwasser', slufter: 'Flache Lagune, stehtief', kapstadt: 'Big Air, Wale und Haie', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], lauf: ['Tageslauf', 'Die Sonne zieht vom Morgen bis zum Abend'], wechsel: ['Wechselhaft', 'Erst Sonne, dann ein Schauer mit Böen'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', w => w > 18 ? 'dreht schneller, ruhig in Böen' : 'zieht schwächer, oft „Power“ nötig'], passt: ['Passend', () => 'die übliche Größe für den Wind'], gross: ['Größer', w => w > 18 ? 'zieht nach Lee, Böen reißen dich um' : w > 12 ? 'mehr Zug, läuft weniger Höhe' : 'mehr Zug, dreht langsamer'] };

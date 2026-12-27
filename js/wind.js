@@ -15,7 +15,8 @@ export function rauigkeit(boden, art, [x0, x1, z0, z1], baum = 14) {
 }
 
 // Feld für die Windrichtung (dx, dz). see: Seeweg in m, nach dem die Wellen ihre volle Höhe haben
-export function windfeld(R, [x0, x1, z0, z1], dx, dz, see) {
+// ruhe(x, z): Anteil der Wellen, der hinter Sandbänken noch ankommt, die das Windfeld nicht kennt
+export function windfeld(R, [x0, x1, z0, z1], dx, dz, see, ruhe) {
   const ecken = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]], A = ecken.map(([x, z]) => x * dx + z * dz), B = ecken.map(([x, z]) => -x * dz + z * dx), a0 = Math.min(...A), b0 = Math.min(...B), na = Math.ceil((Math.max(...A) - a0) / C), nb = Math.ceil((Math.max(...B) - b0) / C), vor = Math.ceil(RAND / C);
   const T = Array.from({ length: 6 }, () => new Float32Array(nb)), [f, g, tu, fe, h0, hd] = T, hk = new Float32Array(nb), z = new Float32Array(nb), out = Array.from({ length: 4 }, () => new Float32Array(na * nb));
   const zelle = (i, j) => { const a = a0 + (i + 0.5) * C, b = b0 + (j + 0.5) * C, x = a * dx - b * dz, y = a * dz + b * dx, u = Math.min(R.nx - 1, Math.max(0, Math.floor((x - R.x0) / C))), v = Math.min(R.nz - 1, Math.max(0, Math.floor((y - R.z0) / C))); return v * R.nx + u; };
@@ -33,6 +34,7 @@ export function windfeld(R, [x0, x1, z0, z1], dx, dz, see) {
   }
   for (let j = 0; j < nb; j++) { let top = 0, d = 0, k = 0; for (let i = na - 1; i >= 0; i--) { const q = zelle(i, j), a = R.k[q], ob = a === 1 ? R.baum : ART[a][2]; d += C; if (ob && ob >= top - d / 6) { top = ob; d = 0; k = ART[a][3]; } if (top) out[0][i * nb + j] *= 1 - 0.3 * k * Math.exp(-d / (3 * top)); } } // vor einem Hindernis staut sich der Wind
   for (const r of out) for (let n = 0; n < 2; n++) { const w = r.slice(); for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const o = i * nb + j, l = j ? o - 1 : o, m = j < nb - 1 ? o + 1 : o, u = i ? o - nb : o, v = i < na - 1 ? o + nb : o; r[o] = w[o] * 0.4 + (w[l] + w[m] + w[u] + w[v]) * 0.15; } }
+  if (ruhe) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const a = a0 + (i + 0.5) * C, b = b0 + (j + 0.5) * C; out[3][i * nb + j] *= ruhe(a * dx - b * dz, a * dz + b * dx); }
   // Die gewählte Windstärke gilt draußen auf dem Wasser, wo es am besten weht
   const frei = []; for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) if (R.k[zelle(i, j)] === 4) frei.push(out[0][i * nb + j]); frei.sort((a, b) => a - b); const n = 1 / (frei[Math.floor(frei.length * 0.85)] || 1), d = new Uint8Array(na * nb * 4);
   for (let o = 0; o < na * nb; o++) { d[o * 4] = 255 * Math.min(1, Math.max(0.25, out[0][o] * n)); d[o * 4 + 1] = 255 * Math.min(1, Math.max(0.3, out[1][o])); d[o * 4 + 2] = 255 * out[2][o]; d[o * 4 + 3] = 255 * out[3][o]; }

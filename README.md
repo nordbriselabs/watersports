@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Windsurfen, Kitesurfen und Wingfoilen. Zehn Reviere bilden echte Orte nach, sieben davon aus Luftbildern, Höhendaten und Karten: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und Kapstadt (Kite Beach, Blouberg). Die Maasvlakte bei Rotterdam ist mit zwei Revieren dabei, dem Strand mit Brandung und der flachen Slufterbucht, beide aus Luftbildern mit geschätzten Höhen. Plobsheim am Rhein entsteht aus der Karte allein.
+3D-Wassersportspiel für den Browser: Windsurfen, Kitesurfen und Wingfoilen. Zehn Reviere bilden echte Orte nach, sieben davon aus Luftbildern, Höhendaten und Karten: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und Kapstadt (Kite Beach, Blouberg). Die Maasvlakte bei Rotterdam ist mit zwei Revieren dabei, der Sandspitze mit Brandung und Flachwasser dahinter und der flachen Slufterbucht, beide aus Luftbildern mit geschätzten Höhen. Plobsheim am Rhein entsteht aus der Karte allein.
 
 ## Starten
 
@@ -173,7 +173,7 @@ Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swi
 
 ### Seitenwechsel beim Kiten
 
-Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Maasvlakte Strand, Kapstadt) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Maasvlakte Spitze, Kapstadt) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
 
 | Technik | Beginnt | Endet | Seite |
 | --- | --- | --- | --- |
@@ -286,7 +286,7 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ### Wellen abreiten
 
-Am Brouwersdam, am Strand der Maasvlakte und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
+Am Brouwersdam, vor der Spitze der Maasvlakte und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
 
 - **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
 - **Welle:** Unter dir baut sie sich in zwei Sekunden auf und wird höher und steiler als die übrigen, bei 25 Knoten 2,5 m am Brouwersdam und 3,4 m in Kapstadt. Die Kamera steht dabei tief im Wellental und blickt schräg zurück auf die Wand.
@@ -418,7 +418,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Epplesee | Luftbild und Höhen am Boden, Lage von Wiese, Parkplatz, Badestränden, Vereinsstegen, Schwimmbagger und Förderband | Wings und Boards auf der Wiese, Bojen, Aussehen von Bagger und Kieswerk. Die Wiese ist grüner als auf dem Bild vom August |
 | Plobsheim | Umrisse von Becken, Damm, Gegenkanal, Wald, Orten und Straßen aus OpenStreetMap, Breite von Damm und Wiese am Start | Alle Höhen und Bodenfarben (kein Luftbild), Lage der meisten Treppen, Flagge, Boote, Frachter, Aussehen der Brücken |
 | Brouwersdam | Luftbild und Höhen am Boden, Damm, Strand, Port Zélande | Aussehen der Pavillons, Boote im Hafen |
-| Maasvlakte, Strand und Slufterbucht | Luftbild, Uferlinien, Nehrung, Lage der Sandbänke, Straßen, Parkplätze, Hallen und Windräder, Höhe des Ringdeichs der Slufter (24 m), Masthöhe und Rotor der Windräder am Strand (105 m, 162 m) | Höhe von Strand und Dünen, Wassertiefen, Höhe der Wellen, Containerkräne, Frachter, Fahnen. In der Bucht ist immer Hochwasser |
+| Maasvlakte, Spitze und Slufterbucht | Luftbild, Uferlinien, Nehrung, Lage der Sandbänke, Straßen, Parkplätze, Hallen und Windräder, Höhe des Ringdeichs der Slufter (24 m), Masthöhe und Rotor der Windräder am Strand (105 m, 162 m) | Höhe von Strand und Dünen, Wassertiefen, Höhe der Wellen, Containerkräne, Frachter, Fahnen. In der Bucht ist immer Hochwasser |
 | Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
 | Gold | Ufer und Felder aus dem Satellitenbild (10 m), Maße der Fehmarnsundbrücke | Feine Formen am Strand, Aussehen der Windräder |
@@ -432,7 +432,7 @@ In Plobsheim sind sieben Kiter, sieben Wingfoiler und sieben Windsurfer unterweg
 
 Plobsheim baut `tools/build_plobsheim.py` aus Kartenbildern von OpenStreetMap. Wer Zugang zu den Diensten der IGN hat, kann das Revier später wie Lauterbourg aus Luftbild und Laserhöhen bauen, die Koordinaten passen dazu.
 
-Beide Maasvlakte-Reviere baut `tools/build_maasvlakte.py` aus Bildschirmfotos des öffentlichen [PDOK-Viewers](https://app.pdok.nl/viewer), Uferlinien und Hallen sind darin von Hand abgelesen. Mit Zugang zu den Diensten von PDOK ließen sie sich wie der Brouwersdam aus Luftbild und Laserhöhen bauen. Der Strand (`maasvlakte`) liegt am Kartenpunkt „Maasvlaktestrand“, die Bucht (`slufter`) rund 2,5 km südöstlich davon. Es sind zwei Reviere, weil die Brandung im Wellenmodell überall in dieselbe Richtung läuft und die Bucht glatt bleiben soll.
+Beide Maasvlakte-Reviere baut `tools/build_maasvlakte.py` aus Bildschirmfotos des öffentlichen [PDOK-Viewers](https://app.pdok.nl/viewer), Uferlinien und Hallen sind darin von Hand abgelesen. Mit Zugang zu den Diensten von PDOK ließen sie sich wie der Brouwersdam aus Luftbild und Laserhöhen bauen. Die Spitze (`maasvlakte`) startet in der Brandung, das Flachwasser beginnt rund 250 m weiter hinter der Sandspitze. Die Brandung läuft vor z = 0 aus, die kurzen Wellen dämpft dort `ruhe` in `js/spots.js` (Anteil, der noch ankommt, eingerechnet in `windfeld`). Das steht für die Sandbänke, die das Windfeld nicht kennt, und ist geschätzt. Die Bucht (`slufter`) liegt rund 1,7 km weiter östlich und ist überall glatt.
 
 #### Kapstadt
 

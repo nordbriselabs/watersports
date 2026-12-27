@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut die Reviere maasvlakte (Strand mit Brandung) und slufter (Bucht mit Flachwasser) nach assets/spots/*.
+"""Baut die Reviere maasvlakte (Sandspitze mit Brandung, dahinter Flachwasser) und slufter (Bucht mit Flachwasser) nach assets/spots/*.
 
 Aufruf: python3 tools/build_maasvlakte.py <Ordner mit z<Stufe>_<x>_<y>.jpg> [Revier ...] [--schau]     (braucht numpy, scipy, pillow)
 
@@ -18,7 +18,7 @@ NF, N, M, AN, AF, FEIN, FERN, EIN = 256, 512, 200, 400, 200, 512, 16000, 0.02
 OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "spots"
 W = D = 4400
 # mitte: Nullpunkt in RD. dreh: Drehung der Karte in Grad, fein: Mitte des feinen Ausschnitts
-SPOTS = {"maasvlakte": dict(mitte=(58320, 438185), dreh=-104, fein=(0, 70)), "slufter": dict(mitte=(60500, 437300), dreh=0, fein=(-180, -233))}
+SPOTS = {"maasvlakte": dict(mitte=(58562, 437215), dreh=-104, fein=(-20, 110)), "slufter": dict(mitte=(60500, 437300), dreh=0, fein=(-180, -233))}
 CX, CY, PX = 697, 461.8, 1600 / 1394
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
