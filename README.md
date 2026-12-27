@@ -116,7 +116,7 @@ Eine Landehilfe fängt hohe Sprünge ab.
 
 ### Kites und Boards
 
-Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Material?“, gespeichert mit den übrigen Einstellungen. Ohne Wahl fährst du Freeride-Kite und Twintip.
+Alles Material ist von Anfang an frei. Gewählt wird es im Schritt „Welches Material?“, gespeichert mit den übrigen Einstellungen. Ohne Wahl fährst du Freeride-Kite und Freeride-Twintip.
 
 | Kite | Bauart | Fahrgefühl |
 |---|---|---|
@@ -245,7 +245,26 @@ Backrolls und Backloops drehen die Nase nach Luv, Frontrolls und Frontloops nach
 
 Das Foilboard hat zwölf Tricks aus der Liste des Directionals (`TRICKS.kfoil`): Grabs, einfache Rollen und den Kiteloop, aber keine Brettdrehungen. Auch dafür merkt sich das Spiel eine eigene Auswahl.
 
-Das Directional hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfahrung ist dieselbe wie beim Twintip, die Auswahl der sechs Tricks merkt sich das Spiel je Board:
+Der **Freestyle-Twintip** hat 21 eigene Tricks (`TRICKS.kfree`). Der Kite bleibt beim Laden und im Flug tief (`POPKITE`), der Sprung ist flach: rund 3 m und gut zwei Sekunden. Wo Wellen brechen, gelten Sprung und Tricks vom Freeride-Twintip, in der Slufterbucht vor Maasvlakte geht Freestyle. Die Weiche ist `freestyle` in `js/game.js`.
+
+| Level | Tricks |
+|---|---|
+| 1 | Indy Grab, Tail Grab |
+| 2 | Backroll, Hooked Raley |
+| 3 | Frontroll, Backroll Toeside |
+| 4 | Raley, Kiteloop |
+| 5 | Krypt, Backroll ausgehakt |
+| 6 | S-Bend, Frontroll ausgehakt |
+| 7 | S-Bend Toeside |
+| 8 | Flat 3 |
+| 9 | 313 |
+| 10 | Blind Judge 3, Back Mobe |
+| 11 | KGB, Crow Mobe |
+| 12 | Heart Attack, Back Mobe 7 |
+
+Back Mobe und KGB folgen den Beschreibungen bei [Seabreeze](https://www.seabreeze.com.au/Articles/Kitesurfing/Kitesurfing-Terminology-Lingo), [windy.app](https://media.windy.app/kite_tricks_quiz) und [Progression](https://progression.me/blog/understand-how-to-nail-a-kgb), der Crow Mobe der [Trickliste im Wakeboard von 2007](https://www.cablewakeboard.net/press/2007/RULES/EAME-WCWC_Trick_List_2007.pdf). Alle vier waren nur im Suchauszug lesbar. Die Verteilung auf Level und die Sprunghöhe sind eigen. Landungen „blind“, also rückwärts zum Kite, gibt es nicht. Die Tests starten `--teil freestyle` und `--teil freestyle2`.
+
+Das Directional, im Menü „Waveboard“, hat 27 eigene Tricks ohne Schlaufen (`TRICKS.direct`). Die Erfahrung ist dieselbe wie beim Twintip, die Auswahl der sechs Tricks merkt sich das Spiel je Board:
 
 | Level | Tricks |
 |---|---|
@@ -283,6 +302,18 @@ Sobald du abspringst, erscheint unten die Trickleiste, am Rechner schon beim Auf
 - Der Stick vor und zurück ist beim Wingfoilen das Gewicht, am PC W und S. In der Mitte fliegt der Fahrer von selbst stabil. Gewicht nach vorn drückt die Nase runter und das Foil sinkt, je weiter vorn, desto tiefer. Ganz vorn setzt das Board auf und bremst, und solange du vorn bleibst, hebt es nicht wieder ab. So hältst du an. Gewicht nach hinten lässt das Foil steigen, je weiter hinten, desto schneller: Beim Anpumpen hebt es so früher ab, und hoch fliegt es sich etwas schneller, weil weniger Mast im Wasser ist. Ganz hinten steigt der Flügel durch die Oberfläche. Dann kommt „Das Foil kommt hoch!“, und wer nicht nach vorn geht, stürzt. Zu viel Tempo oder Druck aus dem Pumpen hebt das Foil ebenfalls, auch dann hilft Gewicht nach vorn. Die Marke links neben „Pumpen“ zeigt, wo dein Gewicht steht. Den Wing holt der Fahrer selbst dicht. Die Werte sind geschätzt und von Hand abgestimmt, den Test startet `--teil gewicht`.
 
 Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
+
+### Tricks auf der Welle
+
+Mit dem Waveboard am Kite zählen auf der Welle drei Tricks, ohne eigenen Knopf (`wellentrick`, `floater` und `aerialEnde` in `js/game.js`):
+
+| Trick | So geht er | Punkte |
+|---|---|---|
+| Snap | hoch zur Lippe, dann scharf zurück in Richtung Weißwasser drehen | 120 |
+| Floater | oben an der Lippe entlangfahren: Der Abschnitt bricht unter dir, danach wieder hinunter auf die grüne Welle | 180 |
+| Aerial | auf der Welle abspringen und wieder auf ihr landen, dazu gehen die Tricks ohne Schlaufen | 200 und die Punkte des Tricks |
+
+Jeder Absprung von der Welle ist mit dem Waveboard klein und fliegt mit ihr mit. Verpasst du sie, zählt der Ritt trotzdem. Höhen und Punkte sind geschätzt. Die Tests starten `--teil wellentricks` bis `--teil wellentricks3`.
 
 ### Wellen abreiten
 
