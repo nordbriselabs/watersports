@@ -1,4 +1,4 @@
-// Spielen ohne Netz: meldet sw.js, dass das Spiel läuft und welche Dateien es dafür geladen hat. Als installierte App kommen alle Reviere dazu (rund 9 MB), im Browser nur die besuchten.
+// Spielen ohne Netz: meldet sw.js, dass das Spiel läuft und welche Dateien es dafür geladen hat. Als installierte App kommen alle Reviere dazu (rund 11 MB), im Browser nur die besuchten.
 import { REAL, teile } from './spots.js';
 
 export const alsApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; // vom Home-Bildschirm oder aus dem Startmenü geöffnet
