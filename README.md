@@ -35,6 +35,7 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Kraft: Pumpen, Power | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
+| Landen | „Landen“ oder „Heliloop“ tippen oder rechts ins Bild, wenn der Zeiger im Grünen steht | Leertaste, beim Kiten auch F |
 | Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
 | Kamera | Symbol oben rechts, erscheint nach einem Tipp ins Bild | C |
 | Pause | Symbol oben rechts | Esc |
@@ -104,6 +105,23 @@ Wer bei Gelb oder Grün abspringt, hat bis nach der Landung Zug auf den Leinen, 
 
 Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen`, `takeoff` und `kiteJump` (`js/game.js`). Den Test startet `--teil skala`.
 
+### Landen
+
+Kurz vor dem Aufsetzen läuft der Zeiger noch einmal über denselben Balken, diesmal nur von links nach rechts. Beim Aufsetzen ist er rechts angekommen. Einmal tippen, es zählt der erste Tipp:
+
+| Zeiger | Landung | Punkte |
+|---|---|---|
+| Weißer Streifen | perfekt | 125 % |
+| Grün | sauber | 100 % |
+| Gelb | wacklig, 40 % langsamer | 50 % |
+| Rot oder nicht getippt | Sturz kopfüber | keine |
+
+Beim Kiten fliegt der Tipp einen **Heliloop**: Der Kite dreht einen engen Kreis hoch über dem Fahrer, trägt ihn und setzt ihn weich ab. Er geht ab Level 1 und zählt nicht als Trick. Mit dem Freestyle-Twintip im Flachwasser steht der Kite dafür zu tief, dort landet der Fahrer ohne Loop. Läuft noch ein Kiteloop, ersetzt der Heliloop ihn nicht, der Tipp zählt trotzdem.
+
+Sprünge unter 2 m enden nie im Sturz, sie wackeln höchstens. Unter 1,2 m, bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keine Skala. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange die Skala läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
+
+Regeln und Zeiten stehen in `js/skala.js` (`landung`, `LANDEZEIT`, `LANDEHOCH`), den Ablauf führen `landePhase`, `abfangen` und `aufgesetzt` (`js/game.js`). Den Test startet `--teil landeskala`. Alle anderen Tests landen von selbst (`T.landeHilfe`).
+
 ### Kiten
 
 Du lenkst nur links und rechts, den Kite fliegt das Spiel. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer. Der Kite steht dabei 35 bis 40° über dem Wasser.
@@ -112,7 +130,7 @@ Fällt der Kite ins Wasser, startet er von selbst wieder: Er dreht sich auf den 
 
 Nach einem Sturz sitzt du etwa zwei Sekunden im Wasser. Dann taucht der Kite durch die Powerzone ab und zieht dich aufs Board. Du fährst erst ein Stück nach Lee, bis das Board gleitet, danach auf Halbwind.
 
-Eine Landehilfe fängt hohe Sprünge ab.
+Eine Landehilfe bremst den Fall aus hohen Sprüngen, das Landen selbst liegt bei dir.
 
 ### Kites und Boards
 
@@ -406,7 +424,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/jibe.js` | Halsen und Wenden beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
-| `js/skala.js` | Sprung-Skala: Zonen, Lauf des Zeigers, Farben |
+| `js/skala.js` | Sprung- und Lande-Skala: Zonen, Lauf des Zeigers, Farben, Regeln der Landung |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
@@ -643,7 +661,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, landeskala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.

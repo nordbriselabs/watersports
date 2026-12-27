@@ -19,3 +19,11 @@ export const haelt = l => 1.1 + 0.38 * koennen(l);
 export const schwung = (r, l, t) => r < 1 ? 0.5 + 0.5 * weich((r - 0.25) / 0.75) : 1 + (Math.min(r, haelt(l)) - 1) * t;
 const FARBE = { frueh: '#ff5a36', gelb: '#f0b429', gruen: '#4cc38a', spaet: '#ff5a36' };
 export const VERLAUF = `linear-gradient(90deg,${FARBE.frueh} 28%,${FARBE.gelb} 28% 39.5%,#2c8f63 40.5%,${FARBE.gruen} 46.5%,#fff 47% 53%,${FARBE.gruen} 53.5%,#2c8f63 59.5%,${FARBE.gelb} 60.5% 72%,${FARBE.spaet} 72%)`;
+// Lande-Skala: Im Sinkflug läuft der Zeiger einmal von links nach rechts und kommt beim Aufsetzen an. Einmal tippen, es gelten dieselben Zonen. Beim Kiten fliegt der Tipp einen Heliloop
+export const LANDEZEIT = 1.3, LANDEKURZ = 1, LANDEAB = 1.2, LANDEHOCH = 2; // Sekunden vor dem Wasser, ab denen sie läuft, bei kurzen Sprüngen später, sonst bliebe keine Zeit für Tricks. Ab so viel Höhe (m) gibt es sie, und ab so viel endet ein Fehler im Sturz
+export const landung = (x, tipp, hoehe) => { // tipp: ob er überhaupt getippt hat. Kam ihm vorher eine Welle entgegen, ist das nicht seine Schuld. mal: Punkte, fahrt: so viel Tempo bleibt
+  const z = zone(x), art = !tipp ? x < 0.6 ? 'wackelt' : 'sturz' : z === 'gruen' ? treffer(x) === 1 ? 'perfekt' : 'sauber' : z === 'gelb' ? 'wackelt' : 'sturz';
+  return { perfekt: { art, mal: 1.25, fahrt: 1 }, sauber: { art, mal: 1, fahrt: 1 } }[art] || { art: hoehe < LANDEHOCH ? 'wackelt' : art, mal: 0.5, fahrt: 0.6 };
+};
+export const sinkzeit = (h, vy, g, max) => { let t = 0; const d = 0.02; for (; h > 0 && t < 9; t += d) { vy = Math.max(-max, vy - g * d); h += vy * d; } return t; }; // max: schneller sinkt er nicht
+export const ruecke = (x, rest, dt) => x + (1 - x) * Math.min(1, dt / Math.max(dt, rest));

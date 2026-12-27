@@ -1,0 +1,24 @@
+# Lande-Skala und Heliloop: Entwurf
+
+## Ziel
+
+Nicht jede Landung soll sitzen. Der Spieler muss etwas treffen, ähnlich wie beim Absprung, und wer ganz danebenliegt, stürzt. Der Auftraggeber hat die Einzelheiten offengelassen, alle Entscheidungen hier sind Vorschläge.
+
+## Erwogene Wege
+
+- **Derselbe Balken wie beim Absprung, ein Tipp im Sinkflug (gewählt):** Den kennt der Spieler schon, und er gilt in jeder Sportart.
+- **Landen über die Lenkung (Board zum Wind ausrichten):** näher an der Realität, aber der Stick wählt in der Luft Tricks.
+- **Zufall je nach Höhe und Trick:** einfach, aber nicht zu üben.
+
+## Entscheidungen
+
+- Der Zeiger läuft einmal von links nach rechts und kommt beim Aufsetzen an. Er folgt der geschätzten Zeit bis zum Wasser, nicht der Uhr. Es gelten die Zonen der Sprung-Skala.
+- Weiß 125 % Punkte, Grün 100 %, Gelb 50 % und 40 % weniger Fahrt, Rot oder kein Tipp: Sturz.
+- Unter 2 m kein Sturz, unter 1,2 m keine Skala. Hüpfer über Wellen und Aerials bleiben, wie sie sind.
+- Beim Kiten fliegt der Tipp einen Heliloop, ab Level 1. Er zählt nicht als Trick. Beim Freestyle entfällt er, weil der Kite tief steht.
+- In der Tagesfahrt gilt dasselbe. Ein gestürzter Sprung zählt dort nicht.
+
+## Verworfen
+
+- Eigener Landeloop (Downloop durch die Powerzone) neben dem Heliloop: Zwei Loops auf einem Knopf müsste man erst unterscheiden lernen.
+- Breiteres Grün auf niedrigen Leveln: Die Zonen sollen überall gleich sein.
