@@ -1,5 +1,5 @@
 // Echte Reviere: Höhen, Bodenfarben, Wald, Gebäude und Straßen aus Vermessung, Luftbild und Karte (tools/build_spots.py), dazu Wind, Start und Wahrzeichen.
-// x zeigt nach Osten, z nach Süden (beim Brouwersdam gedreht: die Nordsee liegt bei -z). 0 ist der Wasserspiegel.
+// x zeigt nach Osten, z nach Süden (beim Brouwersdam, vor Kapstadt und am Strand der Maasvlakte gedreht: das Meer liegt bei -z). 0 ist der Wasserspiegel.
 import * as THREE from 'three';
 import { noise, fbm, ss, rnd, mat, mesh, scatter, landU } from './world.js';
 import { rauigkeit } from './wind.js';
@@ -73,7 +73,7 @@ const marram = (S, cx, cz, rx, rz, n, lo, dry = 0.36) => scatter(grassTex(), 2.0
 function bauten(g, S, key, o = {}) {
   const H = extra[key].haus, n = H.length / 7; if (!n) return; const up = new THREE.Vector3(0, 1, 0), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), c = new THREE.Color();
   const wall = new THREE.BoxGeometry(1, 1, 1); wall.translate(0, 0.5, 0); const tri = new THREE.Shape(); tri.moveTo(-0.56, 0); tri.lineTo(0.56, 0); tri.lineTo(0, 1); const gab = new THREE.ExtrudeGeometry(tri, { depth: 1.06, bevelEnabled: false }); gab.translate(0, 0, -0.53);
-  const inst = (geo, m) => { const i = new THREE.InstancedMesh(geo, m, n); i.count = 0; i.frustumCulled = false; g.add(i); return i; }, add = (i, w, h, d) => { M4.compose(p, q, new THREE.Vector3(w, h, d)); i.setMatrixAt(i.count, M4); i.setColorAt(i.count++, c); }, A = inst(wall, blocks(1)), B = inst(gab, blocks(3)), F = inst(wall, mat(0xffffff, 0.8));
+  const inst = (geo, m) => { const i = new THREE.InstancedMesh(geo, m, n); i.count = 0; i.frustumCulled = false; g.add(i); return i; }, add = (i, w, h, d) => { M4.compose(p, q, new THREE.Vector3(w, h, d)); i.setMatrixAt(i.count, M4); i.setColorAt(i.count++, c); }, A = inst(wall, o.halle ? mat(0xffffff, 0.8) : blocks(1)), B = inst(gab, blocks(3)), F = inst(wall, mat(0xffffff, 0.8));
   for (let i = 0; i < n; i++) { const [x, z, w, d, a, h, f] = H.subarray(i * 7, i * 7 + 7), W = w / 10, D = d / 10, T = o.niedrig?.(x, z) ? Math.min(3.1, h / 10) : h / 10, big = W * D > 700, camp = W * D < (o.klein || 40); if ((o.ohne || []).some(e => Math.hypot(x - e[0], z - e[1]) < e[2])) continue; const e = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([u, v]) => S.h(x + u * W / 2 * Math.cos(a / 1000) + v * D / 2 * Math.sin(a / 1000), z - u * W / 2 * Math.sin(a / 1000) + v * D / 2 * Math.cos(a / 1000))), y = Math.max(...e), lo = Math.min(...e); if (y < 0.05) continue;
     p.set(x, lo - 0.5, z); q.setFromAxisAngle(up, a / 1000); const v = Math.floor(rnd() * 5); c.setHex(camp ? [0xf3f2ec, 0xe6e2d6, 0xf7f7f4, 0xd9dfe0, 0xece4d2][v] : big ? [0xb4babb, 0xc9ccc8, 0x9aa6aa, 0xd2cfc4, 0xb8b3a8][v] : (o.wand || [0xf0e6d2, 0xe9d9bd, 0xf4f0e6, 0xe2cfae, 0xdcd8cd])[v]); add(A, W, y - lo + 0.5 + T, D);
     p.y = y + T; c.setRGB((f >> 10 & 31) / 31, (f >> 5 & 31) / 31, (f & 31) / 31, THREE.SRGBColorSpace).multiplyScalar(1.15); if (big || camp || o.flach) add(F, W + 0.5, 0.35, D + 0.5); else add(B, W, W * (o.steil || 0.42), D); }
@@ -125,6 +125,13 @@ function boeschung(g, S, ufer, z0, z1, oben = 7.3) {
 }
 // Treppe einen Hang hinunter, von a nach b, Stufen aus Beton
 function treppe(g, S, a, b, w = 2.2) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 0.42), m = mat(0xb9b6ab, 0.95), r = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * q, z = a[1] + (b[1] - a[1]) * q, o = box(w, 0.6, 0.44, m, x, S.h(x, z) - 0.16, z); o.rotation.y = r; g.add(o); } }
+
+// Frachter mit Containern, 190 m lang
+function frachter(g, x, z, a, c) { const o = new THREE.Group(), r = mat(c, 0.7); o.add(box(32, 13, 190, r, 0, 4, 0), box(26, 13, 18, r, 0, 5, 100), box(32.4, 2.4, 190.4, mat(0x5b231d, 0.8), 0, -0.4, 0), box(27, 21, 15, mat(0xe9e8e2, 0.6), 0, 21, -80), box(29, 3, 11, mat(0x1a262e, 0.2), 0, 30, -79), box(6, 11, 6, mat(0xd9a441, 0.6), 0, 35, -88)); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) if ((i * 3 + k + (c & 7)) % 5) o.add(box(8.6, 5 + (i * 7 + k * 3) % 3 * 2.6, 22, mat([0xb0492f, 0x2f5f86, 0x8c8f8c, 0x3f7a55, 0xc99a3a][(i + k * 2) % 5], 0.8), (k - 1) * 9.4, 14, 78 - i * 25)); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
+// Windrad: Nabe in H m, Rotor mit Halbmesser R, schaut nach ry. tempo: Drehung in rad/s
+function windrad(g, S, x, z, H, R, ry, tempo) { const tw = mat(0xeef0f0, 0.5), t = new THREE.Group(), r = new THREE.Group(), k = H / 78; t.add(cyl(1.3 * k, 2.3 * k, H + 6, tw, 0, H / 2 - 3, 0, 14), box(3.4 * k, 3.6 * k, 9 * k, tw, 0, H + 0.5, -1), mesh(new THREE.SphereGeometry(1.5 * k, 12, 8), tw, 0, H + 0.5, 4.6 * k)); for (let i = 0; i < 3; i++) { const b = new THREE.Group(), s = new THREE.Shape(); s.moveTo(-1.1 * k, 0); s.lineTo(-1.9 * k, R * 0.2); s.lineTo(-0.35 * k, R); s.lineTo(0.35 * k, R); s.lineTo(1.1 * k, 0); b.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false }), tw)); b.rotation.z = i * 2.094; r.add(b); } r.position.set(0, H + 0.5, 4.6 * k); r.userData.spin = tempo; r.rotation.z = x % 2; t.add(r); t.position.set(x, Math.max(0, S.h(x, z)), z); t.rotation.y = ry; g.add(t); }
+// Containerbrücke am Kai, der Ausleger zeigt nach ry übers Wasser. hoch: Ausleger hochgeklappt
+function containerkran(g, x, z, ry, farbe, hoch) { const o = new THREE.Group(), m = mat(farbe, 0.7); for (const a of [-13, 13]) for (const b of [-15, 15]) o.add(box(1.6, 48, 1.6, m, a, 24, b)); for (const b of [-15, 15]) o.add(box(28, 1.8, 1.8, m, 0, 14, b), box(28, 1.8, 1.8, m, 0, 47, b)); for (const a of [-4, 4]) { o.add(box(1.5, 2.6, 52, m, a, 49, -8)); const b = box(1.5, 2.4, 58, m, a, 49, 44); if (hoch) { b.rotation.x = -1.32; b.position.set(a, 77, 23); } o.add(b); } for (const a of [-6, 6]) o.add(box(1.2, 26, 1.2, m, a, 61, 13)); o.add(box(8, 5, 11, mat(0xe9e8e2, 0.6), 0, 53, -14)); o.position.set(x, 4.5, z); o.rotation.y = ry; g.add(o); }
 
 // ---------- Reviere ----------
 // near: Kanten des Nahbereichs, fein: Mitte des 512 m großen Startplatzes (beides wie in tools/build_spots.py), licht: Helligkeit des Luftbilds
@@ -237,6 +244,42 @@ export const REAL = {
       for (let i = 0; i < 8; i++) { const x = -720 + i * 150, z = Math.min(0, wl(x)) - 360, b = new THREE.Group(); b.add(mesh(new THREE.SphereGeometry(0.75, 18, 12), mat(0xf2c200, 0.5), 0, 0.25, 0), cyl(0.05, 0.05, 1.6, mat(0x333333), 0, 1.3, 0, 6)); b.position.set(x, 0, z); b.userData.float = true; g.add(b); } // Gelbe Bojen begrenzen die Kitezone
     },
   },
+  // Beide Maasvlakte-Reviere baut tools/build_maasvlakte.py. Das Meer liegt am Strand bei -z, x zeigt am Strand entlang nach Norden. Die Bucht ist eingenordet
+  maasvlakte: {
+    hint: 'Offener Nordseestrand an der äußersten Ecke des Rotterdamer Hafens. Südsüdwest weht schräg auf den Strand, die Wellen brechen auf der Sandbank davor. Dahinter stehen Dünen, Containerkräne und riesige Windräder. In echt ist Kiten vor den Windrädern im Norden verboten, vor Ort gelten die Schilder.',
+    name: 'Maasvlakte, Strand', real: true, see: 1300, hub: 0.95, baum: 5, dreh: -104 * Math.PI / 180, wave: 0.95, /* Nordseewellen in Sets, kürzer und kleiner als die Dünung vor Kapstadt */ welle: { H: { 12: 1, 18: 1.6, 25: 2.3, 33: 2.9 }, c: 6.9, L: 66, bz: -122, wf: 5, wb: 9.5 }, wind: 0.5, near: [4400, 4400], fein: [0, 70], unit: 0.02, licht: 0.92, water: { deep: [0.020, 0.058, 0.056], shal: [0.075, 0.170, 0.135], sand: [0.46, 0.39, 0.28] },
+    bounds: [-1500, -1650, 3000, 2100], lim: [-1350, 1350, -1500, 260], start: [0, -230], view: [90, 60], shore: [0, -60, 0], mesh: [320, 1250, 6400, 1250, 6400],
+    kiter: 10, tiere: { robbe: 3 },
+    h(x, z) { return dunes(at('maasvlakte', x, z), x, z, 1.1, 3.4); }, bilder: () => bilder('maasvlakte'),
+    deco(g, S) {
+      const K = 'maasvlakte', wasser = x => { let z = 90; while (S.h(x, z) > 0.1 && z > -300) z -= 1; return z; }, RY = -2.07; bauten(g, S, K, { klein: 30, flach: true, halle: true, /* Blechwände ohne Fenster */ wand: [0xb9bec0, 0xd5d7d4, 0x8f999d, 0xc8c4b8, 0xa8b0b2] }); const str = straßen(g, S, K, 6);
+      for (const [x, z] of S.raeder) windrad(g, S, x, z, 105, 81, RY, 0.85); for (const [x, z] of [[488, 1270], [222, 945], [-67, 658], [-413, 558], [-829, 752], [-995, 1134], [-969, 1573], [-926, 2014], [-638, 2353], [-211, 2460], [159, 2514], [508, 2109], [763, 1576]]) windrad(g, S, x, z, 94, 56, RY, 1.15); // Strand im Norden und Ringdeich der Slufter
+      S.kraene.forEach(([x, z, a], i) => containerkran(g, x, z, a, [0x2f5f86, 0xd9dcdc, 0x2f5f86, 0xb0492f][i % 4], i % 3 === 1)); for (const [x, z, a, c] of [[2600, -3900, 1.9, 0x2b4a63], [-900, -4600, 1.7, 0x8f2f27], [4300, -2500, 2.2, 0x2f4a3b]]) frachter(g, x, z, a, c); // auf der Fahrt zum Hafen
+      reihe(g, S, [240, 143], [-20, 172], 2.7, 0.6); reihe(g, S, [240, 158], [-20, 187], 2.7, 0.55); for (const [x, z, a] of neben(str, 7, -6, (x, z) => Math.abs(x) < 800 && z < 320 && S.h(x, z) > 2)) if (rnd() < 0.18) put(g, S, van(Math.floor(rnd() * 40)), x, z, a, 0.1);
+      const tuch = [0xe2572b, 0x1f7fb5, 0xf0b429, 0xe8e6e0]; for (let i = 0; i < 5; i++) put(g, S, flag(tuch[i % 4]), 78 + i * 7, wasser(78 + i * 7) + 44, 0.2); for (let i = 0; i < 17; i++) { const x = -190 + i * 25 + rnd() * 12; put(g, S, parked(i), x, wasser(x) + 14 + rnd() * 20, 0.9 + rnd() * 0.5); }
+      { const o = new THREE.Group(); for (const x of [-0.9, 0.9]) for (const z of [-0.9, 0.9]) o.add(cyl(0.06, 0.06, 3, wood, x, 1.5, z, 6)); o.add(box(2.4, 1.5, 2.2, mat(0xf0b429, 0.7), 0, 3.4, 0), box(2.8, 0.12, 2.8, mat(0xf4f3ee), 0, 4.25, 0), box(1.7, 0.7, 0.05, mat(0x1b2a33, 0.2), 0, 3.6, -1.12)); put(g, S, o, -90, wasser(-90) + 30, 0); } // Strandwacht
+      const düne = (cx, cz, rx, rz, n) => marram(S, cx, cz, rx, rz, n, 3.6, 0.32); g.add(düne(20, 108, 330, 46, 8000), düne(-330, 200, 260, 120, 4500), düne(700, 70, 700, 60, 4500), wald(S, K, 'busch', 4, 2.4, 700, [-1050, 1100, 250, 900], 0.1, 0.85, { art: 5 }), wald(S, K, 'busch', 3.4, 1.8, 260, [-330, 230, 230, 90], 0.12, 0.85, { art: 0, lo: 5.5 }));
+    },
+    raeder: [[1557, -118], [2023, -165], [2444, -222], [2917, -262]], kraene: [[2590, 700, 0.6], [2440, 760, 0.6], [2290, 830, 0.6], [2760, 640, 0.6], [2930, 1180, 3.74], [2720, 1290, 3.74]],
+  },
+  slufter: {
+    hint: 'Flachwasser hinter der Spitze der Maasvlakte: Eine Nehrung aus Sand hält die Wellen ab, dahinter liegt eine glatte Lagune, davor die weite Bucht mit Sandbänken. Fast überall stehtief, im Spiel ist immer Hochwasser. In echt läuft die Bucht bei Ebbe zum großen Teil leer.',
+    name: 'Maasvlakte, Slufterbucht', real: true, see: 1500, hub: 0.95, baum: 9, wind: -0.95, near: [4400, 4400], fein: [-180, -233], unit: 0.02, licht: 1, calm: true, water: { deep: [0.022, 0.066, 0.058], shal: [0.085, 0.180, 0.140], sand: [0.45, 0.39, 0.28] },
+    bounds: [-1600, -760, 3150, 2360], lim: [-1450, 1400, -620, 1450], start: [110, -70], view: [-230, -115], shore: [60, -330, Math.PI], mesh: [320, 1250, 6400, 1250, 6400],
+    kiter: 9, foiler: [{ n: 4, mitte: [420, 420], r: 150 }, { n: 3, mitte: [-420, 380], r: 140 }], tabu: () => false,
+    h(x, z) { return dunes(at('slufter', x, z), x, z, 0.8, 3.2); }, bilder: () => bilder('slufter'),
+    deco(g, S) {
+      const K = 'slufter', RY = -0.62; bauten(g, S, K, { klein: 30, flach: true, halle: true, /* Blechwände ohne Fenster */ wand: [0xb9bec0, 0xd5d7d4, 0x8f999d, 0xc8c4b8, 0xa8b0b2] }); const str = straßen(g, S, K, 6);
+      for (const [x, z] of [[-1066, -1666], [-1317, -1329], [-1525, -979], [-1539, -619], [-1250, -262], [-839, -194], [-419, -325], [-2, -474], [258, -835], [258, -1275], [221, -1647], [-257, -1888], [-835, -2007], [611, -642]]) windrad(g, S, x, z, 94, 56, RY, 1.15); for (const [x, z] of [[-2696, -2361], [-2856, -2801], [-3014, -3196], [-3164, -3646]]) windrad(g, S, x, z, 105, 81, RY, 0.85); // Ringdeich und Strand im Norden
+      for (const [x, z, a] of neben(str, 6.6, -6, (x, z) => x > -500 && x < 420 && z > -640 && S.h(x, z) > 2)) if (rnd() < 0.3) put(g, S, van(Math.floor(rnd() * 40)), x, z, a, 0.1); // Autos am Noordzeeboulevard
+      // Kites liegen auf der Nehrung und am Strand der Lagune
+      const nord = x => { let z = -60; while (S.h(x, z) < 0.35 && z > -620) z -= 1; return z; }; for (let i = 0; i < 12; i++) { const x = -150 + i * 34 + rnd() * 12; put(g, S, parked(i), x, nord(x) - 5 - rnd() * 3, -0.5 + rnd() * 0.6); } let n = 0; for (let i = 0; i < 300 && n < 6; i++) { const x = -620 + rnd() * 390, z = -90 + rnd() * 120; if (S.h(x, z) > 0.55 && S.h(x + 7, z) > 0.4 && S.h(x - 7, z) > 0.4) put(g, S, parked(++n), x, z, rnd() * 6); }
+      [0xe2572b, 0x1f7fb5, 0xf0b429].forEach((c, i) => { const x = 20 + i * 6; put(g, S, flag(c), x, nord(x) - 9, -0.6); });
+      g.add(wald(S, K, 'busch', 4.6, 3, 5200, [-200, -430, 950, 300], 0.14, 0.85, { art: 5 }), wald(S, K, 'busch', 5, 3.4, 1500, [1500, -600, 700, 350], 0.1, 0.85, { art: 5 }), wald(S, K, 'laub', 8, 9, 2600, [2600, 1300, 1600, 2000], 0.05, 0.85), wald(S, K, 'busch', 5, 3.6, 1400, [1900, 1500, 500, 900], 0.1, 0.85, { art: 5 }));
+      g.add(rasen(S, K, 2600, 0.9, 0.4), scatter(grassTex(), 1.6, 0.8, 4200, () => { const x = -900 + rnd() * 1500, z = nord(Math.max(-250, x)) - rnd() * 26 - (x < -250 ? (x + 250) * -0.12 : 0), h = S.h(x, z); return h > 0.9 && noise(x / 11, z / 11) > 0.42 && [x, h, z]; }, 0.15, 1.6)); // Strandhafer am Fuß der Büsche
+      frachter(g, -5200, 1500, 0.5, 0x2b4a63); frachter(g, -4300, 3600, 0.7, 0x8f2f27);
+    },
+  },
   kapstadt: {
     hint: 'Kite Beach in Blouberg, die Heimat der Big-Air-Profis: Der Südost, hier „Cape Doctor“ genannt, weht am Strand entlang, dazu rollt Dünung vom Atlantik herein. Gegenüber stehen Tafelberg und Robben Island. Weiter draußen leben Delfine, Robben, Haie und Wale.',
     name: 'Kapstadt, Kite Beach', real: true, see: 1100, hub: 0.95, baum: 6, dreh: -113 * Math.PI / 180, ort: [-33.8283, 18.47911], horizont: true, quer: Math.PI / 2, sonne: [-1.2, 2.48, -1.68], wave: 1, /* Dünung: Höhe je Windstärke, Tempo, Abstand der Kämme, wo sie bricht. Sie kommt von weit her und ist auch bei wenig Wind da */ welle: { H: { 12: 1.7, 18: 2.2, 25: 2.8, 33: 3.3 }, c: 7.4, L: 78, bz: -150, wf: 5.8, wb: 12 }, wind: 0.1, near: [5200, 5600], fein: [0, -40], unit: 0.04, licht: 0.8, water: { deep: [0.011, 0.062, 0.078], shal: [0.06, 0.19, 0.17], sand: [0.50, 0.45, 0.35] },
@@ -263,7 +306,7 @@ export const REAL = {
       // Dünen mit Strandhafer und Fynbos
       g.add(marram(S, 0, 55, 420, 26, 5200, 3, 0.36), marram(S, 0, 60, 1500, 60, 5200, 3, 0.4), scatter(grassTex(), 1.5, 0.6, 2600, () => { const x = (rnd() * 2 - 1) * 1300, z = 40 + rnd() * 80, h = S.h(x, z); return h > 3.2 && noise(x / 14, z / 14) > 0.5 && [x, h, z]; }, 0.12, 1.1)); g.add(wald(S, K, 'busch', 4.4, 2.2, 900, [-900, 130, 700, 120], 0.12, 0.95, { art: 0, lo: 3 }), wald(S, K, 'laub', 7, 6, 1500, [0, 900, 2000, 800], 0.05, 0.9, { art: 0, lo: 3, sonst: (x, z) => z > 230 }));
       // Frachter auf Reede in der Tafelbucht, dort lagen sie auch auf dem Satellitenbild
-      for (const [x, z, a, c] of [[1661, -3736, 2.3, 0x8f2f27], [769, -3245, 2.35, 0x9c3b2a], [-144, -4013, 2.2, 0x2f4a3b]]) { const o = new THREE.Group(), r = mat(c, 0.7); o.add(box(32, 13, 190, r, 0, 4, 0), box(26, 13, 18, r, 0, 5, 100), box(32.4, 2.4, 190.4, mat(0x5b231d, 0.8), 0, -0.4, 0), box(27, 21, 15, mat(0xe9e8e2, 0.6), 0, 21, -80), box(29, 3, 11, mat(0x1a262e, 0.2), 0, 30, -79), box(6, 11, 6, mat(0xd9a441, 0.6), 0, 35, -88)); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) if ((i * 3 + k + (c & 7)) % 5) o.add(box(8.6, 5 + (i * 7 + k * 3) % 3 * 2.6, 22, mat([0xb0492f, 0x2f5f86, 0x8c8f8c, 0x3f7a55, 0xc99a3a][(i + k * 2) % 5], 0.8), (k - 1) * 9.4, 14, 78 - i * 25)); o.position.set(x, 0, z); o.rotation.y = a; g.add(o); }
+      for (const [x, z, a, c] of [[1661, -3736, 2.3, 0x8f2f27], [769, -3245, 2.35, 0x9c3b2a], [-144, -4013, 2.2, 0x2f4a3b]]) frachter(g, x, z, a, c);
     },
   },
   reschensee: {

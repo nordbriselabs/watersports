@@ -6,8 +6,9 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
     ['Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, ', ['www.lgl-bw.de', 'https://www.lgl-bw.de'], ', ', ['dl-de/by-2-0', 'https://www.govdata.de/dl-de/by-2-0']],
     ['Plobsheim: kein Luftbild. Farben gemalt, Höhen geschätzt, Umrisse aus OpenStreetMap (siehe Karten)'],
     ['Brouwersdam: Luftbild ', ['Beeldmateriaal.nl', 'https://www.beeldmateriaal.nl'], ' über PDOK, ', BY, '. Höhen ', AHN, ' über PDOK, CC0'],
+    ['Maasvlakte, Strand und Slufterbucht: Luftbild ', ['Beeldmateriaal.nl', 'https://www.beeldmateriaal.nl'], ' über den PDOK-Viewer, ', BY, '. Höhen und Tiefen geschätzt'],
     ['Reschensee: Autonome Provinz Bozen – Südtirol, ', ['Orthofoto 2023', 'https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB'], ', ', BY],
-    ['Ellenbogen, Gold, Kapstadt und das Umland aller Spots außer Plobsheim: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025, für Kapstadt 2026'],
+    ['Ellenbogen, Gold, Kapstadt und das Umland aller Spots außer Plobsheim und Maasvlakte: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025, für Kapstadt 2026'],
     ['Übrige Höhen: ', ['Terrain Tiles', 'https://registry.opendata.aws/terrain-tiles/'], ' von Mapzen. Darin SRTM und GMTED2010 (U.S. Geological Survey), ETOPO1 (U.S. National Oceanic and Atmospheric Administration), Digitales Geländemodell Österreich (offene Daten Österreichs) und EU-DEM, erstellt mit Daten und Informationen von Copernicus, finanziert von der Europäischen Union'],
   ]],
   ['Karten', [

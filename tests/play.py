@@ -738,7 +738,7 @@ FLUG = """([sport, spot]) => {
   const nah = Math.hypot(c.x - T.P.x, c.y - T.P.y, c.z - T.P.z), v = T.P.u * 3.6, offen = !hud.classList.contains('fly') ; T.advance(1 / 30); T.draw(1 / 30); const ende = c.distanceTo(l); /* sanfter Übergang ins Spiel */
   T.play(true); T.advance(1 / 30); T.draw(1 / 30); document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); let m = 0; while (T.fly && m < 400) { T.advance(1 / 30); T.draw(1 / 30); m++; } T.play(); T.R.render = malen; return { t: +(n / 30).toFixed(1), tief: +tief.toFixed(2), ruck: +ruck.toFixed(2), dreh: +(dreh * 57.3).toFixed(1), nah: +nah.toFixed(1), ende: +ende.toFixed(2), v: Math.round(v), zu, offen, kurz: +(m / 30).toFixed(1), direkt: !T.fly };
 }"""
-NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee", "plobsheim", "kapstadt")
+NEU = ("brouwersdam", "maasvlakte", "slufter", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee", "plobsheim", "kapstadt")
 UFER_FAHRTEN = [(s, p) for p in ("brouwersdam", "reschensee") for s in ("wind", "kite", "wing")]
 UFER_NEU = [(s, p) for p in NEU[2:] for s in ("wind", "kite")]
 UFER = """async ([sport, spot, wind, schnell]) => {
@@ -913,12 +913,12 @@ WELLE = """([sport, spot, wind, kite, art]) => { const draw = T.R.render; T.R.re
   T.inp.ax = 0; T.inp.btn = false; Object.assign(o, { sek: +(i * D).toFixed(1), gut: +w.gut.toFixed(1), turns: w.turns, da: !!mit, luft: !!P().air, hoch: h.map(v => +v.toFixed(2)), voraus: n ? +(vor / n).toFixed(2) : 1, tempo: mit ? +((P().z - mit[0]) / (T.waves.ts - mit[1])).toFixed(1) : 0, c: T.waves.s.c, dy: +o.dy.toFixed(3), abstand: +o.abstand.toFixed(1), zug: o.zug.map(Math.round) });
   for (i = 0; i < 600 && P().air; i++) { if (art === 'sprung') o.gipfel = Math.max(o.gipfel || 0, P().y); T.advance(D); } o.gelandet = !P().air; if (art !== 'sprung') { o.sturz = false; for (i = 0; i < 480; i++) { T.advance(D); if (T.dead > 0 && !o.sturz) o.sturz = T.msg(); } } o.nan = !Number.isFinite(P().x + P().y + P().yaw + P().u); T.R.render = draw; return o; }"""
 def welle(page, errors):
-    T = {"welle": [("kite", "brouwersdam", 25, "wave", ""), ("kite", "kapstadt", 25, "wave", "kurven"), ("kite", "kapstadt", 25, "freeride", "")], "welle2": [("wind", "brouwersdam", 25, "wave", ""), ("wind", "kapstadt", 25, "wave", "kurven"), ("wind", "kapstadt", 25, "wave", "sprung")],
-        "welle3": [("wing", "brouwersdam", 25, "wave", ""), ("wing", "kapstadt", 25, "wave", "kurven"), ("wing", "kapstadt", 25, "wave", "sprung")], "welle4": [("kite", "kapstadt", 25, "wave", "sprung"), ("wing", "kapstadt", 25, "wave", "raus"), ("kite", "gold", 18, "wave", ""), ("wind", "lauterbourg", 18, "wave", "")]}
+    T = {"welle": [("kite", "brouwersdam", 25, "wave", ""), ("kite", "kapstadt", 25, "wave", "kurven"), ("kite", "kapstadt", 25, "freeride", ""), ("kite", "maasvlakte", 25, "wave", "kurven")], "welle2": [("wind", "maasvlakte", 25, "wave", ""), ("wind", "brouwersdam", 25, "wave", ""), ("wind", "kapstadt", 25, "wave", "kurven"), ("wind", "kapstadt", 25, "wave", "sprung")],
+        "welle3": [("wing", "maasvlakte", 25, "wave", ""), ("wing", "brouwersdam", 25, "wave", ""), ("wing", "kapstadt", 25, "wave", "kurven"), ("wing", "kapstadt", 25, "wave", "sprung")], "welle4": [("kite", "kapstadt", 25, "wave", "sprung"), ("wing", "kapstadt", 25, "wave", "raus"), ("kite", "slufter", 18, "wave", ""), ("kite", "gold", 18, "wave", ""), ("wind", "lauterbourg", 18, "wave", "")]}
     ruhig = {}
     for z in [z for k, v in T.items() if ARGS.teil in (None, k) for z in v]:
         r = page.evaluate(WELLE, list(z)); n = " ".join(map(str, z)); print(f"Welle {n}: {r}"); sport, spot, _, kite, art = z
-        if spot in ("gold", "lauterbourg"):
+        if spot in ("gold", "lauterbourg", "slufter"):
             if r["knopf"] or r["auf"]: errors.append(f"Welle {n}: Welle ohne Brandung")
             continue
         if r["knopf"] or r["liste"]: errors.append(f"Welle {n}: Knopf da oder Liste der Wenden offen: {r}")
