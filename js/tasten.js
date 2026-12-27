@@ -1,6 +1,9 @@
 // Tastenleiste am PC: welche Tasten es in dieser Lage gibt. Ein Eintrag ist [Tasten, Wirkung, geht gerade]
 const LENKEN = [['A', 'D'], 'Lenken', true];
 export function belegung(z) {
+  const L = lage(z); if (z.welle && !z.start && !z.land) L.push([['R'], z.welle === 'Welle' ? 'Welle abreiten' : 'Von der Welle', z.r]); return L; // nur an der Brandung
+}
+function lage(z) {
   if (z.start) return [[['Leertaste'], z.act, true], [['Enter'], 'Überspringen', z.weg]];
   if (z.land) return [[['Leertaste'], 'Ins Wasser', true]];
   const kraft = [['E'], z.kraft, z.e], q = [['Q'], z.seite, z.q], laden = [['Leertaste'], 'Halten, bei Grün los: Springen', true];

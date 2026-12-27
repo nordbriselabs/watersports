@@ -36,6 +36,7 @@ export class Waves {
       uS2: { value: new THREE.Vector4() },                                    // Peel-Tempo, Front, Rücken, Modus
       uSatz: { value: 0 }, // 1: Die Dünung kommt in deutlichen Sets, dazwischen ist Ruhe
       uWild: { value: 0 }, // wie unregelmäßig die Dünung läuft, 0: gerade, gleiche Kämme
+      uRitt: { value: new THREE.Vector3(1e6, 0, 1) }, // Welle, auf der der Fahrer reitet: Nummer, Versatz der Brechkante in x, Richtung, in die sie bricht (1 oder -1)
       uTs: { value: 0 }, uHs: { value: 1 }, uCapJ: { value: 0 }, uGu: { value: new THREE.Vector4(1, 0, 0, 1) },
       uDk: { value: 0 }, uDt: { value: null }, uDb: { value: new THREE.Vector4(0, 0, 1, 1) }, uSh: { value: new THREE.Vector4(0, 1, 12, 0) }, uWf: { value: OFFEN }, uWb: { value: new THREE.Vector4(0, 0, 1, 1) }, // Höhenkarte des Grunds, ihr Ausschnitt, Auslaufen am Ufer (Höhe, Takt, Dichte)
     };
@@ -84,7 +85,7 @@ export class Waves {
     for (let i = 0; i < N; i++) { const c = this.comp[i]; if (c) this.u.uW.value[i].set(c.dx, c.dz, c.k, c.a); else this.u.uW.value[i].set(1, 0, 1, 0); }
   }
   setSwell({ H, c, L, bz, vp, wf, wb, mode, wild = 0, set = 0 }) {
-    this.s = { H, c, L, bz, vp, wf, wb, mode, wild, set }; this.u.uWild.value = wild; this.u.uSatz.value = set;
+    this.s = { H, c, L, bz, vp, wf, wb, mode, wild, set }; this.u.uWild.value = wild; this.u.uSatz.value = set; this.u.uRitt.value.set(1e6, 0, 1);
     this.u.uS.value.set(H, c, L, bz); this.u.uS2.value.set(vp, wf, wb, mode);
   }
   tick(dt) {
@@ -113,18 +114,20 @@ export class Waves {
     this.map = map; this.F = F; return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
   }
   chop(x, z) { return this.rest(x, z, tr).h; }
-  // Brandungswelle an Position x,z: Höhe h, Abstand vor dem Kamm d, Schaum f
+  // Brandungswelle an Position x,z: Höhe h, Abstand vor dem Kamm d, Schaum f. rd: Richtung, in die sie bricht
+  // reite: Welle n bricht für den Reiter an der Stelle x und läuft von dort nach rd. Das geht nur, solange sie noch nicht bricht, sonst spränge das Weißwasser
+  reite(n, x, rd) { this.u.uRitt.value.set(n, x - (fract(n * 0.6180339) - 0.5) * 40, rd); }
   swell(x, z, o = {}, ts = this.ts) {
-    const S = this.s; o.h = 0; o.f = 0; o.d = 99; o.H = 0; o.xp = -999; o.zc = 0;
+    const S = this.s; o.h = 0; o.f = 0; o.d = 99; o.H = 0; o.xp = -999; o.zc = 0; o.rd = 1;
     if (S.mode < 0.5) return o;
     const s = z - S.c * ts, n = Math.floor(s / S.L + 0.5), W = S.wild, sin = Math.sin, r2 = fract(n * 0.7548777), r3 = fract(n * 0.5698403), v = W ? W * (5 * sin(x * 0.009 + n * 2.4) + 3 * sin(x * 0.023 - n * 1.7) + 10 * (r2 - 0.5)) : 0, d = s - n * S.L - v, zc = S.c * ts + n * S.L; // v: So weit läuft der Kamm hier vor oder hinterher
-    const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, xp = (r - 0.5) * 40 + S.vp * tb, dx = x - xp;
+    const r = fract(n * 0.6180339), tb = (zc - S.bz) / S.c, R = this.u.uRitt.value, ri = n === R.x, rd = ri ? R.z : 1, xp = (r - 0.5) * 40 + (ri ? R.y : 0) + rd * S.vp * tb, dx = (x - xp) * rd;
     const flach = 0.3 + 0.25 * S.set, shoal = flach + (1 - flach) * sstep(S.bz - 170, S.bz + 10, zc), fade = 1 - sstep(-75, -8, zc), on = sstep(0, 3, W ? tb - W * (1.2 + 1.5 * sin(x * 0.013 + n * 3.1)) : tb);
     const br = on * (1 - sstep(-7, 5, dx)) * (W ? mix(1, sstep(-0.5, 0.1, sin(x * 0.019 + n * 2.9) + 0.6 * sin(x * 0.047 + n * 1.3) + 0.25), W) : 1), /* mit Lücken im Weißwasser */ near = on * Math.exp(-((dx / 16) ** 2));
     const H = S.H * (S.set ? mix(satz(n), dreier(n), S.set) : satz(n)) * (0.94 + 0.12 * r) * (1 + W * (0.14 * sin(x * 0.017 + n * 1.9) + 0.1 * sin(x * 0.041 - n * 2.6) + 0.45 * (r3 - 0.5))) * shoal * fade * mix(1, 0.5, br) * (this.map ? sstep(0.1, 1.6, -this.ground(x, z)) : 1);
     const wf = mix(S.wf * mix(1.5, 1, near), S.wf * 0.75, br), p = d > 0 ? Math.exp(-((d / wf) ** 2)) : Math.exp(-((d / S.wb) ** 2));
     o.h = H * p - H * 0.13 * Math.exp(-(((d - 2.3 * S.wf) / (1.3 * S.wf)) ** 2));
-    o.d = d; o.H = H; o.xp = xp; o.zc = zc + v; o.n = n;
+    o.d = d; o.H = H; o.xp = xp; o.zc = zc + v; o.n = n; o.rd = rd;
     o.f = br * sstep(wf * 2, wf * 0.6, d) * (d > 0 ? 1 : Math.exp(d / 9)) * fade;
     return o;
   }
@@ -160,7 +163,7 @@ float swash(vec2 p,float d){ float f=uSh.y*uTs+uSh.z*max(d,0.)+1.4*sin(p.x*.013+
 float shore(vec2 p){ float d=-ground(p); if(d>1.4||uSh.x<=0.) return 0.; float s=swash(p,d);
   return uSh.x*((s-.35)*(1.-smoothstep(.15,1.2,d))+.9*s*s*s*s*smoothstep(0.,.2,d)*(1.-smoothstep(.45,1.3,d))); }`;
 export const WAVE_GLSL = /* glsl */`
-uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu,uWb; uniform sampler2D uWf; uniform float uDk,uWild,uSatz;
+uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform vec4 uS, uS2; uniform vec4 uGu,uWb; uniform sampler2D uWf; uniform float uDk,uWild,uSatz; uniform vec3 uRitt;
 ${SHORE_GLSL}
 // Windfeld: Wind am Wasser, Wind oben, Unruhe, Wellenhöhe
 vec4 windf(vec2 p){ return texture2D(uWf,clamp((vec2(dot(p,vec2(-uGu.y,uGu.x)),dot(p,uGu.xy))-uWb.yx)/uWb.wz,0.,1.)); }
@@ -172,7 +175,7 @@ float gust(vec2 p){ float a=dot(p,uGu.xy)-uGu.z, b=dot(p,vec2(-uGu.y,uGu.x));
 vec4 swellE(vec2 p,out vec4 e){ e=vec4(0.,0.,1.,99.);
   if(uS2.w<.5) return vec4(0.);
   float s=p.y-uS.y*uTs, n=floor(s/uS.z+.5), d=s-n*uS.z-uWild*(5.*sin(p.x*.009+n*2.4)+3.*sin(p.x*.023-n*1.7)+10.*(fract(n*.7548777)-.5)), zc=uS.y*uTs+n*uS.z;
-  float r=fract(n*.6180339), tb=(zc-uS.w)/uS.y, dx=p.x-((r-.5)*40.+uS2.x*tb);
+  float r=fract(n*.6180339), tb=(zc-uS.w)/uS.y, ri=1.-step(.5,abs(n-uRitt.x)), dx=(p.x-(r-.5)*40.-ri*uRitt.y)*mix(1.,uRitt.z,ri)-uS2.x*tb;
   float flach=.3+.25*uSatz, shoal=flach+(1.-flach)*smoothstep(uS.w-170.,uS.w+10.,zc), fade=1.-smoothstep(-75.,-8.,zc), on=smoothstep(0.,3.,tb-uWild*(1.2+1.5*sin(p.x*.013+n*3.1)));
   float br=on*(1.-smoothstep(-7.,5.,dx))*mix(1.,smoothstep(-.5,.1,sin(p.x*.019+n*2.9)+.6*sin(p.x*.047+n*1.3)+.25),uWild), near=on*exp(-dx*dx/256.);
   float H=uS.x*mix(.7+.42*pow(.5+.5*cos(6.2831853*(n/6.5+.1)),.8),.32+.8*smoothstep(-.6,.6,cos(6.2831853*n/7.)),uSatz)*(.94+.12*r)*(1.+uWild*(.14*sin(p.x*.017+n*1.9)+.1*sin(p.x*.041-n*2.6)+.45*(fract(n*.5698403)-.5)))*shoal*fade*mix(1.,.5,br)*smoothstep(.1,1.6,-ground(p));

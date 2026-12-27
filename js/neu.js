@@ -3,6 +3,7 @@
 // Neue Einträge kommen oben dazu, mit der nächsten Nummer. Kurze Sätze für Spieler, keine Technik
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 8, was: ['Wellen abreiten: Am Brouwersdam ab 18 Knoten und in Kapstadt gibt es den Knopf „Welle“, am Rechner die Taste R. Er bringt dich auf die nächste Brandungswelle, mit dem Stick ziehst du Kurven. Das geht beim Kiten, Windsurfen und Wingfoilen.', 'Kiten: Auf der Welle schwebt der Kite mit, am ruhigsten der Wave-Kite.'] },
   { nr: 7, was: ['Neues Revier Kapstadt: Kite Beach in Blouberg mit Blick auf Tafelberg und Robben Island. Die Dünung rollt in Sets herein: drei große Wellen, dann eine Pause.', 'Kapstadt: Mit dir sind viele Kiter draußen, darunter Profis. Sie springen bei viel Wind bis 30 m hoch, mit Megaloops, Rollen und Board-offs.', 'Kapstadt: Fahr aufs Meer hinaus. Dort triffst du Robben, Delfine, Haie und ganz draußen Wale.'] },
   { nr: 6, was: ['Windsurfen und Wingfoilen: Der Sprungbalken hat jetzt den weißen Streifen in der Mitte. Triff ihn mit viel Fahrt, dann springst du am höchsten. Jedes Level bringt mehr.', 'Windsurfen: „Wenden“ öffnet eine Auswahl mit Schneller Wende, Powerhalse, Duck Jibe, Helitack und Carving 360.', 'Wingfoilen: Das Foil ist schneller, bei 18 Knoten gut 40 km/h, und springt etwa doppelt so hoch.'] },
   { nr: 5, was: ['Surfen und SUP gibt es nicht mehr, mit ihnen geht die Flusswelle. Es bleiben Kiten, Wingfoilen und Windsurfen.', 'Tagesfahrt: Freitags geht es jetzt zum Wingfoilen.'] },
