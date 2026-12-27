@@ -2,7 +2,7 @@
 // Die Wellen laufen nach +z auf den Strand zu. Blick und Fahrt sind Winkel wie überall im Spiel: 0 fährt genau mit der Welle, ±π/2 am Kamm entlang
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const TRIMM = 0.93; // rad: So schräg läuft er losgelassen am Hang entlang, dann hält er genau das Tempo der Welle
-export const HMIN = 0.34, NAH = 30; // m: So hoch muss die Welle sein, und so weit hinter ihm darf der Kamm beim Einsteigen sein
+export const HMIN = 0.34, NAH = 14; // m: So hoch muss die Welle sein, und so weit hinter ihm darf der Kamm beim Einsteigen sein
 const LUV = 2.2; // rad zum Wind, höher läuft auf der Welle niemand
 // Seite, zu der es geht: mit dem Wind, dann schwebt der Kite voraus. Weht er genau auf den Strand oder aufs Meer, zählt die Fahrtrichtung
 export function richtung(wind, fx) { const s = Math.abs(wind.x) > 0.25 ? Math.sign(wind.x) : Math.sign(fx) || 1; return Math.abs(wrap(s * TRIMM - Math.atan2(wind.x, wind.z))) <= LUV ? s : -s; }

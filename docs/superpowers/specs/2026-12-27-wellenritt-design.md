@@ -8,12 +8,13 @@ Auf Wunsch: Wellen abreiten in allen drei Sportarten. Beim Kiten soll der Kite m
 
 - **Nur die normale Physik verbessern:** am echtesten, aber der Spieler müsste Welle, Timing und Tempo selbst treffen. Am Handy mit einem Stick ist das kaum zu schaffen.
 - **Fester Ablauf wie bei den Halsen:** sieht immer gut aus, lässt sich aber nicht lenken.
-- **Eigener Fahrzustand mit Einstiegshilfe (gewählt):** Das Spiel bringt den Fahrer auf die Welle, danach lenkt er selbst am Hang.
+- **Eigener Fahrzustand (gewählt):** Das Spiel nimmt den Fahrer auf die Welle, sobald er sie erwischt, danach lenkt er selbst am Hang.
 
 ## Entscheidungen
 
-- **Orte:** nur Brouwersdam und Kapstadt, weil nur dort Wellen brechen. Anderswo gibt es keinen Knopf.
-- **Knopf „Welle“, Taste R:** wartet auf die nächste Welle und steigt auf ihr wieder aus.
+- **Orte:** nur Brouwersdam und Kapstadt, weil nur dort Wellen brechen. 
+- **Kein Knopf:** Das Spiel erkennt selbst, dass der Fahrer Richtung Strand fährt und eine Welle erwischt. Eine erste Fassung mit Knopf „Welle“ hat der Auftraggeber abgelehnt. Hinaus geht es über den Kamm: weiter vom Strand weglenken.
+- **Wendemenü:** klappt an der Brandung nicht mehr von selbst auf, weil man dort zum Reiten abfällt. „Wenden“ und Q öffnen es weiter.
 - **Seite:** mit dem Wind am Strand entlang, damit der Kite vorausschwebt.
 - **Brechkante:** Die gerittene Welle bricht hinter dem Fahrer. Physik und Shader rechnen dieselbe Formel (`uRitt`), andere Wellen bleiben, wie sie sind.
 - **Kite:** Wie ruhig er schwebt, folgt aus dem Beiwert fürs Driften (`KITE.D`). Alle Kites gehen, der Wave-Kite am besten. Das Spiel stellt den Kite nicht um, sondern sagt es nach dem ersten Ritt.

@@ -34,7 +34,6 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Springen | Knopf rechts halten, bei Grün loslassen | Leertaste halten, bei Grün loslassen |
 | Kraft: Pumpen, Power | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
-| Welle abreiten, wieder aussteigen | Knopf „Welle“ über „Sprung“, nur an der Brandung | R |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
 | Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
 | Kamera | Symbol oben rechts, erscheint nach einem Tipp ins Bild | C |
@@ -174,7 +173,7 @@ Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swi
 
 ### Seitenwechsel beim Kiten
 
-Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Kapstadt) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
 
 | Technik | Beginnt | Endet | Seite |
 | --- | --- | --- | --- |
@@ -287,15 +286,15 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ### Wellen abreiten
 
-Am Brouwersdam und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Der Knopf „Welle“ (Taste R) ist blass, solange keine passende kommt. Antippen darfst du ihn trotzdem: Das Spiel fährt mit den Wellen und wartet bis zu 30 Sekunden auf die nächste. Wird es vorher zu flach, dreht es ab und fährt wieder hinaus.
+Am Brouwersdam und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
 
 - **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
 - **Brechkante:** Die gerittene Welle bricht gleich hinter dir und läuft dir nach. Nach etwa zweieinhalb Sekunden im Weißwasser ist der Ritt vorbei.
 - **Kite:** Er schwebt voraus, und die Leinen sind fast lose. Der Wave-Kite bleibt dabei ruhig stehen (110 bis 190 N Zug). Der Freeride-Kite sackt ab und ruckt (20 bis 640 N), C-Kite und Matte noch etwas mehr.
-- **Ende:** am Strand, im Weißwasser, mit „Raus“ oder mit einem Sprung von der Welle. Danach dreht dich das Spiel wieder aufs Meer, jede Lenkung bricht das ab.
+- **Ende:** am Strand, im Weißwasser oder mit einem Sprung von der Welle. Danach dreht dich das Spiel wieder aufs Meer, jede Lenkung bricht das ab. Willst du früher weg, lenkst du am Kamm weiter vom Strand weg: Nach gut einer halben Sekunde fährst du über den Kamm hinaus.
 - **Punkte:** 15 je Sekunde auf der grünen Welle, am Ende noch einmal 20 je Sekunde und 30 je Kurve. Der längste Ritt steht bei den Rekorden.
 
-Am Brouwersdam sind die Wellen erst ab 18 Knoten groß genug. Ein Ritt dauert bei 25 Knoten 30 bis 50 Sekunden, bei 18 Knoten sind es 5 bis 25. Das ist länger als in echt, wo die Welle meist nach 10 bis 20 Sekunden zu Ende ist. Weht der Wind steil aufs Meer hinaus, kommt beim Windsurfen manchmal keine.
+Am Brouwersdam sind die Wellen erst ab 18 Knoten groß genug. Dort dauert ein Ritt bei 18 Knoten 15 bis 25 Sekunden, bei 25 Knoten und in Kapstadt meist 20 bis 55. Das ist länger als in echt, wo die Welle meist nach 10 bis 20 Sekunden zu Ende ist.
 
 Welle, Linie und Kurven rechnet `js/wellenritt.js`, Fahrer, Kite und Knopf führt der Abschnitt „Wellenritt“ in `js/game.js`. Auf der Welle gilt eine eigene, einfache Rechnung statt der normalen Fahrphysik. Ihre Werte sind geschätzt und von Hand abgestimmt. Den Test starten `--teil welle` bis `welle4`.
 
