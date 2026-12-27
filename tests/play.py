@@ -1532,7 +1532,7 @@ def main():
             r = page.evaluate(KAPSTADT); print(f"Kapstadt: {r}")
             if not (r["kiter"] >= 10 and r["profis"] >= 4 and 18 < r["hoch"] <= 30.5 and r["sonst"] < 12 and not r["nan"]): errors.append(f"Kapstadt: Kiter oder Profis stimmen nicht: {r}")
             if r["ufer"] or r["arten"] != ["buckelwal", "delfin", "hai", "robbe", "suedkaper"] or not r["ruecken"] < 0.1 or not 0.2 < r["flosse"] < 1.1: errors.append(f"Kapstadt: Tiere stimmen nicht: {r}")
-            if not (r["wal"] and r["fern"] and r["weg"] and r["gross"] > r["klein"] * 1.3): errors.append(f"Kapstadt: Wal, Fernsicht oder Dünung stimmt nicht: {r}")
+            if not (r["wal"] and r["fern"] and r["weg"] and r["gross"] > r["klein"] * 2): errors.append(f"Kapstadt: Wal, Fernsicht oder Dünung stimmt nicht: {r}")
         if ARGS.teil in (None, "wasser"):
             for wind, spot in ((18, "brouwersdam"), (33, "brouwersdam"), (18, "kapstadt"), (33, "kapstadt")):
                 r = page.evaluate(SHADER, [wind, spot])

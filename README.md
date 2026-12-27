@@ -418,7 +418,7 @@ Plobsheim baut `tools/build_plobsheim.py` aus Kartenbildern von OpenStreetMap. W
 #### Kapstadt
 
 - **Fernsicht:** Der Tafelberg steht 16 km weit weg, das Umland reicht nur 8 km. `horizont()` in `tools/build_spots.py` schreibt deshalb ein zweites, gröberes Gelände, `js/horizont.js` zeichnet es mit eigenem Dunst. Bei Südost ab 18 Knoten liegt das Tafeltuch auf dem Berg.
-- **Dünung:** `welle` in `js/spots.js` nennt Höhe je Windstärke, Tempo, Abstand und Brechzone. `wild: 1` (`js/waves.js`) biegt die Kämme, macht Abstand und Höhe ungleich und lässt Lücken im Weißwasser. `quer` schickt jede dritte Teilwelle der Windsee aus der Richtung der Dünung, dadurch kabbelt es.
+- **Dünung:** `welle` in `js/spots.js` nennt Höhe je Windstärke, Tempo, Abstand und Brechzone. `set: 1` (`js/waves.js`) lässt sie in Sets kommen: drei große Wellen, davor und danach je eine mittlere, dann zwei kleine. `wild` (0 bis 1) biegt die Kämme und macht Abstand und Höhe leicht ungleich. `quer` schickt jede dritte der kurzen Teilwellen aus der Richtung der Dünung, dadurch kabbelt es leicht.
 - **Profis:** `profis` nennt, wie viele der Mitfahrer Big Air springen (`profiSprung` in `js/game.js`): bis 7, 15, 23 und 30 m bei 12, 18, 25 und 33 Knoten.
 - **Tiere:** `tiere` nennt Art und Zahl. Ab wie vielen Metern vom Strand es sie gibt, steht in `ARTEN` (`js/meer.js`): Robben 160, Delfine 230, Haie 520, Südkaper 750, Buckelwale 900. Vom Hai sieht man nur die Flosse. Wer einen Wal rammt, stürzt.
 - **Sonne:** `sonne` verschiebt den Sonnenlauf. Bei „Sonnig“ steht sie nachmittags im Westen, im Tageslauf zieht sie über den Norden, abends geht sie über dem Meer unter.
