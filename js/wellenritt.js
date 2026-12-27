@@ -21,5 +21,5 @@ export const tempo = S => S.c / Math.cos(TRIMM); // so schnell ist er am Hang en
 // Kurven zählen: Zwischen zwei Umkehrpunkten dreht er das Board um mehr als 0,8 rad. Unten heißt sie Bottom Turn, oben Cutback
 export function kurve(r, yaw, hoch) {
   r.y0 ??= r.y1 = yaw; const auf = yaw > r.y1, w = Math.abs(yaw - r.y1); if (r.k && auf === r.k > 0) { r.y1 = yaw; return ''; } if (w < 0.12) return ''; // noch kein Umkehren
-  const weit = Math.abs(r.y1 - r.y0), alt = r.k; r.k = auf ? 1 : -1; r.y0 = r.y1; r.y1 = yaw; if (!alt || weit < 0.8) return ''; r.turns++; return hoch > 0.5 ? 'Cutback' : 'Bottom Turn';
+  const weit = Math.abs(r.y1 - r.y0), alt = r.k; r.weit = weit; r.k = auf ? 1 : -1; r.y0 = r.y1; r.y1 = yaw; if (!alt || weit < 0.8) return ''; r.turns++; return hoch > 0.5 ? 'Cutback' : 'Bottom Turn';
 }
