@@ -169,7 +169,7 @@ export const mat = (c, r = 0.8, x = {}) => new THREE.MeshStandardMaterial({ colo
 export const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
 // Feste Bauteile zu wenigen Netzen zusammenfassen: Farbe wandert in die Eckpunkte, ein Netz je Oberflächenart
 export function bake(g) {
-  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), sets = new Map(), gone = [], live = o => { for (; o && o !== g; o = o.parent) if (o.userData.spin || o.userData.float || o.userData.weht) return true; return false; };
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), sets = new Map(), gone = [], live = o => { for (; o && o !== g; o = o.parent) if (o.userData.spin || o.userData.float || o.userData.weht || o.userData.gier) return true; return false; };
   g.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || !m.isMeshStandardMaterial || m.map || m.vertexColors && !m.userData.att || m.transparent || live(o)) return; const at = m.userData.att, k = at ? m.uuid : [m.roughness.toFixed(1), m.metalness, m.emissive.getHex(), m.side].join(); if (!sets.has(k)) sets.set(k, { m, at, p: [], n: [], c: [], ix: [], x: (at || []).map(() => []) }); const S = sets.get(k), G = o.geometry, p = G.attributes.position, n = G.attributes.normal, b = S.p.length / 3; M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); S.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); S.n.push(v.x, v.y, v.z); S.c.push(...(at ? [G.attributes.color.getX(i), G.attributes.color.getY(i), G.attributes.color.getZ(i)] : [m.color.r, m.color.g, m.color.b])); } (at || []).forEach((a, j) => { for (const v of G.attributes[a].array) S.x[j].push(v); }); if (G.index) for (const i of G.index.array) S.ix.push(b + i); else for (let i = 0; i < p.count; i++) S.ix.push(b + i); gone.push(o); });
   gone.forEach(o => { o.removeFromParent(); o.geometry.dispose(); }); for (const S of sets.values()) { const G = new THREE.BufferGeometry(), m = S.at ? S.m : S.m.clone(); if (!S.at) { m.color.set(0xffffff); m.vertexColors = true; } (S.at || []).forEach((a, j) => G.setAttribute(a, new THREE.Float32BufferAttribute(S.x[j], S.x[j].length / (S.p.length / 3)))); for (const [k, a] of [['position', S.p], ['normal', S.n], ['color', S.c]]) G.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); G.setIndex(S.ix); const o = new THREE.Mesh(G, m); o.frustumCulled = false; g.add(o); } return g;
@@ -219,14 +219,14 @@ export function buildLand(key) {
     if (skirt) for (let k = 0; k <= nx; k++) for (const v of [k, nz * (nx + 1) + k, k * (nx + 1), k * (nx + 1) + nx]) { G.attributes.position.setY(v, pos[v * 3 + 1] - 1.2); G.attributes.normal.setXYZ(v, 0, 1, 0); } /* Rand als Schürze nach unten, damit keine Lücke bleibt */ return G;
   }, nets = [];
   {
-    const [n, a, b, c, d] = S.mesh, [fx, fz] = S.fein, R = 256, inn = (x, z, m) => Math.max(Math.abs(x - fx), Math.abs(z - fz)) < R - m, deep = (p, a, b) => Math.max(p[a * 3 + 1], p[a * 3 + 4], p[b * 3 + 1], p[b * 3 + 4]) < -5;
-    nets.push(net(n, n, (i, j) => { const u = i / n * 2 - 1, v = j / n * 2 - 1, x = a * u + b * u ** 5, z = c * v + d * v ** 5; return [x, z, inn(x, z, 4) ? -0.35 : 0]; }, (p, a, b) => deep(p, a, b) || [a, a + 1, b, b + 1].every(k => inn(p[k * 3], p[k * 3 + 2], 4))));
+    const [n, a, b, c, d] = S.mesh, [fx, fz] = S.fein, [mx, mz] = S.versatz || [0, 0], R = 256, inn = (x, z, m) => Math.max(Math.abs(x - fx), Math.abs(z - fz)) < R - m, deep = (p, a, b) => Math.max(p[a * 3 + 1], p[a * 3 + 4], p[b * 3 + 1], p[b * 3 + 4]) < -5;
+    nets.push(net(n, n, (i, j) => { const u = i / n * 2 - 1, v = j / n * 2 - 1, x = mx + a * u + b * u ** 5, z = mz + c * v + d * v ** 5; return [x, z, inn(x, z, 4) ? -0.35 : 0]; }, (p, a, b) => deep(p, a, b) || [a, a + 1, b, b + 1].every(k => inn(p[k * 3], p[k * 3 + 2], 4))));
     nets.push(net(258, 258, (i, j) => [i, j].map((q, o) => S.fein[o] + (Math.min(256, Math.max(0, q - 1)) / 128 - 1) * R), deep, true)); // Startplatz alle 2 m
   }
   const tree = { uTs: { value: null }, uTb: { value: new THREE.Vector4(S.bounds[0], S.bounds[1], 1 / S.bounds[2], 1 / S.bounds[3]) } }, gm = ground(key, tree);
   nets.forEach(n => g.add(new THREE.Mesh(n, gm)));
 
-  hill = (x, z) => S.h(x, z); S.gm = gm; S.deco(g, S); g.userData.live = []; g.traverse(o => { if (o.userData.spin || o.userData.float || o.userData.weht) g.userData.live.push(o); }); g.userData.live.forEach(bake);
+  hill = (x, z) => S.h(x, z); S.gm = gm; S.deco(g, S); g.userData.live = []; g.traverse(o => { if (o.userData.spin || o.userData.float || o.userData.weht || o.userData.gier) g.userData.live.push(o); }); g.userData.live.forEach(bake);
   { const f = g.userData.feet || [], b = new Blobs(f.length || 1); for (const [x, z, r, h, k] of f) if (S.h(x, z) > 0.1) b.add(S, x, z, r, h, k); g.add(b.done()); }
   bake(g); tree.uTs.value = shadeMap(S.bounds);
   // Höhenkarte des Grunds für Wasser und Physik

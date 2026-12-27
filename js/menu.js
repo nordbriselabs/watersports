@@ -4,6 +4,7 @@ import { QUELLEN } from './quellen.js';
 import { aufgabenListe } from './blatt.js';
 import { BONUS } from './tagesfahrt.js';
 import './installieren.js';
+import { vorrat } from './ohnenetz.js';
 import { STUFE } from './qualitaet.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -14,7 +15,7 @@ export const toAng = deg => Math.atan2(Math.cos(deg * Math.PI / 180), -Math.sin(
 export const compass = deg => POINTS[Math.round(deg / 22.5) % 16];
 
 const SPORTARTEN = ['wind', 'kite', 'wing'];
-const PLACE = { kapstadt: 'Big Air, Wale und Haie', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
+const PLACE = { maasvlakte: 'Wellen und Flachwasserbucht', kapstadt: 'Big Air, Wale und Haie', brouwersdam: 'Kleine Wellen', reschensee: 'Kirchturm im See', ellenbogen: 'Glatt und stehtief', gold: 'Flach und stehtief', lauterbourg: 'Landzunge am Baggersee', epplesee: 'Voller Wingfoiler', plobsheim: 'Start vom Damm' };
 const WIND = { 12: 'Leicht', 18: 'Frisch', 25: 'Stark', 33: 'Sturm' }, BFT = { 12: 4, 18: 5, 25: 6, 33: 7 };
 export const WEATHER = { tag: ['Sonnig', 'Blauer Himmel, gute Sicht'], abend: ['Abendsonne', 'Tiefe Sonne, warmes Licht'], lauf: ['Tageslauf', 'Die Sonne zieht vom Morgen bis zum Abend'], wechsel: ['Wechselhaft', 'Erst Sonne, dann ein Schauer mit Böen'], grau: ['Bedeckt', 'Graue Wolkendecke'], regen: ['Regen', 'Dunkle Wolken, mäßige Sicht'], nebel: ['Nebel', 'Das Ufer verschwindet'] };
 const SIZE = { klein: ['Kleiner', w => w > 18 ? 'dreht schneller, ruhig in Böen' : 'zieht schwächer, oft „Power“ nötig'], passt: ['Passend', () => 'die übliche Größe für den Wind'], gross: ['Größer', w => w > 18 ? 'zieht nach Lee, Böen reißen dich um' : w > 12 ? 'mehr Zug, läuft weniger Höhe' : 'mehr Zug, dreht langsamer'] };
@@ -23,7 +24,7 @@ const BRETT = { twintip: ['Twintip', 'mit Schlaufen, vorn wie hinten gleich'], d
 const BRETTER = { twintip: '<rect x="3" y="11" width="58" height="13" rx="5" fill="#0e2a47" stroke="#e8f4f3" stroke-width="1.2"/><path d="M3 21L22 11H9Q3 11 3 16Z" fill="#e2572b"/><path d="M22 9.5v16M42 9.5v16" stroke="#e8f4f3" stroke-width="2.6" stroke-linecap="round"/>', direct: '<path d="M62 17.5C52 7 24 7.5 5 11Q2 17.5 5 24C24 27.5 52 28 62 17.5Z" fill="#e8f4f3"/><path d="M5 11Q2 17.5 5 24L17 25.7L13 9.8Z" fill="#138a86"/><path d="M4 17.5H61" stroke="#8b949a" stroke-width=".8"/><path d="M9 17.5h7M14 13h5M14 22h5" stroke="#0e2a47" stroke-width="1.8"/>', foil: '<path d="M4 6Q5 3 12 3H54Q60 3 62 5Q58 9 50 9H10Q5 9 4 6Z" fill="#e8f4f3"/><path d="M4 6Q5 3 12 3H20V9H10Q5 9 4 6Z" fill="#138a86"/><path d="M30 9V28" stroke="#8b949a" stroke-width="3"/><path d="M16 28.5H44" stroke="#8b949a" stroke-width="2.4" stroke-linecap="round"/><path d="M34 28.5H50M12 28.5H19" stroke="#f0b429" stroke-width="3.6" stroke-linecap="round"/>' };
 const bild = (k, v) => { const e = el('i', 'bild'), z = (d, x) => `<path d="${d}" ${x}/>`; if (k === 'board') e.innerHTML = `<svg viewBox="0 0 64 34">${BRETTER[v]}</svg>`; else { const u = umriss(v); e.innerHTML = `<svg viewBox="0 0 64 34">${z(u.tuch, `fill="${u.farbe.tuch}"`)}${u.felder.map(([d, f]) => z(d, `fill="${f}"`)).join('')}${z(u.latten, `stroke="#0e2a47" stroke-width="${u.rohr ? 1.8 : 0.7}" fill="none"`)}${z(u.vorn, `stroke="${u.rohr ? '#e8f4f3' : u.farbe.kante}" stroke-width="${u.rohr ? 2.6 : 1.4}" stroke-linecap="round" fill="none"`)}</svg>`; } return e; };
 const START = { strand: ['Strandstart', 'Ein Helfer hält den Kite, dann ins Wasser'], wasser: ['Wasserstart', 'Sofort losfahren'] };
-const THUMBS = ['lauterbourg', 'plobsheim', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold', 'kapstadt'];
+const THUMBS = ['lauterbourg', 'plobsheim', 'epplesee', 'brouwersdam', 'reschensee', 'ellenbogen', 'gold', 'kapstadt', 'maasvlakte'];
 
 /* g: { cfg, SPORTS, SPOTS, KITE, records(), loadSpot, apply(), play(), chart(), buch } */
 export function createMenu(g) {
@@ -55,7 +56,7 @@ export function createMenu(g) {
 
   const BODY = {
     haupt: () => ['Was fährst du?', heute(), grid('sport', SPORTARTEN.map(v => tile('sport', v, g.SPORTS[v].n, '', b => { busy = pick('sport', v, b); }))), grid('two sum', felder().map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => show(k); return b; })), stand(true)],
-    spot: () => ['Wohin geht es?', grid('two', THUMBS.map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); return b; }))],
+    spot: () => ['Wohin geht es?', grid('two', THUMBS.map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); return b; })), vorrat()],
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${(cfg.board === 'foil' && +v === g.FOILWIND ? g.KITE[cfg.kite].foil : g.KITE[cfg.kite].m[v])[1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],

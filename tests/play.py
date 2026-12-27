@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["welle", "welle2", "welle3", "welle4", "kapstadt", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["welle", "welle2", "welle3", "welle4", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -661,7 +661,7 @@ def wizard(page, errors):
     page.click("[data-go=kite]"); soll(page.locator("[data-v=passt] b").inner_text(), "8 m²"); page.click("[data-v=gross]"); page.click("[data-v=strand]"); soll(page.evaluate("document.activeElement.dataset.v"), "strand"); page.click("#go"); soll(step(), "haupt"); soll(wert("kite").endswith("m², Strandstart"), True); page.evaluate("T.cfg.start = 'wasser'")
     soll(page.evaluate("[T.cfg.sport, T.cfg.spot, T.cfg.wind, T.cfg.light, T.cfg.size, T.cfg.kite, T.cfg.board].join()"), "kite,lauterbourg,25,nebel,gross,matte,direct")
     soll(page.evaluate("[...document.querySelectorAll('#wb .sport .tile')].map(e => e.dataset.v).join()"), "wind,kite,wing"); page.click("[data-v=wing]"); page.wait_for_function("T.cfg.sport === 'wing'", timeout=5000); soll(step(), "haupt"); soll(page.evaluate("T.cfg.spot"), "lauterbourg") # das Revier bleibt beim Wechsel der Sportart
-    page.click("[data-go=spot]"); soll(page.locator("#wb .tile").count(), len(NEU)); page.click("[data-v=brouwersdam]"); haupt()
+    page.click("[data-go=spot]"); soll(page.locator("#wb .tile[data-k=spot]").count(), len(NEU)); page.click("[data-v=brouwersdam]"); haupt()
     page.click("#go"); soll(page.evaluate("document.getElementById('menu').hidden"), True); soll(page.evaluate("!!T.fly"), True); page.evaluate("T.menu()"); page.click("#go"); spielt(); soll(page.evaluate("!!T.fly"), False); page.click("#bm"); page.click("#blatt >> text=Ins Menü") # der Anflug kommt je Revier nur einmal
     # Quellen: von der Startseite erreichbar, „Fertig“ führt dorthin zurück. Die vorgeschriebenen Nennungen stehen da
     page.click("#wq"); soll(step(), "quellen"); text = page.inner_text("#wb"); soll([n for n in ("IGN", "LGL-BW", "dl-de/by-2-0", "Beeldmateriaal.nl", "Autonome Provinz Bozen", "Copernicus-Sentinel", "U.S. Geological Survey", "Overture", "OpenStreetMap-Mitwirkende", "ODbL", "MakeHuman") if n not in text], [])
@@ -738,7 +738,7 @@ FLUG = """([sport, spot]) => {
   const nah = Math.hypot(c.x - T.P.x, c.y - T.P.y, c.z - T.P.z), v = T.P.u * 3.6, offen = !hud.classList.contains('fly') ; T.advance(1 / 30); T.draw(1 / 30); const ende = c.distanceTo(l); /* sanfter Übergang ins Spiel */
   T.play(true); T.advance(1 / 30); T.draw(1 / 30); document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); let m = 0; while (T.fly && m < 400) { T.advance(1 / 30); T.draw(1 / 30); m++; } T.play(); T.R.render = malen; return { t: +(n / 30).toFixed(1), tief: +tief.toFixed(2), ruck: +ruck.toFixed(2), dreh: +(dreh * 57.3).toFixed(1), nah: +nah.toFixed(1), ende: +ende.toFixed(2), v: Math.round(v), zu, offen, kurz: +(m / 30).toFixed(1), direkt: !T.fly };
 }"""
-NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee", "plobsheim", "kapstadt")
+NEU = ("brouwersdam", "reschensee", "ellenbogen", "gold", "lauterbourg", "epplesee", "plobsheim", "kapstadt", "maasvlakte")
 UFER_FAHRTEN = [(s, p) for p in ("brouwersdam", "reschensee") for s in ("wind", "kite", "wing")]
 UFER_NEU = [(s, p) for p in NEU[2:] for s in ("wind", "kite")]
 UFER = """async ([sport, spot, wind, schnell]) => {
@@ -756,6 +756,14 @@ KAPSTADT = """() => { const malen = T.R.render, o = {}, M = T.meer, h = (x, z) =
   Object.assign(T.cfg, { spot: 'reschensee' }); T.R.render = malen; T.play(); o.weg = !M.g.visible && T.cam.far < 10000; return o; }"""
 
 # Rechnet die Windsee im Shader nach und vergleicht mit JavaScript. Weichen beide ab, schwebt der Fahrer oder versinkt.
+# Maasvlakte: vom Wellenstrand um die Sandspitze in die Bucht fahren, dort ist das Wasser glatt und stehtief. Windräder drehen sich in den Wind, Seehunde liegen auf der Bank, robben vor dem Fahrer ins Wasser und kommen zurück
+MAASVLAKTE = """() => { const malen = T.R.render, o = {}, M = T.meer, W = T.waves, run = n => { for (let i = 0; i < n; i++) { T.advance(1 / 60); T.draw(1 / 60); } }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); T.R.render = () => {};
+  Object.assign(T.cfg, { sport: 'kite', spot: 'maasvlakte', wind: 18, dir: null, light: 'tag', start: 'wasser', kite: 'freeride', board: 'twintip', size: 'passt' }); T.play(); const S = T.SPOTS.maasvlakte, ziele = [[-1120, -130], [-1600, 350], [-1750, 900]]; run(120); let z = 0, t = 0; o.stuerze = 0; let tot = false; const texte = new Set();
+  for (; t < 240 * 60 && z < ziele.length; t++) { const [a, b] = ziele[z], w = Math.atan2(a - T.P.x, b - T.P.z); T.inp.ax = Math.max(-1, Math.min(1, -wrap(w - T.P.yaw) * 2.2)); T.advance(1 / 60); if (t % 6 === 0) { T.draw(0.1); T.hud(0.1); texte.add(document.getElementById('hud').innerText); } if (T.dead > 0 && !tot) o.stuerze++; tot = T.dead > 0; if (Math.hypot(T.P.x - a, T.P.z - b) < 90) z++; } T.inp.ax = 0;
+  o.ziel = z; o.sek = Math.round(t / 60); o.ort = [Math.round(T.P.x), Math.round(T.P.z)]; o.hinweis = [...texte].some(q => q.includes('Slufterbucht')); const hub = (x0, z0) => { let lo = 9, hi = -9; for (let i = 0; i < 900; i++) { W.tick(1 / 30); const h = W.height(x0 + i % 7, z0); lo = Math.min(lo, h); hi = Math.max(hi, h); } return +(hi - lo).toFixed(2); }; o.draussen = hub(-350, -190); o.drinnen = hub(-1750, 900); o.tief = +(-W.ground(-1750, 900)).toFixed(1); o.kiter = [T.mates.filter(m => m.z < 0).length, T.mates.filter(m => m.z > 130).length];
+  const seh = M.alle.filter(a => a.art === 'seehund'); o.seehunde = seh.length; o.trocken = seh.filter(a => a.tu === 'ruht' && W.ground(a.x, a.z) > 0.05).length; const a = seh[0], still = n => { for (let i = 0; i < n; i++) M.step(1 / 60, i / 60, T.P, (x, z) => W.height(x, z)); }; T.P.vx = T.P.vz = 0; T.P.x = a.x + 12; T.P.z = a.z; still(1800); o.flucht = seh.filter(b => b.tu === 'schwimmt' && W.ground(b.x, b.z) < -0.35).length; { const w = seh.filter(b => b.tu === 'schwimmt'); o.nah = +Math.min(99, ...w.flatMap((b, i) => w.slice(i + 1).map(c => Math.hypot(b.x - c.x, b.z - c.z)))).toFixed(1); } T.P.x = -300; T.P.z = -300; still(60 * 150); o.zurueck = seh.filter(b => b.tu === 'ruht').length; o.nan = seh.some(b => !isFinite(b.x + b.z + b.hy));
+  const g = []; T.scene.traverse(q => { if (q.userData.gier) g.push(q); }); o.raeder = g.length; const v = g[0].rotation.y; Object.assign(T.cfg, { dir: 330 }); T.play(); run(60 * 5); o.dreht = +Math.abs(wrap(g[0].rotation.y - v)).toFixed(2); Object.assign(T.cfg, { spot: 'kapstadt', dir: null }); T.play(); o.weg = !M.alle.some(q => q.art === 'seehund') && !seh.some(q => q.o.visible); T.R.render = malen; return o; }"""
+
 SHADER = """async ([wind, spot]) => {
   const THREE = await import('three'), { WAVE_GLSL } = await import('./js/waves.js'); Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag' }); T.play(); for (let i = 0; i < 300; i++) T.advance(1 / 60);
   const n = 32, rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), sc = new THREE.Scene(), px = new Float32Array(n * n * 4), o = {}; let err = 0;
@@ -1563,13 +1571,17 @@ def main():
                 print(f"Sturz {sport}: Kopf am Ende {r['head']} m über Wasser, danach {'wieder auf dem Board' if r['back'] else 'nicht zurück'}")
                 if r["bad"] or not r["ok"] or not r["back"] or not -0.2 < r["head"] < 0.7:
                     errors.append(f"Sturz {sport}: ungültige Haltung, kein Auftauchen oder kein Neustart")
+        if ARGS.teil in (None, "maasvlakte"):
+            r = page.evaluate(MAASVLAKTE); print(f"Maasvlakte: {r}")
+            if not (r["ziel"] == 3 and r["stuerze"] == 0 and r["hinweis"] and r["draussen"] > 1 and r["drinnen"] < 0.45 * r["draussen"] and 1 < r["tief"] < 2.6 and min(r["kiter"]) >= 4): errors.append(f"Maasvlakte: Fahrt in die Bucht oder Wasser stimmt nicht: {r}")
+            if not (r["seehunde"] == r["trocken"] == 17 and r["flucht"] >= 3 and r["nah"] > 0.8 and r["zurueck"] == 17 and r["raeder"] == 27 and r["weg"] and not r["nan"]): errors.append(f"Maasvlakte: Seehunde oder Windräder stimmen nicht: {r}")
         if ARGS.teil in (None, "kapstadt"):
             r = page.evaluate(KAPSTADT); print(f"Kapstadt: {r}")
             if not (r["kiter"] >= 10 and r["profis"] >= 4 and 18 < r["hoch"] <= 30.5 and r["sonst"] < 12 and not r["nan"]): errors.append(f"Kapstadt: Kiter oder Profis stimmen nicht: {r}")
             if r["ufer"] or r["arten"] != ["buckelwal", "delfin", "hai", "robbe", "suedkaper"] or not r["ruecken"] < 0.1 or not 0.2 < r["flosse"] < 1.1: errors.append(f"Kapstadt: Tiere stimmen nicht: {r}")
             if not (r["wal"] and r["fern"] and r["weg"] and r["gross"] > r["klein"] * 2): errors.append(f"Kapstadt: Wal, Fernsicht oder Dünung stimmt nicht: {r}")
         if ARGS.teil in (None, "wasser"):
-            for wind, spot in ((18, "brouwersdam"), (33, "brouwersdam"), (18, "kapstadt"), (33, "kapstadt")):
+            for wind, spot in ((18, "brouwersdam"), (33, "brouwersdam"), (18, "kapstadt"), (33, "kapstadt"), (25, "maasvlakte")):
                 r = page.evaluate(SHADER, [wind, spot])
                 print(f"Wellen {spot} {wind} kn: Shader und JavaScript weichen höchstens {r} mm ab")
                 if not r < 15:

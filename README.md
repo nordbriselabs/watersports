@@ -1,6 +1,6 @@
 # Luv und Lee
 
-3D-Wassersportspiel für den Browser: Windsurfen, Kitesurfen und Wingfoilen. Acht Reviere bilden echte Orte nach, sieben davon aus Luftbildern, Höhendaten und Karten: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold und Kapstadt (Kite Beach, Blouberg). Plobsheim am Rhein entsteht aus der Karte allein.
+3D-Wassersportspiel für den Browser: Windsurfen, Kitesurfen und Wingfoilen. Neun Reviere bilden echte Orte nach, acht davon aus Luftbildern, Höhendaten und Karten: die Baggerseen von Lauterbourg und Rheinstetten (Epplesee), Brouwersdam, Reschensee, Sylt Ellenbogen, Fehmarn Gold, Maasvlakte bei Rotterdam und Kapstadt (Kite Beach, Blouberg). Plobsheim am Rhein entsteht aus der Karte allein.
 
 ## Starten
 
@@ -173,7 +173,7 @@ Haltung und Füße kommen vom Directional, die Höhenregelung vom Wingfoil (`swi
 
 ### Seitenwechsel beim Kiten
 
-Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Kapstadt) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
+Mit dem Stick nach Lee fährst du wie bisher eine einfache Halse. Dabei klappt eine Liste mit weiteren Techniken auf. An der Brandung (Brouwersdam, Kapstadt, Wellenstrand der Maasvlakte) bleibt sie zu, weil man dort auch in die Welle abfällt. Sie öffnet sich auch über den Knopf „Wenden“ oder die Taste Q, am Rechner wählen die Tasten 1 bis 4.
 
 | Technik | Beginnt | Endet | Seite |
 | --- | --- | --- | --- |
@@ -286,7 +286,7 @@ Namen, Punkte, Drehachsen und Mindestzeiten stehen in `js/tricks.js`.
 
 ### Wellen abreiten
 
-Am Brouwersdam und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
+Am Brouwersdam, am Weststrand der Maasvlakte und in Kapstadt brechen Wellen, und die reitest du in allen drei Sportarten ab. Einen Knopf gibt es dafür nicht: Fährst du Richtung Strand und eine Welle ist nah genug, hoch genug und noch nicht gebrochen, nimmt sie dich mit (`welleSuchen`). Wer den Sprungknopf hält oder gerade halst, bekommt keine.
 
 - **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
 - **Welle:** Unter dir baut sie sich in zwei Sekunden auf und wird höher und steiler als die übrigen, bei 25 Knoten 2,5 m am Brouwersdam und 3,4 m in Kapstadt. Die Kamera steht dabei tief im Wellental und blickt schräg zurück auf die Wand.
@@ -367,9 +367,9 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/relaunch.js` | Kitestart aus dem Wasser: Bahn und Lage des Kites vom Absturz bis zum Fliegen |
 | `js/wind.js` | Windfeld: Windlöcher, Böigkeit, Seeweg der Wellen |
 | `js/sound.js` | Wind, Wasser, Brandung, Möwen, Glocken |
-| `js/spots.js` | Die acht echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
+| `js/spots.js` | Die neun echten Reviere: Gelände laden, Farben, Wind, Start, Wahrzeichen |
 | `js/horizont.js` | Fernsicht in Kapstadt: Tafelberg, Stadt, Robben Island und das Tafeltuch |
-| `js/meer.js` | Wale, Haie, Delfine und Robben |
+| `js/meer.js` | Wale, Haie, Delfine, Robben und Seehunde |
 | `js/rider.js` | Haltung des Fahrers je Sportart, Boards, Segel, Wing und Bar |
 | `js/kites.js` | Die vier Kites: Form, Aussehen, Waage, Größen und Flugwerte |
 | `js/jibe.js` | Halsen und Wenden beim Windsurfen und Wingfoilen als Bewegungsablauf |
@@ -421,6 +421,7 @@ Das Körpermodell stammt aus [MakeHuman/MPFB2](https://github.com/makehumancommu
 | Reschensee | Luftbild, Lage des Kirchturms, Damm und Parkplatz | Fassade des Turms. Das Luftbild zeigt den See mit wenig Wasser, im Spiel ist er voll |
 | Ellenbogen | Bucht, Dünen und Strand aus dem Satellitenbild (10 m), Leuchtturm List-Ost | Feine Formen am Strand |
 | Gold | Ufer und Felder aus dem Satellitenbild (10 m), Maße der Fehmarnsundbrücke | Feine Formen am Strand, Aussehen der Windräder |
+| Maasvlakte | Luftbild und Höhen am Boden, Weststrand, Slufterdamm, Sandspitze und Bucht, Lage und Bauart der 27 Windräder, Radarturm, Straßen und Parkplatz | Wassertiefe, Höhe der Sandbänke, Nabenhöhe der zwölf V162 (119 m), Platz der Kräne, Containerstapel und Schiffe, parkende Kites, Bojen, Zahl und Liegeplatz der Seehunde |
 | Kapstadt | Strand, Dünen und Bodenfarben aus dem Satellitenbild (10 m), Form und Lage von Tafelberg, Lion's Head und Robben Island, Lage der Häuser, Sonnenlauf der Südhalbkugel, Reede der Frachter | Tiefe mit Sandbank, Höhe der Dünung, Stockwerke am Strand, Contest-Gelände, Palmen. Die Tiere kommen näher ans Ufer als üblich |
 
 Fahne und Schild auf der Landzunge zeigen das echte Logo von Kitefun. `tools/build_kitefun.py` baut beide Bilder aus der Logodatei, die Fahne folgt im Aufbau einem Foto der echten.
@@ -430,6 +431,16 @@ Die Wassertiefe folgt aus dem Abstand zum Ufer und am Meer aus der Helligkeit de
 In Plobsheim sind sieben Kiter, sieben Wingfoiler und sieben Windsurfer unterwegs (`art: 'wind'` im Feld). Auf dem Epplesee sind außer dir 26 Wingfoiler und zwei Kiter unterwegs. Die Felder stehen in `foiler` (Zahl, Mitte, Halbmesser) in `js/spots.js`, `tabu` hält Bagger und Badezone frei. Die Foiler fahren Achten quer zum Wind und weichen dem Spieler aus (siehe [Die anderen auf dem Wasser](#die-anderen-auf-dem-wasser)).
 
 Plobsheim baut `tools/build_plobsheim.py` aus Kartenbildern von OpenStreetMap. Wer Zugang zu den Diensten der IGN hat, kann das Revier später wie Lauterbourg aus Luftbild und Laserhöhen bauen, die Koordinaten passen dazu.
+
+#### Maasvlakte
+
+- **Zwei Wasser:** Am Weststrand bricht die Nordsee, im Süden liegt hinter der Sandspitze die Slufterbucht. Die Dünung endet kurz vor dem Strand, `ruhe(x, z)` nimmt in der Bucht auch die Windsee heraus (`js/wind.js`, Physik und Shader lesen dasselbe Feld), und `uRuh` glättet dort die Oberfläche. Bei 18 Knoten bleiben von 1,4 m Wellenhöhe 0,15 m übrig.
+- **Bucht:** `bucht` nennt Name, Grenze, Platz und Zahl der Kiter. Hinter der Grenze öffnet sich die Trickliste beim Wenden wie auf Flachwasser, und die Brandung verstummt.
+- **Versatz:** Die Bucht liegt gut einen Kilometer vom Start entfernt. `versatz` schiebt deshalb die Mitte des Nahbereichs, in `tools/build_spots.py` und `js/spots.js` gleich.
+- **Windräder:** 14 Vestas V112, 12 V162 und die Haliade-X mit 260 m. `userData.gier` dreht die Gondel langsam in den Wind.
+- **Seehunde:** Sie liegen im Rudel an der Wasserlinie der Sandbänke (`baenke`). Ab 26 bis 48 m Abstand robben sie ins Wasser und stecken die Nachbarn an, schauen von dort zu und kehren zurück, wenn es ruhig ist (`seehund()` in `js/meer.js`).
+
+Den Test startet `--teil maasvlakte`. Er fährt vom Wellenstrand um die Spitze in die Bucht, vergleicht die Wellen und scheucht die Seehunde auf.
 
 #### Kapstadt
 
@@ -445,7 +456,7 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie au
 
 - Luftbild und Höhen Lauterbourg: IGN, BD ORTHO und RGE ALTI, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
 - Luftbild und Höhen Epplesee: LGL-BW (2026), Datenlizenz Deutschland – Namensnennung – Version 2.0, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)
-- Luftbild Brouwersdam: Beeldmateriaal.nl über PDOK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Höhen: AHN über PDOK, CC0
+- Luftbild Brouwersdam und Maasvlakte: Beeldmateriaal.nl über PDOK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Höhen: AHN über PDOK, CC0
 - Luftbild Reschensee: Autonome Provinz Bozen – Südtirol, [Orthofoto 2023](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Orthoimagery:Aerial-2023-RGB), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 - Plobsheim: Umrisse © OpenStreetMap-Mitwirkende, ODbL. Farben und Höhen sind eigene Arbeit
 - Sylt, Fehmarn und das Umland überall außer in Plobsheim: enthält veränderte Copernicus-Sentinel-Daten 2024 und 2025, für Kapstadt 2026
@@ -616,4 +627,4 @@ Mit Netz gilt immer die Fassung vom Server, ohne Netz startet das Spiel aus dem 
 
 Unten im Startmenü steht „Als App installieren“. Unter Android und am PC (Chrome, Edge) öffnet ein Tipp den Dialog des Browsers, auf iPhone und iPad erscheint eine Anleitung, denn dort darf eine Seite nicht selbst fragen. In der installierten App und in Browsern ohne Installation fehlt der Eintrag. Auf dem iPhone hat die App einen eigenen Speicher: Level und Rekorde aus Safari kommen nicht mit. Den Test dazu startet `--teil installieren`.
 
-Ist das Spiel als App geöffnet, lädt es nach dem Start alle acht Reviere nach, rund 13 MB. Im Browser liegen nur die Reviere bereit, auf denen du schon gefahren bist. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
+Jedes Revier lädt erst, wenn du es wählst, im Browser wie in der App. Ohne Netz liegen die Reviere bereit, die du schon geöffnet hast. Unter der Revierwahl holt „Alle Reviere offline laden“ den Rest, zusammen rund 15 MB. Der Knopf zeigt, wie viele Reviere fehlen, und nach einem Abbruch geht es beim fehlenden Revier weiter. Ein gespeichertes Revier erneuert sich, wenn es wieder mit Netz geöffnet wird. Den Test startet `--teil offline`, er fährt einen echten Server hoch, schaltet ihn ab und bremst ihn aus.
