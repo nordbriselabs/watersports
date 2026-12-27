@@ -31,4 +31,6 @@ async function merken({ stand, seite, dateien, dazu }) {
   }
   for (const u of dazu.map(kern)) if (!await hol('luv', u)) await (await auf('luv')).add(frisch(u)).catch(() => {});
 }
-addEventListener('message', e => e.waitUntil(merken(e.data).catch(() => {})));
+// Vorrat an Revieren (Knopf bei der Revierwahl): holt die Dateien, die noch fehlen, und antwortet, wenn es fertig ist. Ob alles da ist, prüft die Seite selbst
+async function holen(dateien) { const c = await auf('luv'); await Promise.all(dateien.map(kern).map(async u => { if (!await hol('luv', u)) await c.add(frisch(u)); })); }
+addEventListener('message', e => e.waitUntil(e.data.hole ? holen(e.data.hole).catch(() => {}).then(() => e.ports[0]?.postMessage('fertig')) : merken(e.data).catch(() => {})));

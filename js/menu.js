@@ -4,6 +4,7 @@ import { QUELLEN } from './quellen.js';
 import { aufgabenListe } from './blatt.js';
 import { BONUS } from './tagesfahrt.js';
 import './installieren.js';
+import { vorrat } from './ohnenetz.js';
 import { STUFE } from './qualitaet.js';
 const $ = i => document.getElementById(i), POINTS = ['Nord', 'Nordnordost', 'Nordost', 'Ostnordost', 'Ost', 'Ostsüdost', 'Südost', 'Südsüdost', 'Süd', 'Südsüdwest', 'Südwest', 'Westsüdwest', 'West', 'Westnordwest', 'Nordwest', 'Nordnordwest'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -55,7 +56,7 @@ export function createMenu(g) {
 
   const BODY = {
     haupt: () => ['Was fährst du?', heute(), grid('sport', SPORTARTEN.map(v => tile('sport', v, g.SPORTS[v].n, '', b => { busy = pick('sport', v, b); }))), grid('two sum', felder().map(k => { const b = el('button', 'tile'); b.dataset.go = k; const t = el('span'); t.append(el('small', '', LABEL[k]), el('b', '', value[k]())); b.append(t); b.onclick = () => show(k); return b; })), stand(true)],
-    spot: () => ['Wohin geht es?', grid('two', THUMBS.map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); return b; }))],
+    spot: () => ['Wohin geht es?', grid('two', THUMBS.map(v => { const b = tile('spot', v, g.SPOTS[v].name, PLACE[v], b => { busy = pick('spot', v, b); }); const i = el('i', 'thumb'); i.style.backgroundPosition = `${THUMBS.indexOf(v) / (THUMBS.length - 1) * 100}% 0`; b.prepend(i); return b; })), vorrat()],
     wind: () => ['Wie viel Wind?', grid('', list('wind', Object.keys(WIND).map(v => [+v, `${WIND[v]}, ${v} Knoten`, `${BFT[v]} Beaufort, ${Math.round(v * 1.852)} km/h${cfg.sport === 'kite' ? `, Kite ${(cfg.board === 'foil' && +v === g.FOILWIND ? g.KITE[cfg.kite].foil : g.KITE[cfg.kite].m[v])[1]} m²` : ''}`])))],
     dir: () => ['Woher weht er?', dial()],
     light: () => ['Wie ist das Wetter?', grid('', list('light', Object.entries(WEATHER).map(([v, [n, s]]) => [v, n, s])))],
