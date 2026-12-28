@@ -10,7 +10,7 @@ export const neu = () => ({ hoch: 0, vor: 0, spann: 0, bar: 0.35, halt: 2.5, los
 // Wer lenkt, hat straffe Leinen, auch bei kleinem Ausschlag und noch 2,5 s danach (halt). Erst auf langer Geradeausfahrt kommt Lose hinein
 export function fuehre(k, dt, { lenk, auf, turns, kn, land }) {
   const rauf = sstep(0.15, 0.6, lenk), runter = sstep(0.15, 0.6, -lenk), oben = sstep(0.75, 1.25, auf), A = weg(kn, land);
-  k.hoch = damp(k.hoch, rauf * (1 - oben), 6, dt); k.vor = damp(k.vor, Math.max(runter, 0.7 * rauf * oben), 6, dt); k.spann = damp(k.spann, rauf, 10, dt); k.bar = damp(k.bar, 0.35 + 0.4 * rauf - 0.27 * runter, 7, dt);
+  k.hoch = damp(k.hoch, rauf * (1 - oben), 8, dt); k.vor = damp(k.vor, Math.max(runter, 0.7 * rauf * oben), 8, dt); k.spann = damp(k.spann, rauf, 10, dt); k.bar = damp(k.bar, 0.35 + 0.4 * rauf - 0.27 * runter, 10, dt);
   k.takt = turns > k.turns ? Math.min(1, k.takt + 0.4) : Math.max(0, k.takt - dt / 7); k.turns = turns;
   k.halt = lenk ? 2.5 : Math.max(0, k.halt - dt); k.los = k.halt ? damp(k.los, 0, 25, dt) : damp(k.los, 1, 0.8, dt);
   k.web += dt * 1.9; const w = 1 - Math.max(k.hoch, k.vor); /* zwischen den Kurven und geradeaus fliegt er kleine Achten, das hält die Leinen straff */
