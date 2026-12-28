@@ -7,7 +7,9 @@ import { buildKite } from './kites.js';
 import * as FOIL from './foil.js';
 import { Body } from './body.js';
 import { Schwung, Feder, rau } from './schwung.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+import { clamp, damp, lerp, sstep as rampe } from './mathe.js';
+import { V } from './vektor.js';
+const UP = V(0, 1, 0);
 const std = (c, r = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
 const m4 = new THREE.Matrix4(), E1 = new THREE.Euler(), Q1 = new THREE.Quaternion();
 // Dünner Stoff: Sonne und Himmel scheinen von der Rückseite durch
@@ -214,7 +216,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
 
 // ---------- Pose je Sportart ----------
 const vec = (x, y, z) => V(x, y, z);
-const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)); const windig = s => s === 'wind' || s === 'wing', rampe = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const windig = s => s === 'wind' || s === 'wing';
 // Kiten: was der Körper um die Bar herum tut. Bar und Hände stehen schon, hier kommen Gewicht, Beine und freie Hand dazu
 function kiteLeben(o, T, grip, O, st, S0, d, dt) {
   const { hike: h, side: s } = st, q = st.face ?? -s, w = clamp(q * s, 0, 1), L = st.lineDir, air = st.air ? 1 : 0, vorn = q < 0 ? 'L' : 'R', hin = vorn === 'L' ? 'R' : 'L', trick = Math.max(st.grab || 0, st.dw || 0, st.off || 0, st.foot || 0, st.hang || 0, st.ral || 0, st.pass || 0, st.hw || 0, st.shove || 0, st.auf || 0, o.direct && st.kante || 0), r = 1 - Math.min(1, trick), wend = 1 - Math.min(1, Math.abs(Math.abs(q) - 1) * 3), lad = (st.lad || 0) * r;

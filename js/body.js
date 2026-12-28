@@ -1,7 +1,9 @@
 // Körper des Fahrers: ein durchgehendes Netz über 27 Knochen. Die Haltung kommt als Gelenkziele herein, dieses Modul
 // rechnet daraus Wirbelsäule, Arme, Beine, Hände und Füße. Netz und Texturen baut tools/build_rider.py.
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), FW = V(0, 0, 1), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+import { clamp } from './mathe.js';
+import { V } from './vektor.js';
+const UP = V(0, 1, 0), FW = V(0, 0, 1);
 const Qn = () => new THREE.Quaternion(), M = new THREE.Matrix4(), va = V(), vb = V(), vc = V();
 // Drehung, die das Achsenpaar (d0, s0) der Ruhelage auf (d, s) legt
 function frame(out, d, s) { va.copy(d).normalize(); vb.copy(s).addScaledVector(va, -s.dot(va)); if (vb.lengthSq() < 1e-8) vb.set(va.y, va.z, va.x).addScaledVector(va, -(va.y * va.x + va.z * va.y + va.x * va.z)); vb.normalize(); vc.crossVectors(va, vb); M.makeBasis(vc, va, vb); return out.setFromRotationMatrix(M); }

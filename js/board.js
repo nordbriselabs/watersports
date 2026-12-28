@@ -1,8 +1,8 @@
 // Board und Fahrer als zwei Massen: Das Board schwimmt auf drei Punkten, der Fahrer steht darüber auf federnden Beinen.
 // Das Modul kennt weder Spiel noch Bild und rechnet nur in Metern, Sekunden und Newton.
-const G = 9.81, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Bauart je Sportart. len: Abstand der Endpunkte von der Mitte, mb und inertia: Masse und Trägheit samt Füßen und Material,
 // direct: Kitebrett ohne Schlaufen, kfoil: Foilboard zum Kiten, plane: Gleitauftrieb je m und (m/s)², hull: Auftrieb im Stand je m Tiefe, keep und damp: So fest halten die Beine die Lage, h: halbe Dicke
+import { G, clamp } from './mathe.js';
 export const HULLS = {
   kite: { len: 0.52, mb: 7, inertia: 2.2, plane: 210, hull: 330, keep: 190, damp: 34, h: 0.015 },
   direct: { len: 0.66, mb: 6.5, inertia: 2.6, plane: 300, hull: 3000, keep: 400, damp: 58, h: 0.026 },

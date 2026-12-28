@@ -1,7 +1,8 @@
 // Kites: Kennwerte je Bauart und ihre Modelle, vom Tubekite mit Latten bis zur Matte mit Kammern
 import * as THREE from 'three';
 import { canvas } from './world.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
+import { TAU, lerp } from './mathe.js';
+import { V } from './vektor.js';
 // n, d: Name und Zeile im Menü. m: Größen je Wind (klein, passt, groß), foil: dasselbe fürs Foilboard, das es nur bei 12 Knoten gibt.
 // Flug, alles im Verhältnis zum Freeride-Kite: E Gleitzahl, C Auftrieb, T Drehen, R Radius im Loop, Z Zug im Loop, H Absprung, B Sinken im einfachen Modus
 // (die Matte trägt weiter), D Driften mit loser Leine, S so lange hält er lose Leinen aus, bevor er stallt, hoch: so viel Höhe (rad) läuft das Board mehr, takt: Dauer der S-Kurve

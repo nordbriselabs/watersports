@@ -33,8 +33,10 @@ import { TRICKS, TURNS, TURNS_D, TURNS_F, TURNS_W, TURNS_S, Tricks, rate, trick,
 import { zeichne } from './tasten.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo as rittTempo, TRIMM } from './wellenritt.js';
 import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone } from './skala.js';
-const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+import { G, clamp, damp, lerp, rr, sstep, wrap } from './mathe.js';
+import { V } from './vektor.js';
+const $ = i => document.getElementById(i);
+const UP = V(0, 1, 0);
 
 // ---------- Auswahl ----------
 const SPORTS = {
@@ -72,7 +74,6 @@ function qualitaet() {
   const s = sky.sun.shadow; if (s.mapSize.x !== q.schatten) { s.mapSize.set(q.schatten, q.schatten); s.map?.dispose(); s.map = null; }
 }
 qualitaet();
-const rr = a => (Math.random() * 2 - 1) * a;
 // Leinen und Boje
 const LS = 28, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LS * 6 * 6), 3)); const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.75 })); lines.frustumCulled = false; scene.add(lines);
 const buoy = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xff6a1f, roughness: 0.45 }), w = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.5 }); const a = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 1.9, 24), m), b = new THREE.Mesh(new THREE.CylinderGeometry(0.695, 0.74, 0.42, 24), w), c = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 10, 0, 6.3, 0, 1.57), m); a.position.y = 0.55; b.position.y = 0.6; c.position.y = 1.5; c.scale.y = 0.45; buoy.add(a, b, c); scene.add(buoy); }

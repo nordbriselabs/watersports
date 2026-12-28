@@ -6,7 +6,9 @@
 // Windsurfen: Bei der Wende (st.jw) geht der Fahrer vorn um den Mast herum, beim Helitack (dazu st.jh) dreht das Segel nach dem Wind über den Bug, bei der Duck Jibe (st.jd) taucht er unter dem Baum durch.
 // Namen sind hier schon richtig: L ist die linke Hand des Fahrers. Am Anfang und Ende gleicht die Haltung der normalen in rider.js.
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, E = new THREE.Euler(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+import { lerp, sstep as ss } from './mathe.js';
+import { V } from './vektor.js';
+const E = new THREE.Euler(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 // Füße: fs ist die Seite, zu der sie gerade gehören, fp der Weg zur anderen. Erst kommt der hintere Fuß nach vorn, dann geht der vordere zurück
 const FEET = { wind: [0.16, -0.36, -0.78], wing: [0.03, 0.28, -0.46] };
 export function feet(T, sport, d, fs, fp = 0) {

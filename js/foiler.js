@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { bake } from './world.js';
 import { person } from './spots.js';
 import { liegt, weiche } from './verkehr.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const G = 9.81, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), xx = V(), yy = V(), zz = V(), lat = V(), LIEGT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(1, 0, 0), V(0, 0, -1))); // LIEGT: Wing flach auf dem Wasser
+import { G, clamp, damp, sstep as ss } from './mathe.js';
+import { V } from './vektor.js';
+const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), xx = V(), yy = V(), zz = V(), lat = V(), LIEGT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(1, 0, 0), V(0, 0, -1))); // LIEGT: Wing flach auf dem Wasser
 const TUCH = [[0xf0b429, 0x12323f, 0xf3f0e7], [0xe2572b, 0xf3f0e7, 0x24303a], [0x1f7fb5, 0xf3f0e7, 0xf0b429], [0x57a05a, 0x12323f, 0xf3f0e7], [0xe8e6e0, 0xc8372b, 0x24303a], [0x7a4fa3, 0xf3f0e7, 0x35c0c0], [0x24303a, 0xe2572b, 0xe8e6e0]], BRETT = [0xf3f0e7, 0xe2572b, 0x24303a, 0xf0b429, 0x35a0b0];
 
 export function wingNetz(i) { // Spannweite = y, Profiltiefe = -z, Unterseite = +x wie beim Wing des Spielers

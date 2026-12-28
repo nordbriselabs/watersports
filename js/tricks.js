@@ -1,6 +1,7 @@
 // Tricks in der Luft für alle Sportarten. Es gibt zwei Spuren, die sich überlagern dürfen: eine Drehung und eine Körperhaltung.
 // rot: Drehachse im Boardsystem (rechts, hoch, vorn), y und z wechseln mit der Fahrtseite. y negativ dreht die Nase nach Luv (rückwärts), positiv nach Lee. swing: hin und zurück statt einer vollen Runde.
 // min: so viele Sekunden bis zum Wasser braucht der Trick, pts: Punkte, key: Richtung am Stick
+import { TAU, clamp, sstep as ss } from './mathe.js';
 export const TRICKS = {
   /* Reihenfolge angelehnt an den Trickbaum von https://kitesurfingofficial.com/tricks, die Verteilung auf zwölf Level ist eigen. lv: ab diesem Level frei, gr: Griff [0 hintere, 1 vordere Hand, Zehenkante 1 bis Fersenkante -1, Heck -.66 bis Nase .66],
      x: Zahl der Drehungen, tw: Schraube um die Körperachse (-1 frontside, 1 backside), pass: Bar hinter dem Rücken übergeben, u: ausgehakt, Kite steht tief, loop: so viele Kiteloops gehören dazu, art: mega oder contra, toe: landet auf der Zehenkante */
@@ -111,7 +112,7 @@ export const TURNS_S = [
 export const TURNS_F = TURNS_D.filter(t => t.id !== 'wr');
 /* Tricks mit dem Foilboard: Grabs, einfache Rollen und der Kiteloop. Das Brett bleibt an den Füßen, der Mast ist zum Drehen in der Luft zu lang */
 TRICKS.kfoil = TRICKS.direct.filter(t => ['g', 'me', 'bg', 'sf', 'fg', 'tg', 'l', 'b', 'ng', 'f', 'fs', 'bb'].includes(t.id));
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, bump = p => ss(0, 0.32, p) * (1 - ss(0.66, 1, p)), TAU = Math.PI * 2;
+const bump = p => ss(0, 0.32, p) * (1 - ss(0.66, 1, p));
 // Erfahrung bis zum nächsten Level: Landungen, Bojen, Bögen auf der Welle und Seitenwechsel bringen ihre Punkte, jeder gefahrene Meter einen halben. Jede Sportart zählt für sich
 export const STUFEN = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000];
 export const stufe = xp => STUFEN.filter(v => xp >= v).length, spanne = xp => { const l = stufe(xp), a = STUFEN[l - 1], b = STUFEN[l]; return b ? { l, teil: (xp - a) / (b - a), rest: Math.ceil(b - xp) } : { l, teil: 1, rest: 0 }; };

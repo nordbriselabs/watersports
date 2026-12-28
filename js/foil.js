@@ -1,8 +1,9 @@
 // Hydrofoil: Auftrieb und Widerstand eines Tragflügels unter Wasser. Das Modul kennt weder Spiel noch Bild, nur Meter, Sekunden und Newton.
 // Der Fahrer hält das Foil nicht einfach auf einer Höhe: Er stellt den Flügel über sein Gewicht an, das dauert einen Moment und geht nur in Grenzen.
 // Was der Flügel daraus macht, bestimmt die Strömung: Fahrt, Anstellwinkel, das Auf und Ab von Board und Welle und die Nähe zur Oberfläche.
+import { clamp } from './mathe.js';
 export const WASSER = 1025, TAU_N = 0.07; // Dichte in kg/m³, so träge folgt der Anstellwinkel dem Gewicht (s)
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI;
+const PI = Math.PI;
 // S: Fläche in m², b: Spannweite in m, cl: größter Auftriebsbeiwert, a0: Winkel ohne Auftrieb, cd: Widerstand von Profil, Rumpf und Mast samt Spritzern, bezogen auf S
 export const FLUEGEL = {
   wing: { S: 0.08, b: 0.98, cl: 1.17, a0: -0.045, cd: 0.041 },

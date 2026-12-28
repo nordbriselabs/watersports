@@ -1,7 +1,7 @@
 // Tiere im offenen Meer: Wale, Haie, Delfine und Robben, dazu Seehunde auf Sandbänken. Sie halten sich in ihrer Zone auf, gemessen als Abstand zum Strand (-z), und tauchen in der Nähe des Fahrers auf.
 // Das Wasser verdeckt alles, was unter der Oberfläche ist. Ein Tier taucht also einfach auf, indem es steigt
 import * as THREE from 'three';
-const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, rr = a => (Math.random() * 2 - 1) * a, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+import { TAU, clamp, lerp, rr, sstep as ss, wrap } from './mathe.js';
 
 // ---------- Körper ----------
 // Ringe entlang z (vorn +): [z, y der Mitte, halbe Breite, halbe Höhe]. farbe(oben, z, w) liefert die Farbe des Punkts, oben von -1 (Bauch) bis 1 (Rücken)
