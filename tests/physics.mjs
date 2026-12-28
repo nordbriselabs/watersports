@@ -11,6 +11,7 @@ import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/
 import { H, Takt, Zwischen } from '../js/takt.js';
 import { wetter, wetterlicht, RUNDE, ZU, REGEN, NACH } from '../js/wetter.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo, TRIMM, HMIN } from '../js/wellenritt.js';
+import { fuehre, neu as neuerRittkite, RUHE, weg } from '../js/rittkite.js';
 import { beginneDownloop, beginneLoop, fliegeDownloop, fliegeLoop } from '../js/loops.js';
 import * as THREE from 'three';
 
@@ -208,6 +209,19 @@ for (const [name, W] of [['wing', 942], ['kite', 900]]) {
   const V = brandung(); V.ground = tief; let u = null; const p = { x: 0, z: S.bz - 25, vz: 3 }; for (let i = 0; i < 4000 && !u; i++) { V.tick(0.05); u = fahrbar(V, p, 1); }
   let nass = 0; if (u) { V.reite(u.n, p.x - 24, 1, 2.5); V.u.uRit2.value.z = 1.32 * S.c; for (let i = 0; i < 200; i++) { V.tick(0.05); const x = p.x + i * 0.05 * tempo(S) * Math.sin(TRIMM), o = {}; for (let z = S.bz; z < 0; z += 2) { V.swell(x, z, o); if (o.n === u.n && Math.abs(o.d - mitte(S)) < 1) nass = Math.max(nass, o.f); } } }
   ok('Wellenritt: Die Brechkante bleibt hinter ihm', !!u && nass < 0.35, `Schaum höchstens ${nass.toFixed(2)}`);
+}
+
+{ // Kite auf der Welle: Der Fahrer schwingt zwischen Strand und Kamm hin und her, wie im Spiel mit dem Stick
+  const D = 1 / 60, ritt = (kn, land, s = 12) => { const k = neuerRittkite(), z = { turns: 0 }; let auf = 0.93, yr = 0, rauf = true; const o = { unten: 0, oben: 9, kamm: 0, zu: 0, offen: 1, top: 0 };
+    for (let t = 0; t < s; t += D) { if (auf > 1.4) rauf = false; else if (auf < 0.1) rauf = true; const lenk = rauf ? 0.9 : -0.9; yr += (lenk * 1.9 - yr) * (1 - Math.exp(-7 * D)); auf += yr * D; kurve(z, auf, auf > 0.9 ? 1 : 0); fuehre(k, D, { lenk, auf, turns: z.turns, kn, land }); if (t < 3) continue;
+      if (rauf) { o.unten = Math.max(o.unten, k.el); o.zu = Math.max(o.zu, k.bar); if (auf > 1.38) o.kamm = Math.max(o.kamm, k.el); } else { o.oben = Math.min(o.oben, k.el); o.offen = Math.min(o.offen, k.bar); } } return { ...o, takt: k.takt }; };
+  const w = ritt(12, 0), m = ritt(18, 0), v = ritt(25, 0), l = ritt(25, 0.8), g = x => Math.round(x * 57.3), i = `12 kn ${g(w.unten)}° bis ${g(w.oben)}°, 25 kn ${g(v.unten)}° bis ${g(v.oben)}°`;
+  ok('Rittkite: steigt im Bottom Turn, steht im Top Turn höchstens bei 45°', [w, m, v, l].every(r => r.unten > RUHE + 0.05 && r.oben <= Math.PI / 4), i);
+  ok('Rittkite: vor dem Top Turn schon wieder auf dem Weg nach unten', [w, m, v].every(r => r.kamm < r.unten - 0.3 * (r.unten - r.oben)), `am Kamm ${g(w.kamm)}° nach ${g(w.unten)}°`);
+  ok('Rittkite: bei wenig Wind großer Weg, bei viel Wind kleiner, auflandig größer', w.unten - w.oben > 2 * (v.unten - v.oben) && m.unten - m.oben > 1.5 * (v.unten - v.oben) && l.unten - l.oben > 1.3 * (v.unten - v.oben), i);
+  ok('Rittkite: Bar im Bottom Turn heran, im Top Turn auf', w.zu > 0.6 && w.offen < 0.2, `${w.zu.toFixed(2)} und ${w.offen.toFixed(2)}`);
+  const k = neuerRittkite(); for (let t = 0; t < 8; t += D) fuehre(k, D, { lenk: 0, auf: 0.93, turns: 0, kn: 25, land: 0 }); ok('Rittkite: Kurven halten den Rhythmus, geradeaus geht er verloren', w.takt > 0.6 && k.takt === 0 && Math.abs(k.el - RUHE) < 0.02);
+  ok('Rittkite: Weg bleibt bei jedem Wind in Grenzen', [0, 12, 18, 25, 33, 50].every(n => [-1, 0, 1].every(q => weg(n, q) >= 0.25 && weg(n, q) <= 1.1)));
 }
 
 process.exitCode = bad ? 1 : 0;
