@@ -14,7 +14,7 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uRuh: { value: 0 }, /* 1: Wo Sandbänke die Wellen abhalten, ist auch die Oberfläche glatt */ uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uRg: { value: 0 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uRuh: { value: 0 }, /* 1: Wo Sandbänke die Wellen abhalten, ist auch die Oberfläche glatt */ uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uBr: { value: 0 }, /* 1: Hier brechen Wellen vor dem Strand */ uRg: { value: 0 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -43,7 +43,7 @@ export class Water {
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
       ${CLOUD}
-      uniform sampler2D uRef; uniform float uHs; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
+      uniform sampler2D uRef; uniform float uHs,uBr; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; 
@@ -87,14 +87,14 @@ export class Water {
         if(uRi>.5&&dist<70.&&in1>0.){ vec2 fq=vQ/${FOAM_M}., d=vec2(uTx,0.); vec2 rg=vec2(textureLod(uFm,fq+d,0.).b-textureLod(uFm,fq-d,0.).b,textureLod(uFm,fq+d.yx,0.).b-textureLod(uFm,fq-d.yx,0.).b)/(2.*uTx*${FOAM_M}.); dn+=clamp(rg,-.4,.4)*1.7*in1*smoothstep(70.,40.,dist); } // Bugwellen und Ringe
         float wl=dot(p,uWind), wq=dot(p,wp); vec2 brk=texture2D(uFt,vec2(wl*.0075+uT*.0016,wq*.0145)).ga; /* Schaumkronen sind in Windrichtung gestreckt */ float bk=brk.x*.6+brk.y*.4, th=mix(.75,.3,uCap)-.1*vG;
         float cap=smoothstep(0.,.12,uCap)*smoothstep(th,th+.25,hC/uHs)*smoothstep(.62-.3*uCap,.82-.3*uCap,bk)*(1.-in1); vec4 f1=texture2D(uFt,p*.117+n1*.05), f2=texture2D(uFt,rc*p*.31+n1*.09+n0*.03), f3=texture2D(uFt,p*1.9); // Weißwasser der Brandung: vorn und hinten ausgefranst, nach hinten löst es sich in Flecken auf
-        float wz=vF.x*smoothstep(.10,.62,vF.x*1.15+(f1.a-.5)*.75+(bk-.5)*.9), fr=max(min(fm.r,mix(1.,wz/max(vF.x,.05),step(.05,vF.x)*.8)),max(wz,cap)), la=max(fm.g,fr);
+        float wz=vF.x*max(smoothstep(.10,.62,vF.x*1.15+(f1.a-.5)*.75+(bk-.5)*.9),smoothstep(.5,.8,vF.x)) /* die Walze selbst ist dicht weiß */, fr=max(min(fm.r,mix(1.,wz/max(vF.x,.05),step(.05,vF.x)*mix(.8,1.,smoothstep(.5,.8,vF.x)))),max(wz,cap)), la=max(fm.g,fr);
         float h=f1.r*.52+f2.r*.40+f3.b*.12, am=max(fr*1.05,la*.66)+.25*(vG*uCap*.2), so=mix(.30,.045+.10*fr,near), sw=1.04-am*.98;
         float ne=smoothstep(sw-so,sw+so,h)*smoothstep(.02,.16,la), thick=smoothstep(.30,.85,fr+(h-.5)*1.1);
         // Schaumstreifen: Ab Windstärke 6 zieht der Wind den Schaum zu langen Bahnen in Windrichtung aus, im Sturm liegen sie dicht. Zwei Lagen von Bahnen, in denen das Blasennetz stehen bleibt
         float wind=0.; if(uCap>.63){ vec2 sq=vec2(wl*.0026-uT*.004,wq*.021)+n3*.05; float ba=texture2D(uFt,sq).a*.6+texture2D(uFt,sq*vec2(1.9,2.6)+.37).a*.4+.12*vG, st=smoothstep(.62,1.,uCap);
           ba=smoothstep(.66-.16*st,.86-.12*st,ba); wind=ba*smoothstep(.82-.42*ba,.98-.30*ba,h)*mix(.5,.85,mid)*st*smoothstep(.6,.9,vW); }
         // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
-        float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(1.1,.35,d0), smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.0-wash*.86-.05,1.0-wash*.86+.10,h)*step(.01,wash);
+        float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(mix(1.1,.5,uBr),mix(.35,.15,uBr),d0)*mix(1.,.75,uBr) /* wo Wellen brechen, liegt am Ufer nur ein schmaler Saum */, smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.0-wash*.86-.05,1.0-wash*.86+.10,h)*step(.01,wash);
         float bf=exp(-bd*bd*260.)*step(bd,8.)*smoothstep(.1,.5,uBv)*smoothstep(.55,.85,h+.25*uBv)*.8; // Wasser quillt an der Brettkante weiß auf
         float fo=clamp(max(max(max(thick,ne*(.55+.4*fr)),max(shor,wind)),bf),0.,1.);
         vec3 N=normalize(vN-vec3(fs.x,0.,fs.y)+vec3(dn.x,0.,dn.y)*(1.+.7*fm.r-.4*fo)); if(!gl_FrontFacing) N=-N;

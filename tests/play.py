@@ -756,6 +756,11 @@ UFER = """async ([sport, spot, wind, schnell]) => {
   T.keys.Space = 1; T.advance(1 / 60); T.keys.Space = 0; await new Promise(r => setTimeout(r, 420)); for (let i = 0; i < 90; i++) T.advance(1 / 60); const p = T.P; out.dep = +(W.height(p.x, p.z) - W.ground(p.x, p.z)).toFixed(2); out.back = !T.dead && out.dep > 0.3; out.sink = +out.sink.toFixed(2); out.up = +out.up.toFixed(2); return out; }"""
 
 # Kapstadt: Profis springen je Wind hoch und landen wieder, Tiere kommen nur in ihrer Zone, vom Hai sieht man nur die Flosse, ein Wal lässt stürzen, die Dünung ist ungleich
+# Wo die Wellen brechen: je Stelle am Strand der mittlere Abstand zum Ufer, an dem ihr Kamm zuerst schäumt, und wie viele es in gut zwei Minuten sind
+BRECHER = """spot => { const malen = T.R.render; T.R.render = () => {}; Object.assign(T.cfg, { sport: 'kite', spot, wind: 25, dir: null, light: 'tag', start: 'wasser' }); T.play(); T.advance(1 / 60); const W = T.waves, S = W.s, r = [];
+  for (const x of [-600, -300, -75, 0, 75, 150, 300, 600]) { let u = 60; while (W.ground(x, u) > -0.05 && u > -400) u--; const erst = {};
+    for (let t = 0; t < 140; t += 0.25) for (let k = -3; k < 3; k++) { const z = S.c * t + (Math.round((u - 150 - S.c * t) / S.L) + k) * S.L; if (z > u || z < u - 420) continue; const o = W.swell(x, W.swell(x, z, {}, t).zc, {}, t); if (o.f > 0.3 && o.H > 0.4 && !(o.n in erst)) erst[o.n] = u - o.zc; }
+    const v = Object.values(erst).sort((a, b) => a - b); r.push([x, v.length, Math.round(v[v.length >> 1] || 0), Math.round(v[v.length - 1] || 0)]); } T.R.render = malen; return r; }"""
 KAPSTADT = """() => { const malen = T.R.render, o = {}, M = T.meer, h = (x, z) => T.waves.height(x, z), run = n => { for (let i = 0; i < n; i++) { T.advance(1 / 60); T.draw(1 / 60); } }, los = wind => { Object.assign(T.cfg, { sport: 'kite', spot: 'kapstadt', wind, dir: null, light: 'tag', start: 'wasser' }); T.play(); T.R.render = () => {}; };
   los(33); o.kiter = T.mates.length; o.profis = T.mates.filter(m => m.profi).length; o.hoch = 0; o.sonst = 0; for (let i = 0; i < 1500; i++) { run(1); for (const m of T.mates) { if (m.profi) o.hoch = Math.max(o.hoch, m.y); else o.sonst = Math.max(o.sonst, m.y); } } o.nan = T.mates.some(m => !isFinite(m.g.position.x + m.g.position.y + m.g.position.z));
   o.ufer = M.alle.filter(a => a.da && -a.z < M.alle.find(b => b.art === a.art).A.zone * 0.8).length; const S = []; for (let t = 0; t < 12; t++) { let mx = 0; for (let z = -230; z < -150; z += 2) mx = Math.max(mx, T.waves.swell(0, z, {}, T.waves.ts + t * 10.5).h); S.push(mx); } o.klein = +Math.min(...S).toFixed(2); o.gross = +Math.max(...S).toFixed(2);
@@ -1695,6 +1700,8 @@ def main():
             if not (r["seehunde"] == r["trocken"] == 17 and r["flucht"] >= 3 and r["nah"] > 0.8 and r["zurueck"] == 17 and r["raeder"] == 27 and r["weg"] and not r["nan"]): errors.append(f"Maasvlakte: Seehunde oder Windräder stimmen nicht: {r}")
         if ARGS.teil in (None, "kapstadt"):
             r = page.evaluate(KAPSTADT); print(f"Kapstadt: {r}")
+            wo = page.evaluate(BRECHER, "kapstadt"); print(f"Brecher (x, Zahl, Mitte, weiteste in m vor dem Ufer): {wo}")
+            if any(n < 5 or m < 45 or w < 110 for _, n, m, w in wo): errors.append(f"Kapstadt: Die Wellen brechen nicht überall oder zu nah am Strand: {wo}")
             if not (r["kiter"] >= 10 and r["profis"] >= 4 and 18 < r["hoch"] <= 30.5 and r["sonst"] < 12 and not r["nan"]): errors.append(f"Kapstadt: Kiter oder Profis stimmen nicht: {r}")
             if r["ufer"] or r["arten"] != ["buckelwal", "delfin", "hai", "robbe", "suedkaper"] or not r["ruecken"] < 0.1 or not 0.2 < r["flosse"] < 1.1: errors.append(f"Kapstadt: Tiere stimmen nicht: {r}")
             if not (r["wal"] and r["fern"] and r["weg"] and r["gross"] > r["klein"] * 2): errors.append(f"Kapstadt: Wal, Fernsicht oder Dünung stimmt nicht: {r}")

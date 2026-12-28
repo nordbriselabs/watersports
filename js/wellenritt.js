@@ -10,7 +10,7 @@ export function richtung(wind, fx) { const s = Math.abs(wind.x) > 0.25 ? Math.si
 export function fahrbar(W, p, flach) {
   const S = W.s; if (S.mode !== 1) return null; const o = W.swell(p.x, p.z, {}), schnell = p.vz > S.c + 1;
   if (o.d > NAH || o.d < (schnell ? -4 : clamp((S.c - p.vz) * 0.6, 0, 10))) return null; // fährt er ihr entgegen, braucht er Platz zum Drehen
-  if (o.f > 0.15 || o.zc > S.bz && (p.x - o.xp) * o.rd < 6) return null; // hier ist schon Weißwasser
+  if (o.f > 0.15 || o.on > 0.05 && (p.x - o.xp) * o.rd < 6) return null; // hier ist schon Weißwasser
   const an = Math.max(1.5, o.d / 5); for (const t of [an, an + 3]) { const z = o.zc + S.c * t; if (W.swell(p.x, z, {}, W.ts + t).H < HMIN || W.ground(p.x, z) > -flach) return null; } // sie muss noch ein paar Sekunden tragen
   return { n: o.n, d: o.d };
 }

@@ -108,7 +108,8 @@ function setup() {
   if (landKey !== spotKey) { if (land) scene.remove(land); land = lands[spotKey] ||= buildLand(spotKey); landKey = spotKey; scene.add(land); }
   wms = cfg.wind * 0.5144; rig = cfg.wind < 18 ? 18 / cfg.wind : Math.min(1, (27 / cfg.wind) ** 1.7); /* bei Sturm kleineres Material, bei wenig Wind größeres: mit 12 Knoten das Anderthalbfache an Segel und Wing */ wdir.set(Math.cos(wa), 0, Math.sin(wa)); const f = wms / 9.3;
   waves.setSea(SEA[spotKey][cfg.wind], wa, 1, cfg.wind, D.quer);
-  if (D.welle) { const S = D.welle; waves.setSwell({ H: S.H[cfg.wind], c: S.c, L: S.L, bz: S.bz, vp: 9, wf: S.wf + f, wb: S.wb + 2 * f, mode: 1, wild: 0.35, set: 1 }); }
+  water.u.uBr.value = D.welle || D.wave ? 1 : 0;
+  if (D.welle) { const S = D.welle; waves.setSwell({ H: S.H[cfg.wind], c: S.c, L: S.L, bz: S.bz[cfg.wind] ?? S.bz, vp: 9, wf: S.wf + f, wb: S.wb + 2 * f, mode: 1, wild: 0.35, set: 1 }); }
   else if (D.wave) waves.setSwell({ H: D.wave * { 12: 0.6, 18: 1.2, 25: 1.9, 33: 2.6 }[cfg.wind], c: 6.5, L: 62, bz: -105, vp: 9, wf: 4.4 + f, wb: 8 + 2 * f, mode: 1 });
     else waves.setSwell({ H: 0, c: 1, L: 100, bz: 0, vp: 0, wf: 3, wb: 6, mode: 0 });
   sky.set(cfg.light, clamp((cfg.wind - 18) / 15, 0, 1), SPOTS[spotKey].sonne); const L = sky.L; u.uDeep.value.setRGB(...grey(w.deep, 0.14, 1.45)); u.uShal.value.setRGB(...grey(w.shal, 0.22, 1)); u.uSand.value.setRGB(...w.sand); waves.setGround(land.userData.map, land.userData.tex); { const Hs = waves.u.uHs.value; waves.u.uSh.value.set(0.05 + 0.24 * Math.min(Hs, 1.5), D.calm ? 2.2 : 1.0, 12, 0); landU.uSw.value = waves.u.uSh.value.x * 0.65; } u.uWind.value.set(wdir.x, wdir.z); u.uRuh.value = D.ruhe ? 1 : 0; u.uRough.value = { 12: 0.42, 18: 0.78, 25: 1.02, 33: 1.2 }[cfg.wind] * (D.calm ? 0.85 : 1); u.uFog.value = L.fog || 0.00028; u.uCap.value = { 12: 0, 18: 0.52, 25: 0.85, 33: 1 }[cfg.wind] * (D.calm ? 0.75 : 1); wx = sky.wx && L === sky.lauf ? L.w : null; see = [u.uRough.value, u.uCap.value]; regnet(cfg.light === 'regen' ? 1 : wx ? wx.regen : 0);
@@ -744,7 +745,7 @@ function welleSuchen(dt, ix) { // liefert die Lenkung
   if (P.kehr) { const k = P.kehr; if (P.air && Math.abs(ix) < 0.12) return ix; /* ein Hüpfer am Kamm bricht das Wenden nicht ab */ k.t -= dt; if (Math.abs(ix) > 0.12 || k.t < 0 || P.hz || Math.abs(wrap(k.yaw - P.yaw)) < 0.3) P.kehr = null; else return clamp((wrap(P.yaw - windYaw()) - wrap(k.yaw - windYaw())) * 2.2, -1, 1); /* immer über Lee, durch den Wind käme er nicht */ }
   if (P.wv || P.wp > 0 || !brandung() || Math.cos(P.yaw) < 0.25 || !rittFrei()) return ix; // nur wer zum Strand hin fährt, will eine Welle
   const dir = richtung(wdir, Math.sin(P.yaw)), s = Math.sign(wrap(dir * TRIMM - windYaw())) || 1;
-  if (leeOff() * s > 0 && Math.abs(wrap(dir * TRIMM - P.yaw)) < 1.3) { const w = fahrbar(waves, P, rittTief()), o = w && waves.swell(P.x, P.z, so), R = waves.u.uRitt.value; if (w && (R.x === w.n ? R.z === dir : o.on < 0.05 || dir > 0)) { if (R.x !== w.n) waves.reite(w.n, o.on < 0.05 ? P.x - 24 * dir : o.xp, dir, Math.min(3.4, 1.3 + 0.9 * waves.s.H)); welleAuf(w, dir, s); } } /* bricht sie schon, läuft sie nach +x */
+  if (leeOff() * s > 0 && Math.abs(wrap(dir * TRIMM - P.yaw)) < 1.3) { const w = fahrbar(waves, P, rittTief()), o = w && waves.swell(P.x, P.z, so), R = waves.u.uRitt.value; if (w && (R.x === w.n ? R.z === dir : o.on < 0.05 || dir === o.rd || Math.abs(P.x - o.xp) > 30)) { if (R.x !== w.n) waves.reite(w.n, o.on < 0.05 || dir !== o.rd ? P.x - 24 * dir : o.xp, dir, Math.min(3.4, 1.3 + 0.9 * waves.s.H)); welleAuf(w, dir, s); } } /* bricht sie schon neben ihm, reitet er von der Brechkante weg */
   return ix;
 }
 function welleAuf(w, dir, s) {
