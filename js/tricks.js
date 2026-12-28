@@ -117,20 +117,23 @@ export const STUFEN = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 1
 export const stufe = xp => STUFEN.filter(v => xp >= v).length, spanne = xp => { const l = stufe(xp), a = STUFEN[l - 1], b = STUFEN[l]; return b ? { l, teil: (xp - a) / (b - a), rest: Math.ceil(b - xp) } : { l, teil: 1, rest: 0 }; };
 export const trick = (sport, id) => TRICKS[sport].find(t => t.id === id);
 
+// Was die Landung bringt: mal vervielfacht die Punkte, fahrt das Tempo
+export const LANDUNG = { perfekt: { mal: 1.25, fahrt: 1 }, sauber: { mal: 1, fahrt: 1 }, wackelt: { mal: 0.6, fahrt: 0.65 } };
+const KNAPP = 0.13, PERFEKT = 0.45, EILE = 0.65; // So viele Sekunden (bis zum Aufsetzen) muss der letzte Trick fertig sein, sonst wackelt es, und ab so vielen ist es perfekt. EILE: So viel seiner Zeit (min) braucht ein Trick mindestens, auch wenn der Fahrer sich beeilt
 export class Tricks {
-  constructor(sport) { this.sport = sport; this.seq = []; this.rot = this.pos = null; this.wish = []; this.w = { grab: 0, off: 0, one: 0, hang: 0, shove: 0, foot: 0, ral: 0, pass: 0, hf: 0 }; this.spin = this.flip = this.um = 0; this.lr = []; /* Tricks, zu denen Kiteloops gehören */ }
+  constructor(sport) { this.sport = sport; this.seq = []; this.rot = this.pos = null; this.wish = []; this.ruhe = 0; /* Sekunden seit dem letzten Trick */ this.mut = false; /* true: Er darf auch Tricks anfangen, die nicht mehr aufgehen */ this.w = { grab: 0, off: 0, one: 0, hang: 0, shove: 0, foot: 0, ral: 0, pass: 0, hf: 0 }; this.spin = this.flip = this.um = 0; this.lr = []; /* Tricks, zu denen Kiteloops gehören */ }
   // 0: zu spät, 1: knapp, 2: reicht
-  can(id, left) { const d = trick(this.sport, id), m = d.min; return left < m * 0.8 ? 0 : left < m ? 1 : 2; }
+  can(id, left) { const d = trick(this.sport, id), m = d.min; return left < m * (this.mut ? 0.6 : 0.8) ? 0 : left < m ? 1 : 2; }
   busy(id) { return this.rot?.d.id === id || this.pos?.d.id === id; }
   start(id, left) {
-    const d = trick(this.sport, id), k = d.rot ? 'rot' : 'pos'; if (this[k]) { if (this.wish.length < 2 && this[k].p > 0.25) this.wish.push(id); return true; } if (!this.can(id, left)) return false;
+    const d = trick(this.sport, id), k = d.rot ? 'rot' : 'pos'; if (this[k]) { if (this.wish.length < 2 && this[k].p > 0.25) this.wish.push(id); return true; } if (this.mut ? left < d.min * 0.35 : !this.can(id, left)) return false;
     this[k] = { d, p: 1e-4, dur: d.pose === 'grab' && !d.rot ? 0.75 : clamp(left * (d.rot && !d.swing ? 0.62 : 0.8), 0.5, d.dur || 1.25) }; return true;
   }
   // held: Trick, dessen Stickrichtung gehalten wird. Drehungen hängen dann weitere an, der Grab dauert länger
   step(dt, left, held) {
-    const go = k => { const a = this[k]; if (!a) return; const d = a.d, rate = Math.min(1 / (0.42 * Math.max(1, d.x || 1)), Math.max(1 / a.dur, (1 - a.p) / Math.max(0.12, left - 0.15))); a.p += rate * dt; if (d.pose === 'grab' && !d.rot && held === d.id && left > 0.45) a.p = Math.min(a.p, 0.6);
-      if (a.p >= 1) { this.seq.push(d.id); this[k] = null; if (d.um) this.um = Math.sign(d.rot[1]); if (held === d.id && left > 1 && d.pose !== 'grab' && !d.loop && !d.um) this.start(d.id, left); } };
-    go('rot'); go('pos'); if (this.wish.length && !(trick(this.sport, this.wish[0]).rot ? this.rot : this.pos)) this.start(this.wish.shift(), left);
+    const go = k => { const a = this[k]; if (!a) return; const d = a.d, rate = Math.min(1 / (this.mut ? EILE * d.min : 0.42 * Math.max(1, d.x || 1)), Math.max(1 / a.dur, (1 - a.p) / Math.max(0.12, left - (this.mut ? 0.3 : 0.15)))); a.p += rate * dt; if (d.pose === 'grab' && !d.rot && held === d.id && left > 0.45) a.p = Math.min(a.p, 0.6);
+      if (a.p >= 1) { this.seq.push(d.id); this[k] = null; if (d.um) this.um = Math.sign(d.rot[1]); if (held === d.id && left > Math.max(1, d.min) && d.pose !== 'grab' && !d.loop && !d.um) this.start(d.id, left); } };
+    go('rot'); go('pos'); if (this.wish.length && !(trick(this.sport, this.wish[0]).rot ? this.rot : this.pos)) { const id = this.wish.shift(); if (left >= trick(this.sport, id).min * 0.8) this.start(id, left); } /* Vorgemerktes fängt er nur an, wenn es noch reicht */ this.ruhe = this.rot || this.pos ? 0 : this.ruhe + dt;
     const h = this.rot?.d.pass ? this.rot.p : -1; this.hp = h; /* Handlepass: erst lässt die eine Hand los, hinter dem Rücken übernimmt die andere */
     for (const n in this.w) { if (n === 'pass') { this.w.pass = ss(0.26, 0.46, h) * (1 - ss(0.6, 0.8, h)); continue; } const a = this.pos?.d.pose === n ? this.pos : this.rot?.d.pose === n ? this.rot : null; this.w[n] = a ? (n === 'grab' ? Math.min(1, this.w[n] + dt * 7) : bump(a.p)) : Math.max(0, this.w[n] - dt * 6); } const sh = this.pos?.d.pose === 'shove' ? this.pos : this.rot?.d.pose === 'shove' ? this.rot : null, w = sh ? TAU * (sh.d.sx || 1) * ss(0.1, 0.9, sh.p) : 0; this.hand = !!sh?.d.hand; this.spin = sh ? (sh.d.flip ? 0 : w) : this.pos?.d.vari ? TAU * ss(0.3, 0.7, this.pos.p) : 0; this.flip = sh?.d.flip ? w : 0;
   }
@@ -144,6 +147,11 @@ export class Tricks {
   get griff() { return (this.pos?.d.gr || this.rot?.d.pose === 'grab' && this.rot.d.gr) || null; }
   // Landet er mitten in der Drehung oder ohne Board unter den Füßen?
   get half() { const r = this.rot, q = this.pos; return !!(r && (r.d.swing ? Math.abs(this.voll) > 0.8 : this.voll > 0.9 && this.voll < (r.d.x || 1) * TAU - 0.9)) || !!(q && (q.d.pose === 'off' || q.d.pose === 'shove') && this.w[q.d.pose] > 0.25); }
+  // Wie die Landung wird, n geflogene Kiteloops: sturz, wackelt, sauber, perfekt oder '' ohne Trick. Was fast fertig ist, zählt noch
+  urteil(n = 0) {
+    if (!this.mut) return ''; if (this.half) return 'sturz'; const lief = this.rot || this.pos; for (const k of ['rot', 'pos']) { const a = this[k]; if (a && a.p > 0.5 && !a.d.um) this.seq.push(a.d.id); }
+    return !lief && !this.seq.length && !n ? '' : lief || this.ruhe < KNAPP ? 'wackelt' : this.ruhe < PERFEKT ? 'sauber' : 'perfekt';
+  }
   // Was am Ende zählt, n geflogene Kiteloops. Ein Trick mit Loop gilt nur, wenn Kite und Körper beide fertig sind
   fertig(n) {
     const seq = [...this.seq]; for (const id of this.lr) { const d = trick(this.sport, id), i = seq.indexOf(id), solo = !d.rot && !d.pose; if (n >= d.loop && (solo || i >= 0)) { n -= d.loop; if (solo) seq.push(id); } else if (i >= 0) seq.splice(i, 1); }

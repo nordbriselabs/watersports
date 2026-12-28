@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["landeskala", "welle", "welle2", "welle3", "welle4", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["landen", "welle", "welle2", "welle3", "welle4", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -897,54 +897,41 @@ BALKEN = """sport => { const e = document.getElementById('ruhe') || document.hea
 TREFFER = """([sport, spot, wind]) => { const draw = T.R.render, D = 1 / 60, o = {}, g = document.getElementById('guete'); T.R.render = () => {}; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', dir: null, start: 'wasser' });
   const run = n => { for (let i = 0; i < n; i++) { if (sport === 'wing') T.inp.pb = !T.P.air && T.P.foil < 0.5; T.advance(D); } }, satz = (lv, n, sagt) => { let sum = 0; for (const w of [0, 70, 140, 210]) { T.keys.Space = 0; T.cfg.sport = sport; (T.best[sport] ||= {}).xp = T.schwelle(lv); T.play(); run(700 + w); for (let i = 0; i < 300 && T.P.air; i++) run(1); T.keys.Space = 1; run(n); T.hud(0.01); o.vorher = g.textContent; T.keys.Space = 0; for (let i = 0; i < 40 && !T.P.air; i++) run(1); T.hud(0.01); o[sagt] = g.textContent; let h = 0; for (let i = 0; i < 900 && T.P.air; i++) { run(1); h = Math.max(h, T.P.maxh); } sum += h; } return +(sum / 4).toFixed(1); };
   o.knapp = satz(1, T.gruen - 7, 'sagtKnapp'); o.eins = satz(1, T.gruen, 'sagt'); o.zwoelf = satz(12, T.gruen, 'sagt'); T.best[sport].xp = 0; T.R.render = draw; return o; }"""
-# Landering: Nach einem Sprung bei Grün tippt der Spieler an der Stelle soll (null: gar nicht). Geprüft wird, was er davon hat, und dass Kite und Fahrt danach stimmen
-LANDEN = """([sport, spot, wind, opt, soll, trick, hub]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, out = []; T.landeHilfe = false; T.alle = true;
-  for (const warte of [540, 620, 700, 780]) { for (const k in T.keys) T.keys[k] = 0; T.inp.btn = T.inp.pb = false; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', dir: null, board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser', ...opt }); T.play(); const run = n => { for (let i = 0; i < n; i++) { if (sport === 'wing' && !T.P.air) T.inp.pb = T.P.foil < 0.5; T.advance(D); } T.inp.pb = false; };
-    run(warte); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 120 && (!T.P.air || T.P.hop); i++) run(1); if (!T.P.air) continue; if (hub) T.P.vy *= hub; if (trick) { run(10); T.choose(trick); }
-    const r = { h: 0, vy: 0, x: 0, da: 0, plan: 0, heli: false, down: 0 }, p0 = T.score; let tipp = 0; for (let i = 0; i < 1500 && T.P.air; i++) { const P = T.P; r.h = Math.max(r.h, P.maxh); r.vy = -P.vy; if (P.ls) { if (!r.da) { const v = Math.hypot(P.vx, P.vz) * 3.6, f = 0.5 * Math.min(1, Math.max(0, (v - 20) / 40)) + 0.5 * Math.min(1, Math.max(0, (P.maxh - 4) / 8)); r.plan = sport !== 'kite' || opt.board === 'foil' || P.pop ? 1.15 - 0.45 * f : 1.55 - 0.75 * f; } r.da += D; r.x = P.ls.x; if (soll !== null && !tipp && P.ls.x >= soll - 0.012) { T.keys.Space = 1; tipp = 1; } else if (tipp) T.keys.Space = 0; } if (P.K?.loop && P.K.art === 'heli') r.heli = true; run(1); }
-    T.keys.Space = 0; r.sturz = T.dead > 0; r.sagt = T.msg(); r.pkt = T.score - p0; r.u0 = Math.round(T.P.u * 3.6); r.laedt = false; for (let i = 0; i < 300; i++) { run(1); if (T.P.hz > 0) r.laedt = true; if (T.P.K?.down > 0) r.down++; } r.u = Math.round(T.P.u * 3.6); r.spaeter = !r.sturz && T.dead > 0; r.nan = !Number.isFinite(T.P.x + T.P.y + T.P.u); for (const k of ['h', 'vy', 'x', 'da', 'plan']) r[k] = +r[k].toFixed(2); out.push(r); }
-  T.landeHilfe = true; T.R.render = draw; T.cfg.board = 'twintip'; return out; }"""
-# Dasselbe mit dem Finger: Die Trickleiste macht Platz, der Knopf ist da, trägt den richtigen Namen und zählt, ebenso ein Tipp rechts ins Bild
-LANDEKNOPF = """([sport, wie]) => { const $ = i => document.getElementById(i), draw = T.R.render, bad = [], D = 1 / 60; T.R.render = () => {}; T.landeHilfe = false; for (const k in T.keys) T.keys[k] = 0; T.inp.btn = false; const e = document.createElement('style'); e.textContent = '*{transition:none!important}'; document.head.append(e);
-  Object.assign(T.cfg, { sport, spot: sport === 'kite' ? 'brouwersdam' : 'reschensee', wind: 25, light: 'tag', dir: null, board: 'twintip', kite: 'freeride', start: 'wasser' }); T.play(); const run = n => { for (let i = 0; i < n; i++) { T.advance(D); T.hud(D); } }; run(600); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 120 && !T.P.air; i++) run(1); if (sport !== 'kite') T.P.vy *= 1.7; for (let i = 0; i < 1200 && !T.P.ls && (T.P.air || i < 120); i++) run(1); if (!T.P.ls) bad.push('kein Landering');
-  else { run(6); const zu = n => getComputedStyle($(n)).visibility === 'hidden', id = sport === 'kite' ? 'lp' : 'act', b = $(id), q = b.getBoundingClientRect(), s = $('ring').getBoundingClientRect(), g = $('rt').getBoundingClientRect(), mitte = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-    T.draw(D); if (zu('ring')) bad.push('kein Ring'); if (!zu('skala')) bad.push('Sprungbalken im Bild'); { const r = $('rz').getBoundingClientRect(); if (Math.abs(r.width / s.width * 1.04 - (1 - T.P.ls.x)) > 0.08) bad.push('Ring falsch groß'); } if (!zu('tm')) bad.push('Trickleiste im Weg'); if (zu(id) || !b.contains(mitte)) bad.push('Knopf verdeckt'); if (b.scrollWidth > b.clientWidth + 1) bad.push('Text zu breit'); if (b.firstChild.data !== (sport === 'kite' ? 'Heliloop' : 'Landen')) bad.push('Knopf heißt ' + b.firstChild.data); if (g.left < 0 || g.right > innerWidth || g.top < 0 || g.bottom > innerHeight || s.left < 0 || s.right > innerWidth || s.top < 0) bad.push('Ring ragt hinaus'); if (Math.max(g.bottom, s.bottom) > q.top && Math.max(g.right, s.right) > q.left) bad.push('Ring über dem Knopf');
-    while (T.P.ls && T.P.ls.x < 0.48) run(1); const ziel = wie === 'knopf' ? b : $('c'), at = v => ziel.dispatchEvent(new PointerEvent(v, { pointerId: 7, pointerType: 'touch', clientX: innerWidth * 0.8, clientY: innerHeight * 0.35, bubbles: true, cancelable: true })); at('pointerdown'); run(1); if (T.P.ls?.w !== 'perfekt') bad.push('Tipp zählt nicht: ' + T.P.ls?.w); at('pointerup'); run(1); if ($('rt').textContent !== 'Perfekt!') bad.push($('rt').textContent); for (let i = 0; i < 600 && T.P.air; i++) run(1); if (T.dead > 0) bad.push('Sturz: ' + T.msg()); run(120); if (!zu('ring')) bad.push('Ring bleibt'); if (sport === 'kite' && b.firstChild.data !== 'Loop') bad.push('danach heißt er ' + b.firstChild.data); }
-  e.remove(); T.landeHilfe = true; T.R.render = draw; return bad; }"""
-def landeskala(page, errors):
-    for a in (["kite", "reschensee", 12, {}], ["kite", "brouwersdam", 18, {}], ["kite", "brouwersdam", 25, {}], ["kite", "reschensee", 33, {"kite": "c"}], ["kite", "reschensee", 12, {"board": "foil"}], ["kite", "reschensee", 25, {"board": "freestyle"}], ["kite", "brouwersdam", 25, {"board": "direct"}], ["wind", "reschensee", 25, {}], ["wing", "reschensee", 18, {}]):
-        flach = a[2] == 12 or a[3].get("board") == "freestyle" # hier kommt er nie auf 4 m
-        n = " ".join(map(str, a[:3])) + (" " + "".join(a[3].values()) if a[3] else ""); pkt = {}
-        for art, soll in (("perfekt", 0.5), ("sauber", 0.425), ("wackelt", 0.34), ("früh", 0.12), ("spät", 0.85), ("nie", None)):
-            rs = page.evaluate(LANDEN, [*a, soll, None, 1.7 if a[0] != "kite" else 0]); hoch = [r for r in rs if r["h"] >= 4.1 and r["da"] > 0.4]
-            print(f"Landen {n} {art}: {len(rs)} Sprünge, {[r['h'] for r in rs]} m, Ring {[(r['da'], r['plan']) for r in rs]} s, sinkt {[r['vy'] for r in rs]}, km/h {[(r['u0'], r['u']) for r in rs]}, {rs[0]['sagt'] if rs else ''}")
-            errors += [f"Landen {n} {art}: Unter 4 m muss er von selbst landen {r}" for r in rs if r["h"] < 3.9 and (r["da"] or r["sturz"] or r["heli"])]
-            errors += [f"Landen {n} {art}: Kein Ring trotz Höhe {r}" for r in rs if r["h"] > 4.3 and not r["da"]]
-            if flach: continue
-            if len(rs) < 2 or not hoch: errors.append(f"Landen {n} {art}: zu wenige hohe Sprünge {rs}"); continue
-            pkt[art] = sorted(r["pkt"] / r["h"] for r in hoch)[(len(hoch) - 1) // 2]
-            for r in hoch:
-                if r["sturz"] != (art in ("früh", "spät", "nie")) or r["spaeter"] or r["nan"] or r["laedt"]: errors.append(f"Landen {n} {art}: {r}")
-                if a[0] == "kite" and (r["down"] and not r["sturz"] or r["heli"] != (art in ("perfekt", "sauber", "wackelt") and a[3].get("board") != "freestyle")): errors.append(f"Landen {n} {art}: Heliloop oder Kite im Wasser {r}")
-                if art == "nie" and not 0.6 < r["da"] / r["plan"] < 1.4: errors.append(f"Landen {n}: Der Ring braucht {r['da']} statt {r['plan']} s")
-                if art == "nie" and r["x"] < 0.8: errors.append(f"Landen {n}: Der Ring schließt sich nicht {r}")
-                if "loop" in r["sagt"].lower(): errors.append(f"Landen {n} {art}: Der Heliloop zählt als Trick {r}")
-        if len(pkt) == 6 and not (pkt["sauber"] * 0.75 > pkt["wackelt"] > pkt["nie"] and pkt["perfekt"] > pkt["wackelt"] * 1.5): errors.append(f"Landen {n}: Punkte {pkt}")
-    for a in (["wind", "reschensee", 25, {}], ["wing", "reschensee", 18, {}]):
-        rs = page.evaluate(LANDEN, [*a, None, None, 0]); print(f"Landen {a[0]} flach: {[(r['h'], r['da'], r['sturz']) for r in rs]}")
-        errors += [f"Landen {a[0]}: Unter 4 m muss er von selbst landen {r}" for r in rs if r["h"] < 3.9 and (r["da"] or r["sturz"])]
-    for t in ("b", "l"):
-        rs = page.evaluate(LANDEN, ["kite", "reschensee", 25, {}, 0.5, t]); print(f"Landen mit Trick {t}: {[r['sagt'] for r in rs]}")
-        if any(r["sturz"] or r["spaeter"] or r["down"] or ("Backroll" if t == "b" else "Kiteloop") not in r["sagt"] for r in rs): errors.append(f"Landen mit Trick {t}: {rs}")
+# Landen: Ein Trick beginnt, wenn noch so viele Sekunden bis zum Wasser bleiben (99: gleich nach dem Absprung). Je später, desto schlechter die Landung
+LANDEN = """([sport, spot, wind, id, faelle, opt]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, out = []; T.alle = true;
+  for (const [zeit, heli] of faelle) for (const warte of [540, 660]) { for (const k in T.keys) T.keys[k] = 0; T.inp.btn = T.inp.pb = false; Object.assign(T.cfg, { sport, spot, wind, light: 'tag', dir: null, board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser', ...opt }); T.play(); const run = n => { for (let i = 0; i < n; i++) { if (sport === 'wing' && !T.P.air) T.inp.pb = T.P.foil < 0.5; T.advance(D); } T.inp.pb = false; };
+    run(warte); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 120 && (!T.P.air || T.P.hop); i++) run(1);
+    const r = { zeit, h: 0, vy: 0, heli: false, start: false }, p0 = T.score; for (let i = 0; i < 1500 && T.P.air; i++) { const P = T.P; r.h = Math.max(r.h, P.maxh); r.vy = -P.vy; if (id && !r.start && P.air > 0.15 && (zeit > 9 || P.vy < 0 && T.leftAir() < zeit)) { T.choose(id); r.start = true; } if (heli && !r.heli && T.heliGeht) { T.keys.Space = 1; run(1); T.keys.Space = 0; r.heli = P.heli && P.K.art === 'heli'; } else run(1); }
+    r.sturz = T.dead > 0; r.sagt = T.msg(); r.pkt = T.score - p0; r.laedt = false; r.down = 0; for (let i = 0; i < 300; i++) { run(1); if (T.P.hz > 0) r.laedt = true; if (T.P.K?.down > 0) r.down++; } r.spaeter = !r.sturz && T.dead > 0; r.nan = !Number.isFinite(T.P.x + T.P.y + T.P.u); r.art = r.sturz ? 'sturz' : (r.sagt.match(/(perfekt|wacklig) gelandet/) || [])[1] || 'sauber'; r.h = +r.h.toFixed(1); r.vy = +r.vy.toFixed(1); out.push(r); }
+  T.R.render = draw; T.cfg.board = 'twintip'; return out; }"""
+# Der Knopf am Handy: Kurz vor der Landung heißt er Heliloop, passt und zieht ihn, ebenso ein Tipp rechts ins Bild
+HELIKNOPF = """wie => { const $ = i => document.getElementById(i), draw = T.R.render, bad = [], D = 1 / 60; T.R.render = () => {}; for (const k in T.keys) T.keys[k] = 0; T.inp.btn = false; const e = document.createElement('style'); e.textContent = '*{transition:none!important}'; document.head.append(e); Object.assign(T.cfg, { sport: 'kite', spot: 'brouwersdam', wind: 18, light: 'tag', dir: null, board: 'twintip', kite: 'freeride', start: 'wasser' }); T.play();
+  const run = n => { for (let i = 0; i < n; i++) { T.advance(D); T.hud(D); } }; run(600); T.keys.Space = 1; run(T.gruen); T.keys.Space = 0; for (let i = 0; i < 1200 && !T.heliGeht; i++) run(1); if (!T.heliGeht) bad.push('kein Heliloop'); else { run(4); for (const id of ['lp', 'act']) { const b = $(id), q = b.getBoundingClientRect(); if (getComputedStyle(b).visibility === 'hidden' || b.hidden) { if (id === wie) bad.push(id + ' fehlt'); continue; } if (b.firstChild.data !== 'Heliloop') bad.push(id + ' heißt ' + b.firstChild.data); if (b.scrollWidth > b.clientWidth + 1) bad.push(id + ' zu eng'); if (id === wie && !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) bad.push(id + ' verdeckt'); }
+    const ziel = wie === 'bild' ? $('c') : $(wie), at = v => ziel.dispatchEvent(new PointerEvent(v, { pointerId: 7, pointerType: 'touch', clientX: innerWidth * 0.8, clientY: innerHeight * 0.35, bubbles: true, cancelable: true })); at('pointerdown'); run(1); at('pointerup'); run(1); if (!T.P.heli) bad.push('Tipp zählt nicht'); for (let i = 0; i < 600 && T.P.air; i++) run(1); if (T.dead > 0 || !T.msg().includes('Heliloop')) bad.push('Landung: ' + T.msg()); run(120); if (T.P.hz > 0 || T.P.air) bad.push('springt gleich wieder'); }
+  e.remove(); T.alle = true; T.R.render = draw; return bad; }"""
+def landen(page, errors):
+    ruf = ["sturz", "wacklig", "sauber", "perfekt"]
+    for a, faelle, muss in ((["kite", "brouwersdam", 18, "b"], [99, 0.9, 0.45, 0.3], {99: "perfekt", 0.3: "sturz"}), (["kite", "brouwersdam", 18, "o"], [99, 0.7], {99: "perfekt", 0.7: "sturz"}), (["kite", "brouwersdam", 25, "l"], [99], {99: "perfekt"}), (["wing", "reschensee", 18, "b"], [99, 1.2, 0.6, 0.35], {99: "perfekt", 0.35: "sturz"}), (["wind", "reschensee", 25, "t"], [99, 0.45, 0.3], {0.3: "sturz"}), (["wind", "reschensee", 25, "h"], [99, 0.4], {99: "perfekt", 0.4: "wacklig"})):
+        rs = page.evaluate(LANDEN, [*a, [[z, 0] for z in faelle], {}]); n = f"Landen {a[0]} {a[2]} {a[3]}"; print(n, [(r["zeit"], r["art"], r["pkt"]) for r in rs])
+        for r in rs:
+            if r["h"] > 1.5 and r["zeit"] in muss and r["art"] != muss[r["zeit"]] or r["zeit"] > 9 and ruf.index(r["art"]) < 2 or r["spaeter"] or r["nan"] or r["laedt"]: errors.append(f"{n}: {r}")
+        for i in range(2):
+            q = [ruf.index(r["art"]) for r in rs[i::2] if r["h"] > 1.5]
+            if q != sorted(q, reverse=True): errors.append(f"{n}: später angefangen darf nicht besser landen {rs[i::2]}")
+    for a in (["kite", "reschensee", 12, None], ["kite", "brouwersdam", 25, None], ["kite", "reschensee", 33, None], ["wing", "reschensee", 18, None], ["wind", "reschensee", 25, None]):
+        rs = page.evaluate(LANDEN, [*a, [[0, 0], [0, 1]], {}]); n = f"Landen {a[0]} {a[2]} ohne Trick"; print(n, [(r["art"], r["heli"], r["h"], r["vy"], r["pkt"]) for r in rs])
+        for r in rs:
+            if r["art"] != "sauber" or r["spaeter"] or r["nan"] or r["laedt"] or r["down"]: errors.append(f"{n}: {r}")
+        if a[0] == "kite" and not (all(r["heli"] and "Heliloop" in r["sagt"] and r["vy"] < 3 for r in rs[2:]) and not any(r["heli"] for r in rs[:2])): errors.append(f"{n}: Heliloop fehlt oder landet hart {rs}")
+        if a[0] != "kite" and any(r["heli"] for r in rs): errors.append(f"{n}: Heliloop ohne Kite {rs}")
+    for r in page.evaluate(LANDEN, ["kite", "reschensee", 25, None, [[0, 1]], {"board": "freestyle"}]):
+        if r["heli"] or r["art"] != "sauber": errors.append(f"Landen Freestyle: {r}")
     for w, h in ((390, 780), (320, 568), (844, 390), (667, 375)):
         page.set_viewport_size({"width": w, "height": h})
-        for sport in ("kite", "wing", "wind"):
-            for wie in ("knopf", "bild"):
-                for _ in range(3): # hebt ihn beim Laden eine Welle ab, war der Sprung zu flach für den Ring
-                    r = page.evaluate(LANDEKNOPF, [sport, wie])
-                    if r != ["kein Landering"]: break
-                if r: errors.append(f"Landeknopf {w}x{h} {sport} {wie}: {', '.join(r)}")
-    page.set_viewport_size({"width": 390, "height": 780}); print("Landeknopf geprüft")
+        for wie in ("lp", "bild"):
+            r = page.evaluate(HELIKNOPF, wie)
+            if r: errors.append(f"Heliknopf {w}x{h} {wie}: {', '.join(r)}")
+    page.set_viewport_size({"width": 390, "height": 780}); print("Landen geprüft")
 
 
 def skala(page, errors):
@@ -1178,7 +1165,7 @@ def main():
             r = page.evaluate(KITE45); print("Kitehöhe beim Passieren (ich, er):", r)
             if not r["luv"][0] > 45 > r["luv"][1] or not r["lee"][1] > 45 > r["lee"][0]: errors.append(f"45-Grad-Regel: {r}")
         if ARGS.teil in (None, "skala"): skala(page, errors)
-        if ARGS.teil in (None, "landeskala"): landeskala(page, errors)
+        if ARGS.teil in (None, "landen"): landen(page, errors)
         if ARGS.teil in (None, "kicker"): # Eine steile Welle ist eine Rampe: Bei Sturm geht es in Brouwersdam rund 20 m hoch, ohne Welle bleibt der Sprung, wie er war
             for spot, wind, art, board, (tief, hoch), spitze in (("brouwersdam", 33, "mit", "twintip", (13, 21), 20), ("brouwersdam", 33, "mit", "direct", (9, 18), 14), ("brouwersdam", 25, "mit", "twintip", (9.5, 14.5), 12), ("brouwersdam", 33, "ohne", "twintip", (4, 9.5), 0), ("brouwersdam", 33, "frueh", "twintip", (0, 3), 0), ("brouwersdam", 33, "gelb", "twintip", (1, 6), 0)):
                 r = page.evaluate(KICKER, [spot, wind, art, board]); da = [x for x in r if x["warte"] is not None]; hm = [x["h"] for x in da if art != "ohne" or not x["sagt"]] or [0]; schnitt = sum(hm) / len(hm); print(f"Kicker {spot} {wind} kn {board}, {art}{' (nur Sprünge, die auch zufällig keine Welle erwischen)' if art == 'ohne' else ''}: im Mittel {schnitt:.1f} m, höchstens {max(hm)} m, {r}")

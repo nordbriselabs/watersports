@@ -35,7 +35,6 @@ Die Logos liegen als Pfade in `js/intro-bilder.js`. `tools/build_intro.py` zeich
 | Kraft: Pumpen, Power | eigener Knopf | E |
 | Wenden oder Tricks öffnen | eigener Knopf | Q |
 | Trick im Sprung | Leiste unten antippen oder links wischen | 1 bis 6 |
-| Landen | „Landen“ oder „Heliloop“ tippen oder rechts ins Bild, wenn der Ring im Grünen ist | Leertaste, beim Kiten auch F |
 | Loop (Kiten) | Knopf ganz rechts unten, in Fahrt und im Sprung | F, im Sprung auch Leertaste |
 | Kamera | Symbol oben rechts, erscheint nach einem Tipp ins Bild | C |
 | Pause | Symbol oben rechts | Esc |
@@ -107,22 +106,20 @@ Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen
 
 ### Landen
 
-Kleine Sprünge landen von selbst, dort bleibt die Luftzeit für Tricks. War der Sprung 4 m hoch oder höher, zieht sich kurz vor dem Aufsetzen ein Ring über dem Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
+Wie die Landung wird, hängt am letzten Trick: Wie viel Zeit blieb danach noch bis zum Wasser? Es gibt keine Anzeige und keinen Extraknopf.
 
-| Ring | Landung | Punkte |
+| Trick | Landung | Punkte |
 |---|---|---|
-| Weißer Streifen | perfekt | 125 % |
-| Grün | sauber | 100 % |
-| Gelb | wacklig, 40 % langsamer | 50 % |
-| Rot oder nicht getippt | Sturz kopfüber | keine |
+| mindestens 0,45 s vorher fertig | perfekt | 125 % |
+| rechtzeitig fertig | sauber | 100 % |
+| gerade so fertig | wacklig, 35 % langsamer | 60 % |
+| noch mittendrin | Sturz kopfüber | keine |
 
-Je schneller du bist und je höher der Sprung war, desto schneller schließt sich der Ring (`ringzeit`). Beim Kiten lässt der Fahrer die Bar so weit los, dass er mit dem Ring unten ankommt. Tempo und Höhe zählen gleich viel: Bis 20 km/h und 4 m Höhe braucht er 1,55 s, ab 60 km/h und 12 m noch 0,8 s. Bei Sprüngen mit wenig Luftzeit (Windsurfen, Wingfoilen, Foilboard, Freestyle) sind es 1,15 bis 0,7 s, damit vorher Zeit für Tricks bleibt.
+Sprünge ohne Trick landen immer sauber, ebenso Hüpfer über Wellen und das Aerial auf der Welle. In der Trickleiste sind Tricks gelb, wenn es knapp wird, und ausgegraut, wenn sie nicht mehr aufgehen. Ein ausgegrauter Trick startet trotzdem noch, solange er gut ein Drittel seiner Zeit (`min`) hat, und endet dann oft im Sturz. Der Fahrer beeilt sich, wenn die Zeit knapp wird, aber höchstens auf 65 % von `min`. Vorgemerkte und gehaltene Tricks fängt er nur an, wenn sie noch aufgehen.
 
-Beim Kiten fliegt der Tipp einen **Heliloop**: Der Kite dreht einen engen Kreis hoch über dem Fahrer, trägt ihn und setzt ihn weich ab. Er geht ab Level 1 und zählt nicht als Trick. Mit dem Freestyle-Twintip im Flachwasser steht der Kite dafür zu tief, dort landet der Fahrer ohne Loop. Läuft noch ein Kiteloop, ersetzt der Heliloop ihn nicht, der Tipp zählt trotzdem.
+**Heliloop:** Beim Kiten wird im Sinkflug kurz vor der Landung aus „Loop“ der Heliloop. Der Kite dreht einen engen Kreis hoch über dem Fahrer und setzt ihn weich ab. Das bringt 150 Punkte und etwas mehr Zeit, auch für einen Trick, der noch läuft. Er geht ab Level 1. Wer den Kiteloop noch nicht hat, kann ihn im ganzen Sinkflug ziehen. Beim Freestyle im Flachwasser steht der Kite dafür zu tief.
 
-Bei Sprüngen unter 4 m (`LANDEHOCH`), bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keinen Ring. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange der Ring läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
-
-Regeln und Zeiten stehen in `js/skala.js` (`landung`, `ringzeit`, `LANDEHOCH`), den Ablauf führen `landePhase`, `abfangen` und `aufgesetzt`, das Bild `ringZeigen` (`js/game.js`). Den Test startet `--teil landeskala`. Alle anderen Tests landen von selbst (`T.landeHilfe`).
+Die Regeln stehen in `js/tricks.js` (`LANDUNG`, `Tricks.urteil`), die Folgen in `aufgesetzt` und `heliloop` (`js/game.js`). Den Test startet `--teil landen`.
 
 ### Kiten
 
@@ -132,7 +129,7 @@ Fällt der Kite ins Wasser, startet er von selbst wieder: Er dreht sich auf den 
 
 Nach einem Sturz sitzt du etwa zwei Sekunden im Wasser. Dann taucht der Kite durch die Powerzone ab und zieht dich aufs Board. Du fährst erst ein Stück nach Lee, bis das Board gleitet, danach auf Halbwind.
 
-Eine Landehilfe bremst den Fall aus hohen Sprüngen, das Landen selbst liegt bei dir.
+Eine Landehilfe bremst den Fall aus hohen Sprüngen. Den Trick musst du selbst rechtzeitig beenden.
 
 ### Kites und Boards
 
@@ -426,7 +423,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/jibe.js` | Halsen und Wenden beim Windsurfen und Wingfoilen als Bewegungsablauf |
 | `js/schwung.js` | Trägheit im Körper: Nachfedern, Kopf voraus, Blick, Atem, Gleichgewicht |
 | `js/body.js` | Körper: Netz über 27 Knochen, rechnet Gelenke aus wenigen Zielpunkten |
-| `js/skala.js` | Sprung-Skala und Landering: Zonen, Lauf des Zeigers, Farben, Regeln der Landung |
+| `js/skala.js` | Sprung-Skala: Zonen, Lauf des Zeigers, Farben |
 | `js/tricks.js` | Tricks je Sportart, Techniken zum Seitenwechsel, Ablauf in der Luft, Wertung |
 | `js/ragdoll.js` | Sturz: 13 Massepunkte, die fallen, eintauchen und auftreiben |
 | `assets/` | Fertige Fahrerfigur, Geländedaten der Reviere (`spots/`) |
@@ -663,7 +660,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, landeskala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, landen, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
