@@ -11,6 +11,7 @@ import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/
 import { H, Takt, Zwischen } from '../js/takt.js';
 import { wetter, wetterlicht, RUNDE, ZU, REGEN, NACH } from '../js/wetter.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo, TRIMM, HMIN } from '../js/wellenritt.js';
+import { beginneDownloop, beginneLoop, fliegeDownloop, fliegeLoop } from '../js/loops.js';
 import * as THREE from 'three';
 
 let bad = 0;
@@ -210,4 +211,15 @@ for (const [name, W] of [['wing', 942], ['kite', 900]]) {
 }
 
 process.exitCode = bad ? 1 : 0;
+{ // Kiteloops: Wind weht nach +x, der Kite steht seitlich am Fensterrand und fliegt nach oben
+  const D = 1 / 60, wind = new THREE.Vector3(1, 0, 0), werte = { R: 1, Z: 1 }, kite = ks => { const k = new THREE.Vector3(0.3, 0.6, 0.74 * ks).normalize(), h = new THREE.Vector3(0, 1, 0); h.addScaledVector(k, -h.dot(k)).normalize(); return { A: 12, ks, k, h, v: h.clone().multiplyScalar(6), T: 700, zp: 700, trim: 0.6, wx: 1, wz: 0 }; };
+  const straff = K => Math.abs(K.k.length() - 1) < 1e-6 && Math.abs(K.h.dot(K.k)) < 1e-6 && Number.isFinite(K.T);
+  for (const ks of [1, -1]) for (const art of [undefined, 'mega', 'heli', 'contra']) {
+    const K = kite(ks); beginneLoop(K, werte, art); let t = 0, gut = true, zug = 0; while (Math.abs(K.lt) < 6.2832 && t < 6) { fliegeLoop(K, D, { werte, C: 1, luft: wind.clone().multiplyScalar(9), wind, wms: 9 }); t += D; gut &&= straff(K); zug = Math.max(zug, K.T); }
+    ok(`Kiteloop ${art || 'normal'}, Seite ${ks}`, gut && t < 4 && Math.sign(K.lt) === (art === 'contra' ? -ks : ks) && zug <= 4200 && (art !== 'heli' || zug <= 1.1 * 85 * 9.81 + 1e-6), `Runde ${t.toFixed(1)} s, Zug bis ${zug.toFixed(0)} N`);
+  }
+  const fahre = halten => { const K = kite(1); beginneDownloop(K, werte, 9); let t = 0, gut = true, tief = 1; while (K.loop && t < 20) { fliegeDownloop(K, D, { werte, C: 1, luft: wind.clone().multiplyScalar(9), wl: 9, fahrt: 7, halten: t < halten, wendig: () => 1.5, zeit: t }); t += D; gut &&= straff(K); tief = Math.min(tief, K.k.y); } return { t, gut, tief, runden: Math.abs(K.lt), ende: !K.loop && !K.fahr }; };
+  const kurz = fahre(0), lang = fahre(4);
+  ok('Downloop: Tippen fliegt eine Runde, Halten hängt weitere an', kurz.gut && lang.gut && kurz.ende && lang.ende && lang.t > kurz.t + 1.5, `${kurz.t.toFixed(1)} und ${lang.t.toFixed(1)} s`); ok('Downloop: Der Kite bleibt über dem Wasser', kurz.tief > 0 && lang.tief > 0, `tiefster Punkt ${Math.min(kurz.tief, lang.tief).toFixed(2)}`);
+}
 console.log(bad ? `${bad} Fehler` : 'Alles in Ordnung');

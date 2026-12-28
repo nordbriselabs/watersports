@@ -27,7 +27,8 @@ import { Ragdoll } from './ragdoll.js';
 import { Foil, FLUEGEL } from './foil.js';
 import { Automatik, STUFE } from './qualitaet.js';
 import { Glanz } from './glanz.js';
-import { anstroemung, dreher, finne, grossBoe, kiteBeiwert } from './aero.js';
+import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, LINE, MASS, RHO } from './aero.js';
+import { ausFenster, beginneDownloop, beginneLoop, fliegeDownloop, fliegeLoop, insFenster, LOOPLAUF, loopR } from './loops.js';
 import { H, Takt, Zwischen } from './takt.js';
 import { TRICKS, TURNS, TURNS_D, TURNS_F, TURNS_W, TURNS_S, Tricks, rate, trick, stufe, spanne, STUFEN, LANDUNG } from './tricks.js';
 import { zeichne } from './tasten.js';
@@ -268,7 +269,7 @@ function splash(x, y, z, n, v) { for (let i = 0; i < n; i++) puff(x + rr(0.6), y
 // Punktkite an straffen Leinen: Er fliegt mit seiner Gleitzahl E gegen den Wind, den er selbst spürt. Seitlich bewegt ihn
 // v = W_quer + E * W_radial * h      (h: Richtung der Anströmkante, W: Wind relativ zum Fahrer)
 // Am Rand des Windfensters geht W_radial gegen null, dort bleibt er stehen. Gegen den Wind kommt er deshalb nie.
-const LINE = 22, MASS = 85, bau = () => KITE[cfg.kite], groessen = () => kf() ? bau().foil : bau().m[cfg.wind], ksize = () => groessen()[CHOICE.size.indexOf(cfg.size)], RHO = 1.22;
+const bau = () => KITE[cfg.kite], groessen = () => kf() ? bau().foil : bau().m[cfg.wind], ksize = () => groessen()[CHOICE.size.indexOf(cfg.size)];
 // Wirkung der Kitegröße. passung: 1 ist die passende für den Wind. Der Fahrer hält die Bar in jeder Größe etwa gleich, also zieht mehr Tuch stärker.
 // zuGross (0 bis 1): Bei viel Wind rutscht er mit dem Kite nach Lee, und in Böen wird der Zug zu viel. boeRing füllt P.ov je Sekunde, die Last wächst mit der Fläche
 // und dem Quadrat des Winds am Kite. Gegen den Wind lenken stemmt die Kante dagegen. zuKlein (0 bis 1): Bei wenig Wind zieht ein stehender kleiner Kite zu schwach für Tempo und Höhe, S-Kurven gleichen das aus
@@ -334,13 +335,13 @@ const landeZug = (K, ab) => P.zug && !P.air && !K.stall && !K.loop && !(dead > 0
 // vom Kite weg, zieht er an der richtigen Leine, dann geht es schneller. st.kap: wohin die Kappe zeigt, solange sie nicht an straffen Leinen steht
 const massstab = K => 0.8 * Math.sqrt(K.A / 12);
 function insWasser(K) {
-  K_.set(K.wx, 0, K.wz).normalize(); const sd = K.ks, b = beginn(insFenster(V(), K.k, sd), insFenster(V(), K.h, sd), LINE); K.nw = { b, sd, f: 0, u: 0, F: fallzeit(K.k.y, LINE) }; K.down = K.nw.F + b.T; K.loop = 0; K.fahr = false; K.stall = null; K.s = K.sv = K.nah = 0; P.sk = 0; absetzen();
+  const lee = V(K.wx, 0, K.wz).normalize(), sd = K.ks, b = beginn(insFenster(V(), K.k, lee, sd), insFenster(V(), K.h, lee, sd), LINE); K.nw = { b, sd, f: 0, u: 0, F: fallzeit(K.k.y, LINE) }; K.down = K.nw.F + b.T; K.loop = 0; K.fahr = false; K.stall = null; K.s = K.sv = K.nah = 0; P.sk = 0; absetzen();
 }
 function kiteStarten(K, dt, away) {
-  if (!K.nw) insWasser(K); const w = K.nw, z = zaeh(K.A, wKite(K)), an = !(dead > 0) && away < -0.25; K_.set(K.wx, 0, K.wz).normalize(); const f0 = w.f;
-  if (w.f < 1) w.f = Math.min(1, w.f + dt / w.F); else w.u = Math.min(1, w.u + dt / (w.b.T * z) * (an ? 1.5 : 1)); const B = startBahn(w.b, w.f, w.u), c = ausFenster(V(), B.c, w.sd), n = ausFenster(V(), B.n, w.sd), k = ausFenster(V(), B.k, w.sd); lP.copy(K.k);
+  if (!K.nw) insWasser(K); const w = K.nw, z = zaeh(K.A, wKite(K)), an = !(dead > 0) && away < -0.25, lee = V(K.wx, 0, K.wz).normalize(), f0 = w.f;
+  if (w.f < 1) w.f = Math.min(1, w.f + dt / w.F); else w.u = Math.min(1, w.u + dt / (w.b.T * z) * (an ? 1.5 : 1)); const B = startBahn(w.b, w.f, w.u), c = ausFenster(V(), B.c, lee, w.sd), n = ausFenster(V(), B.n, lee, w.sd), k = ausFenster(V(), B.k, lee, w.sd), vorher = K.k.clone();
   const x = P.x + k.x * LINE, y = P.y + 1 - 0.4 * (st.auf || 0), h = waves.height(x, P.z + k.z * LINE), boden = (h + tiefgang(craft.kite.rand, c, n, massstab(K)) - y) / LINE; k.y = f0 < 1 ? lerp(k.y, Math.max(k.y, boden), sstep(0.5, 1, w.f)) : lerp(k.y, Math.max(k.y, boden), sstep(0, 0.6, B.nass)); K.k.copy(k).normalize();
-  K.v.copy(K.k).sub(lP).multiplyScalar(LINE / dt); K.v.addScaledVector(K.k, -K.v.dot(K.k)); K.h.copy(n).addScaledVector(K.k, -n.dot(K.k)).normalize(); K.phi = Math.atan2(K.k.dot(kS), K.k.y); K.va = K.v.length(); K.turn = 0; K.po = 0; K.sheet = damp(K.sheet, 0.45, 5, dt);
+  K.v.copy(K.k).sub(vorher).multiplyScalar(LINE / dt); K.v.addScaledVector(K.k, -K.v.dot(K.k)); K.h.copy(n).addScaledVector(K.k, -n.dot(K.k)).normalize(); K.phi = Math.atan2(K.k.dot(kS), K.k.y); K.va = K.v.length(); K.turn = 0; K.po = 0; K.sheet = damp(K.sheet, 0.45, 5, dt);
   const steigt = sstep(w.b.auf, 1, w.u); K.d = damp(K.d, w.f < 1 ? 0 : w.sd * (0.35 + (an ? 0.4 : 0)) * (1 - steigt), 6, dt); K.T = damp(K.T, w.f < 1 ? 0 : 70 * sstep(w.b.an, w.b.auf, w.u) + 260 * steigt, 5, dt); K.down = Math.max(1e-3, w.F * (1 - w.f) + w.b.T * z * (1 - w.u));
   if (mode === 'play') { const z = P.z + k.z * LINE; if (f0 < 1 && w.f >= 1) { splash(x, h, z, 34, 3); snd.splash(0.5); } else if (B.nass > 0.5 && w.u > w.b.an && Math.random() < dt * 9) puff(x + rr(1.5), h + 0.1, z + rr(1.5), rr(1), 0.8 + Math.random(), rr(1), 0.1 + Math.random() * 0.2, 0.5); }
   st.kap = c; st.nass = B.nass; st.kd.copy(K.k); st.le.copy(n); P.kv = K.va / LINE; P.kt = K.T / 620; st.kn = cfg.wind; st.steer = damp(st.steer, K.d, 10, dt); st.sheet = K.sheet; st.slack = damp(st.slack, 0.32 * (1 - steigt) + 0.03, 4, dt); st.sl = damp(st.sl || 0, 0, 6, dt); st.nick = damp(st.nick || 0, 0, 5, dt);
@@ -358,7 +359,7 @@ function kiteSim(dt, ix, iy) {
   if (K.stall) sheet = K.stall === 'front' ? 0.75 : K.sz > 0.4 ? 0.12 : 0.8; /* er stellt die Bar selbst richtig */
   else if (P.ws && !P.air && P.ws.kite !== undefined) { tgt = P.ws.kite; lim = 1; sheet = clamp((P.ws.ab ? 0.85 : 0.4) - Math.max(0, K.T - 800) / 1800, 0.1, 0.85); }
   else if (P.mv && !P.air && P.mv.kite !== undefined) { tgt = P.mv.kite; lim = 1; sheet = clamp((P.mv.id[0] === 'f' ? 0.55 : 0.8) - Math.max(0, K.T - 700) / 1800, 0.1, 0.8); /* zieht er zu stark, Bar auf */ } // die Technik führt den Kite
-  else if (K.loop) { // volle Runde, die Bahn rechnet loopFly
+  else if (K.loop) { // volle Runde, die Bahn rechnet loops.js
     d = K.loop; sheet = 1; if (K.fahr && K.raus) { const t = Math.abs(K.lt); d = lerp(d, clamp(K.dm, -1, 1), sstep(K.lr - 1.4, K.lr - 0.2, t)); sheet = lerp(1, K.tr0, sstep(K.raus, K.lr, t)); } /* zum Ende hin geht die Bar auf und wieder gerade, sonst zuckt die Nase beim Weiterfliegen */ if (K.art === 'heli' && Math.abs(K.lt) > 6.2) { K.loop = 0; K.art = ''; K.lz = time; } else if (!K.fahr && Math.abs(K.lt) > 6.2) { K.loop = 0; P.loops++; P.after = 1.2; if (--P.ln > 0 || (inp.a || loopTaste()) && frei(trick(liste(), 'l')) && airLeft(P.y - waves.height(P.x, P.z)) > 1.4) startLoop(K); } }
   else if (P.air && P.hop) { sheet = 0.5; tgt = K.ks * 0.78; } // Hüpfer über einen Kamm: Der Kite bleibt, wo er beim Fahren steht
   else if (P.air) { sheet = P.vy > 0 ? lerp(0.5, cfg.wind > 30 ? 0.86 : 1, P.pw) : 0.8; lim = 1; const tti = P.vy < -0.5 ? Math.max(0, P.y - waves.height(P.x, P.z)) / -P.vy : 9; // Sekunden bis zum Wasser
@@ -372,7 +373,7 @@ function kiteSim(dt, ix, iy) {
     const cx = kH.crossVectors(K.h, kC).dot(K.k), a = Math.atan2(cx, K.h.dot(kC)); d = clamp(a * 1.25 - K.turn * 0.06, -lim, lim); }
   K.d = damp(K.d, d, lerp(4, 11, sstep(0, 0.4, nachLoop())), dt); /* nach einem Loop lässt er die Bar weich zurück */ K.sheet = damp(K.sheet, sheet, 9, dt);
   const E = lerp(4.9, 4.1, K.sheet) * bt.E * (1 - 0.2 * Math.abs(K.d)), C = lerp(0.07, 1.02, K.sheet ** 1.8) * bt.C * (1 - 0.12 * Math.abs(K.d)), n = 2, zug = 1 + 1.6 * Math.max(P.sk || 0, P.wz = Math.max(0, (P.wz || 0) - 0.35 * dt)) * sstep(0, 5, (K.v.dot(kS) * Math.cos(K.phi) - K.v.y * Math.sin(K.phi)) * K.ks); // S-Kurve und Anfahren nach der Wende: abwärts beschleunigt der Kite und reißt an, aufwärts nicht
-  if (K.stall) stallFly(K, dt); else if (K.loop) { K.s = K.sv = 0; if (K.fahr) downloop(K, dt, C); else loopFly(K, dt, C); } else for (let i = 0; i < n; i++) { const q = dt / n, v = kR.dot(K.k), pull = Math.max(0, v), slack = clamp(1 - v / 1.6, 0, 1); kT.copy(kR).addScaledVector(K.k, -v); // Querwind
+  if (K.stall) stallFly(K, dt); else if (K.loop) { K.s = K.sv = 0; if (K.fahr) fliegeDownloop(K, dt, { werte: bt, C, luft: kR, wl: wKite(K), fahrt: P.u, halten: loopTaste(), wendig, zeit: time }); else fliegeLoop(K, dt, { werte: bt, C, luft: kR, wind: wdir, wms }); } else for (let i = 0; i < n; i++) { const q = dt / n, v = kR.dot(K.k), pull = Math.max(0, v), slack = clamp(1 - v / 1.6, 0, 1); kT.copy(kR).addScaledVector(K.k, -v); // Querwind
     kC.set(0, -1, 0).addScaledVector(K.k, K.k.y); const tx = kH.copy(kT).multiplyScalar(1 - 0.75 * slack).addScaledVector(K.h, E * (1 - 0.35 * (K.ab || 0)) * pull).addScaledVector(kC, 0.9 * schwer(K) + 1.2 * slack / bt.D), ruhig = kS2.copy(kT).sub(tx).length(); /* so schnell strömt es im Gleichgewicht */ K.v.lerp(tx, 1 - Math.exp(-q / (0.22 * traege(K) + 0.3 * slack))); K.v.addScaledVector(K.k, -K.v.dot(K.k));
     kC.copy(kT).sub(K.v); K.va = Math.hypot(v, kC.length()); const df = slack ? 0 : anstroemung(v, kC.length()) - anstroemung(v, ruhig), da = P.hz ? Math.max(0, df) * 0.5 : P.air ? df * 0.5 : df /* beim Sprung führt der Fahrer den Kite, da fliegt er nicht frei */; K.da = damp(K.da || 0, clamp(da, -0.3, 0.5), 25, q); /* mehr oder weniger Anstellung als im Gleichgewicht */ const cz = kiteBeiwert(C, K.da, KB); K.ab = cz.ab; K.k.addScaledVector(K.v, q / LINE).normalize();
     K.turn = wendig(K) * K.d; // nur ein Kite, der fliegt, dreht: immer auf einem Bogen. Ohne Zug auf den Leinen kommt die Lenkung kaum an
@@ -780,43 +781,9 @@ function landed(H, T, seq, aerial = false) { // aerial: wieder auf derselben Wel
 }
 let zuletzt = '';
 const calm = () => { for (const n of ['grab', 'off', 'one', 'hang', 'shove', 'foot', 'ral', 'pass', 'hf', 'spinB', 'flipB', 'kante']) st[n] = 0; };
-// Kiteloop: Der Kite fliegt einen Kreis mit festem Radius, der zur Kitegröße passt. Die Nase zeigt immer entlang der Bahn.
-// Der Kreis startet dort, wo der Kite gerade ist, und wandert mit dem Wind in die Powerzone.
-const loopR = K => 2.3 * Math.sqrt(K.A) * bau().R * ({ mega: 1.3, heli: 0.42 }[K.art] || 1), lC = V(), lE = V(), lP = V();
-function startLoop(K, art) { K.art = art; K.fahr = false; const rho = loopR(K) / LINE; K.loop = art === 'contra' ? -K.ks : K.ks; K.lt = 0; K.lv = Math.max(15, K.v.length()); K.lc = V().crossVectors(K.k, K.h).multiplyScalar(K.loop * Math.sin(rho)).addScaledVector(K.k, Math.cos(rho)).normalize(); snd.whoosh(); }
-function loopFly(K, dt, C) {
-  const R = loopR(K), rho = R / LINE, wl = wms, vr = Math.max(kR.dot(K.k), wl * 0.45); K.lv = damp(K.lv, clamp((17 + vr * 2.7) * (1.32 - 0.5 * K.k.y), 20, 48), 7, dt); /* abwärts durch die Powerzone am schnellsten, oben am langsamsten */ const a = K.lv / R * dt; lP.copy(K.k);
-  kQ.setFromAxisAngle(K.lc, K.loop * a / Math.cos(rho * 0.5)); K.k.applyQuaternion(kQ);
-  const vor = 0.16; lC.copy(wdir).multiplyScalar(0.66); lC.y = K.art === 'mega' ? 0.66 * Math.tan(0.16 + rho) : 0.74; /* beim Megaloop taucht er bis auf Höhe des Fahrers */ if (K.art === 'heli') { lC.copy(wdir).multiplyScalar(0.4); lC.y = 0.92; } /* der Heliloop bleibt klein und hoch über dem Fahrer */ lC.x += -wdir.z * K.loop * vor; lC.z += wdir.x * K.loop * vor; lC.normalize().sub(K.lc); const l = lC.length(), m = Math.min(l, 13 / LINE * dt * Math.min(1, 0.25 + Math.abs(K.lt))); if (l > 1e-4) { lE.copy(K.lc); K.lc.addScaledVector(lC, m / l).normalize(); K.k.add(lC.copy(K.lc).sub(lE)); }
-  lE.copy(K.k).addScaledVector(K.lc, -K.k.dot(K.lc)).normalize(); K.k.copy(K.lc).multiplyScalar(Math.cos(rho)).addScaledVector(lE, Math.sin(rho)); K.v.copy(K.k).sub(lP).multiplyScalar(LINE / dt); K.v.addScaledVector(K.k, -K.v.dot(K.k));
-  K.h.lerp(lE.copy(K.v).normalize(), 1 - Math.exp(-dt * 14)); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); K.turn = K.loop * K.lv / R; K.lt += K.turn * dt; K.va = Math.hypot(vr, K.lv); K.T = damp(K.T, Math.min(4200, 0.5 * RHO * K.A * C * K.va * K.va * LOOPP * (K.art === 'mega' ? 1.2 : 1) * bau().Z * lerp(0.3, 1, sstep(0.95, 0.6, K.k.y))), 14, dt); if (K.art === 'heli') K.T = Math.min(K.T, 1.1 * MASS * G); /* er trägt ihn, reißt ihn aber nicht wieder hoch */
-}
-// Downloop in Fahrt: eine durchgehend glatte Bahn. Der Kite fliegt aus seinem Platz am Fensterrand los, der Kreis wandert dabei ein Stück in die Powerzone und auf der letzten halben
-// Runde zurück, sodass der Kite dort herauskommt, wo er weiterfliegt, mit der Nase schon richtig. Der Weg des Kreises bleibt kurz, sonst schnipst die Nase an den Umkehrstellen herum. Gerechnet wird im Windfenster des Fahrers (x nach Lee, y hoch, z zur Fahrtseite), denn der Fahrtwind dreht es nach vorn.
-// K.lv: Tempo des Kites selbst, nicht das auf dem Kreis, K.lr: Winkel bis zum Ende der letzten Runde, K.raus: ab diesem Winkel geht es zurück (0: noch nicht). Mitten des Kreises: K.c0 am Anfang, K.cp in der Powerzone, K.c1 am Ende
 const wendig = K => (P.hz ? 1.6 : P.mv?.kite !== undefined || P.ws?.kite !== undefined ? 1.7 : P.jibe ? 1.15 : 0.7 + 0.9 * (P.sk || 0)) / Math.sqrt(K.A) * bau().T * Math.min(K.va + 4 * (P.sk || 0), K.v.length() + 4 + 5 * (P.sk || 0)) * lerp(0.3, 1, sstep(0, 90, K.T)); // Drehrate bei vollem Einschlag
-const downR = K => 0.7 * loopR(K), LPOW = V(0.3, 0.5, 0.81).normalize(), LPARK = V(0.25, 0.675, 0.695).normalize(), lA = V(), lB = V(), lT = V(), lZ = V();
-const insFenster = (a, v, sd) => a.set(v.x * K_.x + v.z * K_.z, v.y, (v.z * K_.x - v.x * K_.z) * sd), ausFenster = (a, v, sd) => { const { x, y, z } = v; return a.set(K_.x * x - K_.z * z * sd, y, K_.z * x + K_.x * z * sd); }, K_ = V();
-const kante = (a, k) => a.copy(K_).negate().addScaledVector(k, K_.dot(k)).normalize(); // Nase zum Fensterrand
-function startDownloop(K) {
-  K.art = ''; K_.set(K.fx = K.wx, 0, K.fz = K.wz).normalize(); const sd = K.ks, rho = downR(K) / LINE, mitte = (a, k, h, r = rho) => a.crossVectors(k, h).multiplyScalar(K.loop * Math.sin(r)).addScaledVector(k, Math.cos(r)); K.loop = sd; K.fahr = true; K.lt = 0; K.raus = 0; K.dm = sd; K.lsd = sd; K.lv = K.v.length(); K.T0 = clamp(Math.max(K.T, 0.85 * (K.zp || 0) * sstep(1.5, 5.5, wKite(K))), 250, 1100); /* gemessen am Zug in ruhiger Fahrt: Auch aus dem Stand oder einem Windloch heraus zieht der Loop richtig */ K.tr0 = K.trim ?? 0.6;
-  K.erst = true; K.lc = mitte(V(), K.k, K.h, rho * LOOPENG).normalize(); K.c0 = insFenster(V(), K.lc, sd); K.cp = V().lerpVectors(K.c0, LPOW, 0.6).normalize(); { const y = Math.max(K.cp.y, Math.sin(rho + 0.22)), q = Math.sqrt((1 - y * y) / (1 - K.cp.y * K.cp.y)); K.cp.set(K.cp.x * q, y, K.cp.z * q); } /* große Kites fliegen größere Kreise: hoch genug, dass das Flügelende nicht ins Wasser kommt */ ausFenster(lA, LPARK, sd); K.c1 = insFenster(V(), mitte(lB, lA, kante(lT, lA)).normalize(), sd);
-  kante(lT, K.k); K.lr = 6.2832 - clamp(K.loop * Math.atan2(lE.crossVectors(lT, K.h).dot(K.k), lT.dot(K.h)), -1.2, 1.2); snd.whoosh(); // zeigt die Nase anfangs schon weiter, ist die Runde kürzer
-}
-function downloop(K, dt, C) {
-  K.fx = damp(K.fx, K.wx, 2.5, dt); K.fz = damp(K.fz, K.wz, 2.5, dt); K_.set(K.fx, 0, K.fz).normalize(); /* geglättet: Schlägt das Board auf eine Welle, springt der Fahrtwind, der Kite soll das nicht mitmachen */ const wl = wKite(K); let t = Math.abs(K.lt); const rho = downR(K) / LINE * (K.erst ? lerp(LOOPENG, 1, sstep(0, 2.8, t)) : 1); /* er kippt eng über die Flügelspitze ab und holt dann aus */ if (!K.raus && t > Math.PI && !loopTaste()) { if (t < 4.2) K.raus = t; } /* erst spät losgelassen: eine Runde fliegt er noch */
-  if (!K.raus && t >= K.lr) { t -= K.lr; K.lr = 6.2832; K.c0.copy(K.cp); K.lt = K.loop * t; K.erst = false; }
-  const rest = K.raus ? sstep(0, 1.7, K.lr - t) : 1; ausFenster(lZ, (K.raus ? lA.lerpVectors(K.cp, K.c1, sstep(K.raus, K.lr, t)) : lA.lerpVectors(K.c0, K.cp, sstep(0, Math.PI, t))).normalize(), K.lsd);
-  const zone = sstep(0, 0.5, K.k.dot(K_)); /* 0 am Fensterrand, 1 tief in der Powerzone */ K.lv = damp(K.lv, lerp(8, Math.min(clamp(2.6 * wl, 12, 19) * (1.22 - 0.45 * K.k.y) * (0.9 + 0.2 * zone), 5.6 * downR(K)), rest), lerp(6, 4, rest), dt); /* am Rand kippt er langsam an, unten durch die Powerzone ist er am schnellsten */ lP.copy(K.k);
-  /* Der Kreis bewegt sich mit. So schnell auf dem Kreis, dass der Kite insgesamt genau K.lv fliegt */ lE.crossVectors(K.lc, K.k).multiplyScalar(K.loop).normalize(); lC.copy(lZ).sub(K.lc).multiplyScalar(LINE / dt); const q = lE.dot(lC), um = Math.max(0.3 * K.lv, -q + Math.sqrt(Math.max(0, q * q - lC.lengthSq() + K.lv * K.lv))), a = um / (LINE * Math.sin(rho)) * dt;
-  kQ.setFromAxisAngle(K.lc, K.loop * a); K.k.applyQuaternion(kQ); K.k.add(lC.multiplyScalar(dt / LINE)); K.lc.copy(lZ); lE.copy(K.k).addScaledVector(K.lc, -K.k.dot(K.lc)).normalize(); K.k.copy(K.lc).multiplyScalar(Math.cos(rho)).addScaledVector(lE, Math.sin(rho));
-  K.v.copy(K.k).sub(lP).multiplyScalar(LINE / dt); K.v.addScaledVector(K.k, -K.v.dot(K.k)); K.h.lerp(lE.copy(K.v).normalize(), (1 - Math.exp(-dt * 14)) * sstep(1, 8, K.v.length())); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); K.turn = K.loop * a / dt; K.lt += K.loop * a;
-  const vr = Math.max(kR.dot(K.k), wl * 0.45), fahrt = lerp(LOOPFAHRT, 1, sstep(1.7, 0.7, P.u / wl)), zieh = K.zh = sstep(0.05, 0.45, K.k.dot(K_)) * sstep(0.85, 0.45, K.k.y); /* tief im Fenster und unten zieht er */ K.va = Math.hypot(vr, K.lv); K.dm = clamp(K.turn / wendig(K), -1.8, 1.8); /* so weit müsste er dafür lenken */ /* Zug: abwärts durch die Powerzone am stärksten, aber nie weg. Je schneller das Board im Vergleich zum Wind fährt, desto weniger schiebt der Loop */
-  K.T = damp(K.T, Math.min(4200, Math.max(K.T0 * (0.72 + LOOPZUG * zieh * fahrt * bau().Z), 0.5 * RHO * K.A * C * K.va * K.va * 0.42 * sstep(1.7, 0.7, P.u / wl) * bau().Z * lerp(0.3, 1, sstep(0.95, 0.6, K.k.y)))), 6, dt);
-  if (K.raus && Math.abs(K.lt) >= K.lr) { K.loop = 0; K.fahr = false; K.d = K.dm; K.trim = K.tr0; /* die Bar steht wieder wie vor dem Loop, sonst fehlte danach sekundenlang der Zug */ K.lz = time; }
-}
-const LOOPZUG = 1, LOOPFAHRT = 0.7, LOOPENG = 0.5, LOOPLAUF = 0.25; // Downloop in Fahrt. LOOPZUG: so viel mehr zieht der Kite unten in der Powerzone als vor dem Loop. LOOPFAHRT: so viel davon bleibt, wenn das Board schon schneller fährt als der Wind. LOOPENG: Am Anfang ist der Kreis so viel enger
-const LOOPP = 0.65; // Zug, am stärksten unten in der Powerzone
+// Loops (js/loops.js): Hier kommen Kite, Wind, Fahrt und Ton dazu
+const startLoop = (K, art) => { beginneLoop(K, bau(), art); snd.whoosh(); }, startDownloop = K => { beginneDownloop(K, bau(), wKite(K)); snd.whoosh(); };
 const late = () => tip('Dafür bist du schon zu tief', 1);
 function kiteAir(dt, y0, ix, iy) {
   const K = P.K, k = K.k, h0 = P.y - y0; P.air += dt; P.nl = P.nx = P.nz = 0; /* in der Luft rutscht nichts */ if (P.pr && !P.hop) { if (heliGeht()) heliloop(); else if (!P.K.loop || K.art !== 'heli') P.lq = true; } if (P.lq && !K.loop && P.air > 0.12) { P.lq = false; const d = P.ld; P.ld = null; if (!d && !frei(trick(liste(), 'l'))) nachLevel('l'); else if (P.vy < 0 && airLeft(h0) < 0.55) tip('Für den Loop bist du zu tief', 1.2); else startLoop(K, d?.art); } P.after = Math.max(0, (P.after || 0) - dt);
@@ -825,7 +792,7 @@ function kiteAir(dt, y0, ix, iy) {
   if (kf() && P.foil > 0.5 && P.u < 5.6) { P.vx += Math.sin(P.yaw) * 6 * dt; P.vz += Math.cos(P.yaw) * 6 * dt; } // Landehilfe: genug Fahrt, um wieder aufs Foil zu kommen
   if (P.ae && !K.loop) mitWelle(dt);
   const h = P.y - y0; P.maxh = Math.max(P.maxh, P.y - Math.max(y0, P.y0 - 1));
-  { const v0 = P.heli ? -HELISINK : runde ? Math.max(-5, -h / ((6.28 - Math.abs(K.lt)) * loopR(K) / K.lv + 0.5)) : -5 * bau().B; // im Loop reicht die Höhe bis zum Ende der Runde
+  { const v0 = P.heli ? -HELISINK : runde ? Math.max(-5, -h / ((6.28 - Math.abs(K.lt)) * loopR(K, bau()) / K.lv + 0.5)) : -5 * bau().B; // im Loop reicht die Höhe bis zum Ende der Runde
     if (P.vy < v0) P.vy += Math.min(K.loop ? 30 : 18, (v0 - P.vy) * 6) * dt; if (runde) shake = Math.max(shake, clamp(K.T / 4200, 0, 1) * 0.32); } // Landehilfe im einfachen Modus: Der Kite fängt dich ab
   if (!P.hop || P.tk.rot || P.tk.pos) { if (!craft.direct) P.tw = false; P.umst = 0; P.mv = null; P.jibe = 0; } stance(dt); /* im Sprung stellt er sich wieder normal hin */ const soon = P.vy < 0 && h < 3.2; tricks(dt, ix, iy); if (runde) P.tk.ruhe = 0;
   if (P.vy < 0 && !P.hop) P.yaw += clamp(wrap(Math.atan2(P.vx, P.vz) - P.yaw), -1, 1) * dt * 1.6; // zur Landung vor den Wind
@@ -912,13 +879,14 @@ function wellenritt(dt, ix, y0) {
 }
 // Der Kite schwebt auf der Welle mit: Fahrer und Kite treiben gleich schnell mit dem Wind, die Leinen sind fast lose. Der Wave-Kite bleibt dabei ruhig oben stehen (KITE.D, Driften mit loser Leine).
 // Andere sacken ab, bis die Leinen lose hängen, und fangen sich mit einem Ruck (P.wv.ruck), je schlechter sie driften, desto stärker. Beim Laden für den Sprung führt ihn der Zeiger in den Zenit
+const hin = V();
 function schweben(dt) {
   const K = P.K, r = P.wv, u = 1 - clamp((bau().D - 0.7) / 1.5, 0, 1); inp.zug = inp.loop = false; P.lw = 0; P.ov = 0; r.q += dt * 1.15; const lo = u * (0.5 - 0.5 * Math.cos(r.q)), ruck = r.ruck = P.hz ? 0 : u * Math.max(0, Math.sin(r.q + 2.6)) ** 6; /* kurz nachdem er am tiefsten war */
   K.wx = damp(K.wx, wdir.x, 4, dt); K.wz = damp(K.wz, wdir.z, 4, dt); K.wg = 1; const l = Math.hypot(K.wx, K.wz) || 1; kS.set(-K.wz / l, 0, K.wx / l); K.ks = -r.s; K.phi = Math.atan2(K.k.dot(kS), K.k.y);
   if (P.hz) { const p = kiteSoll(K), t = 0.32; kH.copy(kS).multiplyScalar(Math.cos(t) * Math.sin(p)).addScaledVector(wdir, Math.sin(t)); kH.y = Math.cos(t) * Math.cos(p); }
   else { const az = windYaw() + clamp(leeOff(), -1.1, 1.1) * 0.45 + 0.05 * Math.sin(time * 0.7) + 0.16 * P.yr, el = 0.86 + 0.04 * Math.sin(time * 1.1) - 0.34 * lo; kH.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); }
-  lE.copy(kH).normalize().sub(K.k).multiplyScalar(LINE * (P.hz ? 4 : 1.5)); const m = lE.length(), max = P.hz ? 22 : 9; if (m > max) lE.multiplyScalar(max / m); K.v.lerp(lE, 1 - Math.exp(-dt * (P.hz ? 9 : 3.5))); K.v.addScaledVector(K.k, -K.v.dot(K.k)); K.k.addScaledVector(K.v, dt / LINE).normalize();
-  lE.set(-wdir.x * 0.35, 1, -wdir.z * 0.35).addScaledVector(K.v, 0.07); K.h.lerp(lE.normalize(), 1 - Math.exp(-dt * 4)); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); K.va = 8 + K.v.length(); K.turn = 0; K.d = damp(K.d, clamp(K.v.dot(kS) * 0.07, -0.5, 0.5), 5, dt); K.sheet = damp(K.sheet, P.hz ? 0.6 : 0.3, 5, dt);
+  hin.copy(kH).normalize().sub(K.k).multiplyScalar(LINE * (P.hz ? 4 : 1.5)); const m = hin.length(), max = P.hz ? 22 : 9; if (m > max) hin.multiplyScalar(max / m); K.v.lerp(hin, 1 - Math.exp(-dt * (P.hz ? 9 : 3.5))); K.v.addScaledVector(K.k, -K.v.dot(K.k)); K.k.addScaledVector(K.v, dt / LINE).normalize();
+  hin.set(-wdir.x * 0.35, 1, -wdir.z * 0.35).addScaledVector(K.v, 0.07); K.h.lerp(hin.normalize(), 1 - Math.exp(-dt * 4)); K.h.addScaledVector(K.k, -K.h.dot(K.k)).normalize(); K.va = 8 + K.v.length(); K.turn = 0; K.d = damp(K.d, clamp(K.v.dot(kS) * 0.07, -0.5, 0.5), 5, dt); K.sheet = damp(K.sheet, P.hz ? 0.6 : 0.3, 5, dt);
   K.T = damp(K.T, P.hz ? 420 + 480 * P.load : 150 + 40 * Math.sin(time * 1.3) - 110 * lo + 620 * ruck, P.hz ? 6 : 9, dt); K.s = damp(K.s || 0, P.hz ? 0 : 1.1 * lo * (1 - ruck), 5, dt); K.sv = K.nah = K.po = K.da = 0; K.stall = null; K.ps = undefined; K.trim = 0.6; if (ruck > 0.5 && !(r.zug > time)) { r.zug = time + 2; snd.zug(0.35); }
   st.kd.copy(K.k); st.le.copy(K.h); P.kv = K.v.length() / LINE; P.kt = K.T / 620; st.kn = cfg.wind; st.steer = damp(st.steer, K.d, 10, dt); st.sheet = K.sheet; st.slack = damp(st.slack, P.hz ? 0.03 : 0.1 + 0.25 * lo, 5, dt); st.sl = damp(st.sl || 0, K.s, 8, dt); st.nick = damp(st.nick || 0, 0.12 * lo, 5, dt);
 }
