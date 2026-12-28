@@ -107,7 +107,7 @@ Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen
 
 ### Landen
 
-Kurz vor dem Aufsetzen zieht sich ein Ring über dem Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
+Kleine Sprünge landen von selbst, dort bleibt die Luftzeit für Tricks. War der Sprung 4 m hoch oder höher, zieht sich kurz vor dem Aufsetzen ein Ring über dem Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
 
 | Ring | Landung | Punkte |
 |---|---|---|
@@ -116,11 +116,11 @@ Kurz vor dem Aufsetzen zieht sich ein Ring über dem Fahrer zusammen, durch Rot,
 | Gelb | wacklig, 40 % langsamer | 50 % |
 | Rot oder nicht getippt | Sturz kopfüber | keine |
 
-Je schneller du bist und je höher der Sprung war, desto schneller schließt sich der Ring (`ringzeit`). Beim Kiten lässt der Fahrer die Bar so weit los, dass er mit dem Ring unten ankommt. Tempo und Höhe zählen gleich viel: Bis 20 km/h und 2 m Höhe braucht er 1,55 s, ab 60 km/h und 12 m noch 0,8 s. Bei Sprüngen mit wenig Luftzeit (Windsurfen, Wingfoilen, Foilboard, Freestyle) sind es 1,15 bis 0,7 s, damit vorher Zeit für Tricks bleibt.
+Je schneller du bist und je höher der Sprung war, desto schneller schließt sich der Ring (`ringzeit`). Beim Kiten lässt der Fahrer die Bar so weit los, dass er mit dem Ring unten ankommt. Tempo und Höhe zählen gleich viel: Bis 20 km/h und 4 m Höhe braucht er 1,55 s, ab 60 km/h und 12 m noch 0,8 s. Bei Sprüngen mit wenig Luftzeit (Windsurfen, Wingfoilen, Foilboard, Freestyle) sind es 1,15 bis 0,7 s, damit vorher Zeit für Tricks bleibt.
 
 Beim Kiten fliegt der Tipp einen **Heliloop**: Der Kite dreht einen engen Kreis hoch über dem Fahrer, trägt ihn und setzt ihn weich ab. Er geht ab Level 1 und zählt nicht als Trick. Mit dem Freestyle-Twintip im Flachwasser steht der Kite dafür zu tief, dort landet der Fahrer ohne Loop. Läuft noch ein Kiteloop, ersetzt der Heliloop ihn nicht, der Tipp zählt trotzdem.
 
-Sprünge unter 2 m enden nie im Sturz, sie wackeln höchstens. Unter 1,2 m, bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keinen Ring. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange der Ring läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
+Bei Sprüngen unter 4 m (`LANDEHOCH`), bei Hüpfern über Wellen und beim Aerial auf der Welle gibt es keinen Ring. Hebt eine Welle das Board an, bevor Grün vorbei ist, wackelt es nur. Solange der Ring läuft, geht die Zeit etwas langsamer, die Trickleiste macht Platz und der Knopf zieht keinen Kiteloop mehr.
 
 Regeln und Zeiten stehen in `js/skala.js` (`landung`, `ringzeit`, `LANDEHOCH`), den Ablauf führen `landePhase`, `abfangen` und `aufgesetzt`, das Bild `ringZeigen` (`js/game.js`). Den Test startet `--teil landeskala`. Alle anderen Tests landen von selbst (`T.landeHilfe`).
 

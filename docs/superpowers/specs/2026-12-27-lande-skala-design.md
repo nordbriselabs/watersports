@@ -22,6 +22,10 @@ Nicht jede Landung soll sitzen. Der Spieler muss etwas treffen, ähnlich wie bei
 
 Der Auftraggeber wollte die Landung anders dargestellt als den Absprung, und schneller bei mehr Tempo und Höhe. Statt des Balkens zieht sich jetzt ein Ring zusammen. Er steht dicht über dem Fahrer: Der Blick bleibt bei ihm, und nichts verdeckt ihn. Zonen und Folgen sind gleich geblieben. Die Laufzeit rechnet `ringzeit` aus Tempo und Höhe, beide zählen je zur Hälfte.
 
+## Nachtrag: Erst ab 4 m
+
+Trick und Ring zugleich waren bei kleinen Sprüngen zu schwer. Den Ring gibt es jetzt nur, wenn der Sprung mindestens 4 m hoch war. Alles darunter landet von selbst. Das ersetzt die Grenzen von 2 m und 1,2 m oben.
+
 ## Verworfen
 
 - Eigener Landeloop (Downloop durch die Powerzone) neben dem Heliloop: Zwei Loops auf einem Knopf müsste man erst unterscheiden lernen.

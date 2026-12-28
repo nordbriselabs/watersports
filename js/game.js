@@ -32,7 +32,7 @@ import { H, Takt, Zwischen } from './takt.js';
 import { TRICKS, TURNS, TURNS_D, TURNS_F, TURNS_W, TURNS_S, Tricks, rate, trick, stufe, spanne, STUFEN } from './tricks.js';
 import { zeichne } from './tasten.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo as rittTempo, TRIMM } from './wellenritt.js';
-import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone, landung, sinkzeit, ruecke, ringzeit, LANDEAB } from './skala.js';
+import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone, landung, sinkzeit, ruecke, ringzeit, LANDEAB, LANDEHOCH } from './skala.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G = 9.81, UP = V(0, 1, 0), sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -697,7 +697,7 @@ let landeHilfe = false, rgT = 0, rgX = 0, rgS = '', rgA = ''; const LANDETEXT = 
 const heliGeht = () => !!craft.kite && !P.pop, landet = () => !!P.ls && imSprung(); // beim Freestyle steht der Kite dafür zu tief
 function landePhase(dt, y0) {
   if (!imSprung() || P.ae || mode !== 'play' || fly || landeHilfe) return; if (P.air < 0.05) { P.gm = 4.5; P.gy = P.vy; } P.gm = damp(P.gm, clamp((P.gy - P.vy) / dt, 0, G), 5, dt); P.gy = P.vy; /* so stark zieht es ihn gerade wirklich nach unten: Am Kite ist das viel weniger als im freien Fall */ const h = Math.max(0, P.y - y0), g = craft.kite ? Math.max(0.2, P.gm) : P.ga || G, t = sinkzeit(h, P.vy, g, craft.kite ? 5 * bau().B : 99);
-  let T; if (!P.ls) { if (P.air < 0.35 || t > (T = ringzeit(Math.hypot(P.vx, P.vz), P.maxh, !heliGeht() || kf())) || h + Math.max(0, P.vy) ** 2 / 2 / g < LANDEAB) return; P.ls = { x: 0, w: '', T, rest: T }; }
+  let T, ganz; if (!P.ls) { if (P.air < 0.35 || t > (T = ringzeit(Math.hypot(P.vx, P.vz), P.maxh, !heliGeht() || kf())) || (ganz = h + Math.max(0, P.vy) ** 2 / 2 / g) < LANDEAB || Math.max(P.maxh, ganz) < LANDEHOCH) return; P.ls = { x: 0, w: '', T, rest: T }; }
   if (!P.ls.w) { const L = P.ls; if (craft.kite) { L.rest = Math.max(0, L.rest - dt); L.x = 1 - L.rest / L.T; } /* der Kite trägt mal mehr, mal weniger: Der Ring läuft gleichmäßig, und kiteAir bringt ihn dazu passend herunter */ else L.x = ruecke(L.x, t, dt); if (P.pr) abfangen(); } P.pr = false; // hier zieht der Knopf keinen Kiteloop mehr
 }
 function abfangen() {

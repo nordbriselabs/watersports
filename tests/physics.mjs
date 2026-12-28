@@ -87,11 +87,11 @@ for (const spot of ['brouwersdam', 'reschensee', 'kapstadt', 'maasvlakte']) for 
 {
   const art = (x, tipp, h) => landung(x, tipp, h).art, L = [0.5, 0.42, 0.35].map(x => landung(x, true, 5));
   ok('Landung: Zonen', [0.5, 0.42, 0.35, 0.66, 0.1, 0.9].map(x => art(x, true, 5)).join() === 'perfekt,sauber,wackelt,wackelt,sturz,sturz');
-  ok('Landung: Wer nichts tut, stürzt', art(1, false, 5) === 'sturz' && art(1, false, LANDEHOCH) === 'sturz');
+  ok('Landung: Wer nichts tut, stürzt', art(1, false, 6) === 'sturz' && art(1, false, LANDEHOCH) === 'sturz');
   ok('Landung: Kleine Sprünge verzeihen', art(0.1, true, LANDEHOCH - 0.1) === 'wackelt' && art(1, false, LANDEHOCH - 0.1) === 'wackelt');
   ok('Landung: Setzt eine Welle ihn vor dem Ende von Grün auf, wackelt es nur', art(0.5, false, 5) === 'wackelt' && art(0.61, false, 5) === 'sturz');
   ok('Landung: Besser getroffen bringt mehr Punkte und Fahrt', L[0].mal > L[1].mal && L[1].mal > L[2].mal && L[0].fahrt === 1 && L[1].fahrt === 1 && L[2].fahrt < 1);
-  { let gut = true; for (const k of [false, true]) { for (let v = 6; v < 16; v++) gut &&= ringzeit(v + 1, 5, k) < ringzeit(v, 5, k); for (let h = 2; h < 12; h++) gut &&= ringzeit(10, h + 1, k) < ringzeit(10, h, k); gut &&= ringzeit(99, 99, k) >= 0.7 && ringzeit(0, 0, k) < 1.6; } ok('Landering: schneller mit Tempo und Höhe', gut); }
+  { let gut = true; for (const k of [false, true]) { for (let v = 6; v < 16; v++) gut &&= ringzeit(v + 1, 5, k) < ringzeit(v, 5, k); for (let h = 4; h < 12; h++) gut &&= ringzeit(10, h + 1, k) < ringzeit(10, h, k); gut &&= ringzeit(99, 99, k) >= 0.7 && ringzeit(0, 0, k) < 1.6; } ok('Landering: schneller mit Tempo und Höhe', gut); }
   ok('Zeit bis zum Wasser', Math.abs(sinkzeit(10, -5, 4.5, 5) - 2) < 0.05 && Math.abs(sinkzeit(5, 0, 10, 99) - 1) < 0.05 && sinkzeit(0, -3, 9, 9) < 0.03);
   let x = 0, h = 4, vy = -3; const D = 1 / 60; while (h > 0) { x = ruecke(x, sinkzeit(h, vy, 4.5, 5), D); vy = Math.max(-5, vy - 4.5 * D); h += vy * D; } ok('Zeiger ist beim Aufsetzen rechts', x > 0.93 && x <= 1, x.toFixed(2));
 }
