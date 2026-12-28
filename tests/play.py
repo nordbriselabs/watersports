@@ -825,8 +825,8 @@ FOILER = """dirs => { const draw = T.R.render; T.R.render = () => {}; const S = 
     for (let i = 0; i < 1800; i++) { const t = performance.now(); F.step(1 / 30, P, (x, z) => T.waves.height(x, z), () => {}); ms += performance.now() - t; const q = F.dabei.map(f => [f.g.position.x, f.g.position.z, f.g.position.y]); F.dabei.forEach((f, k) => { land = Math.max(land, S.h(q[k][0], q[k][1])); if (S.tabu(q[k][0], q[k][1]) && S.tabu(q[k][0] + 9, q[k][1] - 9) && S.tabu(q[k][0] + 9, q[k][1] + 9)) tabu++; foil += f.hoch > 0.6; n++; if (l) ruck = Math.max(ruck, Math.hypot(q[k][0] - l[k][0], q[k][1] - l[k][1]) * 30); if (!isFinite(q[k][0] + q[k][1] + q[k][2])) ruck = 1e9; if (i > 60) nah = Math.min(nah, Math.hypot(q[k][0] - P.x, q[k][1] - P.z)); }); l = q; }
     o.push({ dir, n: F.dabei.length, land: +land.toFixed(1), tabu, v: +(ruck * 3.6).toFixed(0), foil: +(foil / n).toFixed(2), nah: +nah.toFixed(1), ms: +(ms / 1800).toFixed(2) }); }
   T.cfg.dir = null; T.cfg.spot = 'gold'; T.play(); const weg = F.dabei.length; T.R.render = draw; return [o, weg]; }"""
-# Fester Zufall, damit ein Teil bei jedem Lauf dasselbe misst. Ohne Startwert gilt wieder der des Browsers
-SAAT = """s => { window.zufall ||= Math.random; Math.random = s === null ? window.zufall : () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }"""
+# Fester Zufall von Anfang an, damit ein Teil bei jedem Lauf dasselbe misst. Schon beim Laden wird gewürfelt, deshalb braucht so ein Teil eine eigene Seite
+SAAT = "{ let s = 1; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }"
 # Zusammenstoß: der Spieler kommt kurz vor einem anderen auf Kollisionskurs ins Bild. Danach stürzen beide, beide fahren weiter, und es kracht nicht gleich wieder
 STOSS = """([sport, spot, art]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, o = [], alle = () => art === 'kiter' ? T.mates : T.foiler.dabei, lauf = n => { for (let i = 0; i < n; i++) { T.inp.pb = sport === 'wing' && T.P.foil < 0.5; T.advance(D); T.draw(D); } T.inp.pb = false; }, vor = (f, t, y = 0) => { const g = f.g.position; T.P.x = g.x + (f.vx - T.P.vx) * t; T.P.z = g.z + (f.vz - T.P.vz) * t; T.P.y += y; };
   const los = flug => { Object.assign(T.cfg, { sport, spot, wind: 18, dir: null, light: 'tag', board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser' }); T.play(flug); T.inp.ax = 0; };
@@ -1091,6 +1091,16 @@ def intro(b, errors):
     page = seite("", ohne="three.module"); page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(1700); r = page.evaluate("() => { const l = document.getElementById('lt'); return [l.textContent, getComputedStyle(l).opacity, document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#load')?.id]; }"); print("Intro, Spiel lädt nicht:", r[0]); pruef("Fehlermeldung", "konnte nicht starten" in r[0] and r[1:] == ["1", "load"], r); page.context.close()
 
 
+def seite(b, errors, vorab=None): # vorab: Skript, das vor dem Spiel läuft
+    page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
+    if vorab: page.add_init_script(vorab)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", serve)
+    page.goto("http://game.test/#test")
+    page.wait_for_function("window.T", timeout=120_000)
+    return page
+
+
 def main():
     import base64
 
@@ -1099,11 +1109,7 @@ def main():
         b = browser(p)
         if ARGS.teil in (None, "intro"): intro(b, errors)
         if ARGS.teil == "intro": b.close(); errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]; print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
-        page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.route("**/*", serve)
-        page.goto("http://game.test/#test")
-        page.wait_for_function("window.T", timeout=120_000)
+        page = seite(b, errors)
         if ARGS.teil not in ("menue", "reviere", "reviere2", "ufer", "ufer2", "leben", "flug"): page.evaluate("T.SPOTS.reschensee.wind = 0.12") # Messfahrten längs über den See, quer kommt nach 30 s das Ufer
         for sport in ("wind", "kite", "wing") if ARGS.teil in (None, "fahrten", "reviere", "reviere2") else ():
             for spot in {"fahrten": NEU[:1], "reviere": NEU[1:3], "reviere2": NEU[3:]}.get(ARGS.teil, NEU):
@@ -1149,13 +1155,15 @@ def main():
                 if sum(sw) / len(sw) > (3.7 if board == "foil" else 3.3): errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
                 if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
         if ARGS.teil in (None, "stoss"):
+            fest = seite(b, errors, SAAT)
             for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler"), ("kite", "plobsheim", "foiler")):
-                page.evaluate(SAAT, 1); rs, nichts, doch = page.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
+                rs, nichts, doch = fest.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
                 errors += [f"Zusammenstoß {art}: {r}" for r in rs if r["msg"] != "Zusammenstoß" or not r["um"] or r["kipp"] < 0.9 or not r["auf"] or r["fahrt"] < 2 or r["ab"] < 3 or r["neu"] > 4]
                 if sum(r["wieder"] for r in rs) > 1: errors.append(f"Nach dem Zusammenstoß gleich der nächste Sturz {art}: {rs}")
                 if any(nichts.values()) or not doch: errors.append(f"Zusammenstoß, wo keiner sein darf {art}: {nichts}, Gegenprobe {doch}")
-            page.evaluate(SAAT, 1); r = page.evaluate(BLIND); page.evaluate(SAAT, None); print("Blind durchs Feld:", r)
+            r = fest.evaluate(BLIND); print("Blind durchs Feld:", r)
             if r["eng"] < 5 or r["stoss"] > 3: errors.append(f"Blind durchs Feld: {r}")
+            fest.close()
         if ARGS.teil in (None, "vorfahrt"):
             for art in (("kite", "plobsheim", "Kiter"), ("kite", "epplesee", "Wingfoiler"), ("wing", "epplesee", "Wingfoiler"), ("wing", "plobsheim", "Windsurfer")):
                 hat = page.evaluate(VORFAHRT, [*art, "rechts", False]); print("Vorfahrt mit Wind von rechts", *art, hat); brav = page.evaluate(VORFAHRT, [*art, "links", True]); print("Vorfahrt mit Wind von links, weicht aus", *art, brav); stur = page.evaluate(VORFAHRT, [*art, "links", False]); print("Vorfahrt mit Wind von links, hält drauf", *art, stur)
