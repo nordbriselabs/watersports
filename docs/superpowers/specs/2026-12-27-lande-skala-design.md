@@ -20,7 +20,7 @@ Nicht jede Landung soll sitzen. Der Spieler muss etwas treffen, ähnlich wie bei
 
 ## Nachtrag: Ring statt Balken
 
-Der Auftraggeber wollte die Landung anders dargestellt als den Absprung, und schneller bei mehr Tempo und Höhe. Statt des Balkens zieht sich jetzt ein Ring um den Fahrer zusammen, so bleibt der Blick bei ihm. Zonen und Folgen sind gleich geblieben. Die Laufzeit rechnet `ringzeit` aus Tempo und Höhe, beide zählen je zur Hälfte.
+Der Auftraggeber wollte die Landung anders dargestellt als den Absprung, und schneller bei mehr Tempo und Höhe. Statt des Balkens zieht sich jetzt ein Ring zusammen. Er steht dicht über dem Fahrer: Der Blick bleibt bei ihm, und nichts verdeckt ihn. Zonen und Folgen sind gleich geblieben. Die Laufzeit rechnet `ringzeit` aus Tempo und Höhe, beide zählen je zur Hälfte.
 
 ## Verworfen
 

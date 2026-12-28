@@ -707,7 +707,7 @@ function abfangen() {
 const LANDESINK = { perfekt: 2.2, sauber: 2.6, wackelt: 3.6 }; // so schnell sinkt er danach noch (m/s)
 function aufgesetzt(H) { // true: gestürzt
   const L = P.ls; P.ls = P.lm = null; if (!L) return false; const r = landung(L.x, !!L.w, H); rgX = L.x; rgT = 0.95; rgA = L.w || 'sturz'; rgS = L.w ? LANDETEXT[L.w](L.x) : 'Nicht getippt';
-  if (r.art === 'sturz') { kopfueber(!L.w ? 'Landung verpasst' : L.x < 0.5 ? 'Zu früh abgefangen' : 'Zu spät abgefangen'); if (mode === 'play') tip(`Vor dem Aufsetzen ${phone ? 'einmal tippen' : 'einmal Leertaste'}, wenn der Ring im Grünen ist`, 3); return true; }
+  if (r.art === 'sturz') { kopfueber(!L.w ? 'Landung verpasst' : L.x < 0.5 ? 'Zu früh abgefangen' : 'Zu spät abgefangen'); if (mode === 'play') tip(`Vor dem Aufsetzen ${phone ? 'einmal tippen' : 'einmal Leertaste'}, wenn der Ring im Grünen ist`, 4); return true; }
   P.lm = r; P.vx *= r.fahrt; P.vz *= r.fahrt; return false;
 }
 // Absprung ohne Kite: Treffer, Level und Anlauf zählen wie beim Kiten (hoeher, schwung). Dazu Wind, Revier und der Druck aus dem Pumpen.
@@ -1100,13 +1100,13 @@ let skS = '', skR = 1; $('skala').style.background = VERLAUF;
 function skalaZeigen(dt) {
   { const s = P.hz > 0 && !P.kw && !P.air ? `Level ${sprungLevel()}, ${Math.round(anlauf() * 3.6)} km/h: bis ${Math.round(bisHoch())} m${kicker(-0.2, 1.9) ? ', mit Kicker mehr' : ''}` : P.kw || skT > 0 ? gutText(skX) : skS; if (s !== skS) { $('guete').textContent = skS = s; $('guete').classList.toggle('voll', s === 'Perfekt!'); } }
   const an = P.hz > 0 && !P.air && dead <= 0; skT = an ? 0 : skT - dt; $('skala').classList.toggle('show', an || skT > 0); $('hud').classList.toggle('laden', an); if (an || skT > 0) $('zeiger').style.transform = `translateX(${(skX * 100).toFixed(1)}%)`; }
-// Der Landering liegt um den Fahrer, damit der Blick bei ihm bleibt. Er bleibt ganz im Bild und über den Knöpfen
+// Der Landering steht dicht über dem Fahrer: So bleibt der Blick bei ihm, und nichts verdeckt ihn. Er bleibt ganz im Bild und über den Knöpfen, der Text steht obendrüber
 const ringEl = $('ring'), rgP = V();
 function ringZeigen(dt) {
   const L = landet() && P.ls; if (L) { skT = 0; /* der Sprungbalken macht Platz */ rgX = L.x; rgA = L.w; rgS = L.w ? LANDETEXT[L.w](L.x) : `${heliGeht() ? 'Heliloop' : 'Landen'}: bei Grün ${phone ? 'tippen' : 'Leertaste'}`; rgT = 1e-3; } else rgT -= dt;
-  const an = !!L || rgT > 0 && mode === 'play'; ringEl.classList.toggle('show', an); if (!an) return;
-  const R = ringEl.offsetWidth / 2, k = rgP.set(P.x, P.y + 1, P.z).project(cam), hoch = innerHeight > innerWidth, x = clamp((k.x + 1) / 2 * innerWidth, R + 10, innerWidth - R - (hoch ? 10 : 150)), y = clamp((1 - k.y) / 2 * innerHeight, R + 10, innerHeight - R - (hoch ? 190 : 34));
-  ringEl.style.transform = `translate(${(x - R).toFixed(1)}px,${(y - R).toFixed(1)}px)`; const r = (100 * (1 - rgX)).toFixed(1); $('rz').setAttribute('r', r); $('rs').setAttribute('r', r); ringEl.dataset.w = rgA; if ($('rt').textContent !== rgS) $('rt').textContent = rgS;
+  const an = !!L || rgT > 0 && mode === 'play'; ringEl.classList.toggle('show', an); if (!an) return; if ($('rt').textContent !== rgS) $('rt').textContent = rgS;
+  const R = ringEl.offsetWidth / 2, B = Math.max(R, $('rt').offsetWidth / 2) + 8, k = rgP.set(P.x, P.y + 2.3, P.z).project(cam), hoch = innerHeight > innerWidth, x = clamp((k.x + 1) / 2 * innerWidth, B, innerWidth - B - (hoch ? 0 : 140)), y = clamp((1 - k.y) / 2 * innerHeight - R - 6, R + 32, innerHeight - R - (hoch ? 190 : 34));
+  ringEl.style.transform = `translate(${(x - R).toFixed(1)}px,${(y - R).toFixed(1)}px)`; const r = (100 * (1 - rgX)).toFixed(1); $('rz').setAttribute('r', r); $('rs').setAttribute('r', r); ringEl.dataset.w = rgA;
 }
 function hud(dt) {
   windloch(dt); ringZeigen(dt); skalaZeigen(dt);

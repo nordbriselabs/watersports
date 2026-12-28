@@ -107,7 +107,7 @@ Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen
 
 ### Landen
 
-Kurz vor dem Aufsetzen zieht sich ein Ring um den Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
+Kurz vor dem Aufsetzen zieht sich ein Ring über dem Fahrer zusammen, durch Rot, Gelb und Grün bis zur Mitte. Beim Aufsetzen ist er zu. Einmal tippen, es zählt der erste Tipp:
 
 | Ring | Landung | Punkte |
 |---|---|---|
