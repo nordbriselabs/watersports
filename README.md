@@ -338,14 +338,16 @@ Am Brouwersdam, am Weststrand der Maasvlakte und in Kapstadt brechen Wellen, und
 
 - **Linie:** Losgelassen läufst du schräg am Hang entlang. Zum Strand hin geht es hinunter und schneller, zurück hinauf zum Kamm. Unten zählt ein Bottom Turn, oben ein Cutback.
 - **Welle:** Unter dir baut sie sich in zwei Sekunden auf und wird höher und steiler als die übrigen, bei 25 Knoten 2,5 m am Brouwersdam und 3,4 m in Kapstadt. Die Kamera steht dabei tief im Wellental und blickt schräg zurück auf die Wand.
+- **Waveboard:** Es dreht schärfer als die anderen Boards (`WAVEBOARD` statt `RUHIG` in `js/wellenritt.js`): bis 137 statt 109 Grad je Sekunde und bis 57 statt 49 Grad auf der Kante. Es fährt die ganze Wand aus, vom Tal bis an die Lippe, und wirft im Bogen einen Gischtfächer. Auf der Zehenkante zum Kamm hinauf dreht es noch einmal ein Viertel schneller (`zehen`) und darf über den Kurs vor dem Wind hinaus (`lee`), bis es gut 20 Grad zum Kamm zurück zeigt (`auf`). Damit der Cutback nicht unter der Lippe endet, hält die Brechkante gut 20 m Abstand. Über den Kamm hinaus geht es erst, wenn du ganz oben weiterlenkst.
 - **Brechkante:** Die Lippe schlägt gut zehn Meter hinter dir über und jagt dir nach. Fährst du lange geradeaus auf den Strand zu, holt sie dich ein. Nach etwa zweieinhalb Sekunden im Weißwasser ist der Ritt vorbei.
-- **Kite:** Er schwebt voraus, und die Leinen sind fast lose. Der Wave-Kite bleibt dabei ruhig stehen (110 bis 190 N Zug). Der Freeride-Kite sackt ab und ruckt (20 bis 640 N), C-Kite und Matte noch etwas mehr.
+- **Kite:** Er fliegt von selbst passend zu deinen Kurven. Im Bottom Turn steigt er und schwenkt zur Welle, die Bar kommt heran, und du nimmst Tempo mit. Vor dem Top Turn fliegt er wieder nach vorn auf 45° oder tiefer, die Bar geht auf, und er zieht dich die Welle hinunter. Bei 12 und 18 Knoten ist sein Weg groß (rund 35° bis 71° über dem Wasser), ab 25 Knoten kleiner (38° bis 65°), bei auflandigem Wind größer. Zwischen den Kurven fliegt er kleine Achten. Der Wave-Kite folgt am schnellsten, die Matte am langsamsten.
+- **Rhythmus:** Kurven halten Zug und Tempo. Solange du lenkst und zweieinhalb Sekunden danach sind die Leinen straff, ebenso beim Wegfahren über den Kamm. Fährst du lange geradeaus, schwebt der Wave-Kite ruhig voraus. Der Freeride-Kite sackt ab und ruckt, seine Leinen hängen dann bis zu 80 cm durch, C-Kite und Matte noch etwas mehr.
 - **Ende:** am Strand, im Weißwasser oder mit einem Sprung von der Welle. Danach dreht dich das Spiel wieder aufs Meer, jede Lenkung bricht das ab. Willst du früher weg, lenkst du am Kamm weiter vom Strand weg: Nach gut einer halben Sekunde fährst du über den Kamm hinaus.
 - **Punkte:** 15 je Sekunde auf der grünen Welle, am Ende noch einmal 20 je Sekunde und 30 je Kurve. Der längste Ritt steht bei den Rekorden.
 
 Am Brouwersdam sind die Wellen erst ab 18 Knoten groß genug. Dort dauert ein Ritt bei 18 Knoten 15 bis 25 Sekunden, bei 25 Knoten und in Kapstadt meist 20 bis 55. Das ist länger als in echt, wo die Welle meist nach 10 bis 20 Sekunden zu Ende ist.
 
-Welle, Linie und Kurven rechnet `js/wellenritt.js`, Fahrer, Kite und Knopf führt der Abschnitt „Wellenritt“ in `js/game.js`. Auf der Welle gilt eine eigene, einfache Rechnung statt der normalen Fahrphysik. Ihre Werte sind geschätzt und von Hand abgestimmt. Den Test starten `--teil welle` bis `welle4`.
+Welle, Linie und Kurven rechnet `js/wellenritt.js`, Fahrer, Kite und Knopf führt der Abschnitt „Wellenritt“ in `js/game.js`. Auf der Welle gilt eine eigene, einfache Rechnung statt der normalen Fahrphysik. Ihre Werte sind geschätzt und von Hand abgestimmt. Wohin der Kite fliegt, rechnet `fuehre` in `js/rittkite.js`, `schweben` setzt es um. Vorlage sind das Lehrvideo „Basic Wave Riding Side Shore“ der Duotone Academy und die Wellentipps von Naish. Den Test starten `--teil welle` bis `welle4`, `--teil wellenkite`, `--teil wellenleinen` und `--teil wellenturns`.
 
 ### Die anderen auf dem Wasser
 
@@ -416,6 +418,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/glanz.js` | Sonne und Glitzern überstrahlen |
 | `js/waves.js` | Wellenmodell für Physik und Shader |
 | `js/wellenritt.js` | Wellen abreiten: welche Welle trägt, Linie am Hang, Kurven zählen |
+| `js/rittkite.js` | Kite auf der Welle: Höhe, Schwenk, Bar und Rhythmus passend zu den Kurven |
 | `js/board.js` | Alle Bretter als schwimmende Körper, Fahrer auf federnden Beinen |
 | `js/foam.js` | Schaumkarte, die sich merkt, wo Wellen gebrochen sind, dazu Bugwellen und Ringe |
 | `js/wasser.js` | Wasserfläche: Kräuselung, Spiegelung, Schaum, Farbe |
@@ -509,7 +512,9 @@ Den Test startet `--teil maasvlakte`. Er fährt vom Wellenstrand um die Spitze i
 #### Kapstadt
 
 - **Fernsicht:** Der Tafelberg steht 16 km weit weg, das Umland reicht nur 8 km. `horizont()` in `tools/build_spots.py` schreibt deshalb ein zweites, gröberes Gelände, `js/horizont.js` zeichnet es mit eigenem Dunst. Bei Südost ab 18 Knoten liegt das Tafeltuch auf dem Berg.
-- **Dünung:** `welle` in `js/spots.js` nennt Höhe je Windstärke, Tempo, Abstand und Brechzone. `set: 1` (`js/waves.js`) lässt sie in Sets kommen: drei große Wellen, davor und danach je eine mittlere, dann zwei kleine. `wild` (0 bis 1) biegt die Kämme und macht Abstand und Höhe leicht ungleich. `quer` schickt jede dritte der kurzen Teilwellen aus der Richtung der Dünung, dadurch kabbelt es leicht.
+- **Dünung:** `welle` in `js/spots.js` nennt Höhe je Windstärke, Tempo, Abstand und Brechzone (`bz`, auch je Windstärke: höhere Wellen brechen weiter draußen, die kleinen eines Sets später).
+- **Brechstellen:** Jede Welle beginnt etwa alle 150 m zu brechen (`PEAK` in `js/waves.js`), je Welle an anderen Stellen. Von dort läuft das Weißwasser nach beiden Seiten. Wird es zu flach für ihre Höhe, bricht sie überall. Formel und Shader rechnen dasselbe. `--teil kapstadt` misst an acht Stellen, wie weit vor dem Ufer es bricht.
+- **Sets:** `set: 1` (`js/waves.js`) lässt sie in Sets kommen: drei große Wellen, davor und danach je eine mittlere, dann zwei kleine. `wild` (0 bis 1) biegt die Kämme und macht Abstand und Höhe leicht ungleich. `quer` schickt jede dritte der kurzen Teilwellen aus der Richtung der Dünung, dadurch kabbelt es leicht.
 - **Profis:** `profis` nennt, wie viele der Mitfahrer Big Air springen (`profiSprung` in `js/andere.js`): bis 7, 15, 23 und 30 m bei 12, 18, 25 und 33 Knoten.
 - **Tiere:** `tiere` nennt Art und Zahl. Ab wie vielen Metern vom Strand es sie gibt, steht in `ARTEN` (`js/meer.js`): Robben 160, Delfine 230, Haie 520, Südkaper 750, Buckelwale 900. Vom Hai sieht man nur die Flosse. Wer einen Wal rammt, stürzt.
 - **Sonne:** `sonne` verschiebt den Sonnenlauf. Bei „Sonnig“ steht sie nachmittags im Westen, im Tageslauf zieht sie über den Norden, abends geht sie über dem Meer unter.
