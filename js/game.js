@@ -18,7 +18,7 @@ import { tuchStaerke } from './horizont.js';
 import { Foiler, bahnen } from './foiler.js';
 import { beruehrt, liegt, umwerfen, weiche } from './verkehr.js';
 import { Sound } from './sound.js';
-import { createMenu, toAng, toDeg, WEATHER } from './menu.js';
+import { createMenu, toAng, toDeg } from './menu.js';
 import { BARL, Rider, YM, buildCraft, mateKite, poseRider, stellBar } from './rider.js';
 import { KITE } from './kites.js';
 import { BoardBody, HULLS } from './board.js';
@@ -35,21 +35,21 @@ import { fahrbar, kurve, lauf, mitte, richtung, tempo as rittTempo, TRIMM } from
 import { BAHN, BAHN_KITE, LAEUFE, WERT, gelbWert, hoeher, koennen, schwung, treffer, spannung, VERLAUF, zeiger, zone } from './skala.js';
 import { G, clamp, damp, lerp, rr, sstep, wrap } from './mathe.js';
 import { V } from './vektor.js';
+import { FOILWIND, SPORTS } from './sportarten.js';
+import { best, cfg, CHOICE, speichern } from './einstellungen.js';
+import { inp, keys, kraftTaste, leseEingabe, loopTaste, loslassen, Stick, taste } from './eingabe.js';
+import { beginneAnflug, fliege, FLY, kuerzeAnflug } from './anflug.js';
+import { Karte } from './karte.js';
+import { baueBoje } from './boje.js';
+import { bauePfeil, zeigeAuf } from './pfeil.js';
+import { baueRegen } from './regen.js';
+import { dye } from './tuchfarbe.js';
 const $ = i => document.getElementById(i);
 const UP = V(0, 1, 0);
 
 // ---------- Auswahl ----------
-const SPORTS = {
-  wind: { n: 'Windsurfen', act: 'Sprung', hint: { brouwersdam: 'Quer zum Wind ins Gleiten kommen und die Brandungswellen als Rampe nutzen. Mit viel Fahrt und genau im weißen Streifen losgelassen springst du am höchsten. Fahr Richtung Strand: Erwischst du eine Welle, reitest du sie ab.', kapstadt: 'Lange Dünung zum Abreiten: hinausfahren, umdrehen und Richtung Strand mitnehmen lassen. Dann Kurven in den Hang ziehen.', lauterbourg: 'Flaches Wasser: ideal für Topspeed und schnelle Halsen.' }, K: 0.04, CL: 1.12, side: 6.2, ind: 0.03, hump: 0.075, plane: 3.6, c0: 0.4, c2: 0.014, turn: 1.3, jump: 5.2, grav: 8.8 }, // ind, c2: Widerstand von Finne und Rumpf, so gewählt, dass ein Freerideboard bei 18 Knoten halbwinds gut 40 km/h läuft
-  kite: { n: 'Kitesurfen', act: 'Sprung', hint: { brouwersdam: '„Sprung“ halten schickt den Kite hoch, bei Grün loslassen springt. Zeigt der Knopf „Kicker“, kommt eine Welle als Rampe: Damit geht es bei viel Wind bis 20 m hoch. In der Luft wählst du Tricks im Menü oder am Stick. Ab Level 4 fliegt der Knopf „Loop“ den Kite im Kreis. Fährst du Richtung Strand, nimmst du die Wellen mit, und der Wave-Kite schwebt voraus.', kapstadt: 'Hier springen die Profis bis 30 m hoch. Zeigt der Knopf „Kicker“, kommt eine Welle als Rampe: drücken und bei Grün loslassen. Richtung Strand reitest du die Dünung ab, am besten mit dem Wave-Kite. Fährst du aufs Meer hinaus, begleiten dich Delfine, dann kommen Haie und ab 750 m Wale.', reschensee: 'Glattes Wasser für hohe Sprünge und saubere Landungen vor Bergkulisse. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.' }, K: 1, turn: 1.45 },
-  wing: { n: 'Wingfoil', act: 'Sprung', hint: { brouwersdam: 'Pumpen, bis das Board ab etwa 15 km/h aufs Foil steigt. Danach bringen kurze Züge Tempo und mehr Pop für den Sprung. Am höchsten geht es mit viel Fahrt und genau im weißen Streifen losgelassen. Zu viel Druck oder Tempo hebt das Foil aus dem Wasser, und du stürzt. Richtung Strand nimmst du die Wellen mit.', kapstadt: 'Erst pumpen, bis das Board foilt. Richtung Strand gleitest du vor der Dünung her und ziehst Kurven in den Hang.', lauterbourg: 'Erst pumpen, dann lautlos über den See foilen. Bei wenig Wind brauchst du kräftige Züge.', epplesee: 'Hier ist viel los: Ein Dutzend Wingfoiler und mehr kreuzen vor der Wiese. Erst pumpen, dann mitfahren.' }, K: 0.041, CL: 1.15, side: 5.5, ind: 0.036, hump: 0.17, plane: 4, c0: 0.34, c2: 0.0178, turn: 1.35, jump: 6.2, grav: 8.2, foil: 1 },
-};
-const FOILWIND = 12; // Knoten, nur dann gibt es beim Kiten das Foilboard
-const CHOICE = { sport: Object.keys(SPORTS), spot: Object.keys(REAL), wind: [12, 18, 25, 33], light: Object.keys(WEATHER), size: ['klein', 'passt', 'gross'], start: ['strand', 'wasser'], kite: Object.keys(KITE), board: ['twintip', 'freestyle', 'direct', 'foil'] };
-const FIRST = { sport: 'kite', spot: 'lauterbourg', wind: 18, dir: null, light: 'tag', size: 'passt', start: 'strand', kite: 'freeride', board: 'twintip', grafik: 'auto' }, cfg = { ...FIRST }; let best = {}, halt = false, fahrt = null, eigen = null; /* fahrt: laufende Tagesfahrt, eigen: die eigenen Einstellungen so lange */ // dir: Grad, aus denen der Wind kommt, oder null für die typische Richtung
-try { const o = JSON.parse(localStorage.getItem('luv-cfg') || 'null'); Object.assign(cfg, o); best = JSON.parse(localStorage.getItem('luv-best') || '{}'); } catch { }
-for (const k in CHOICE) if (!CHOICE[k].includes(cfg[k])) cfg[k] = FIRST[k]; if (!(cfg.dir >= 0 && cfg.dir < 360)) cfg.dir = null; cfg.stumm = !!cfg.stumm;
-const save = () => { try { localStorage.setItem('luv-cfg', JSON.stringify(eigen ? { ...eigen.cfg, leiste: cfg.leiste, stumm: cfg.stumm, grafik: cfg.grafik } : cfg)); localStorage.setItem('luv-best', JSON.stringify(best)); } catch { } };
+let halt = false, fahrt = null, eigen = null; // fahrt: laufende Tagesfahrt, eigen: die eigenen Einstellungen so lange
+const save = () => speichern(eigen);
 
 // ---------- Szene ----------
 // Lädt das gewählte Revier nicht, etwa ohne Netz, geht es auf dem ersten weiter, das der Browser schon kennt
@@ -76,13 +76,10 @@ function qualitaet() {
 qualitaet();
 // Leinen und Boje
 const LS = 28, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LS * 6 * 6), 3)); const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.75 })); lines.frustumCulled = false; scene.add(lines);
-const buoy = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xff6a1f, roughness: 0.45 }), w = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.5 }); const a = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 1.9, 24), m), b = new THREE.Mesh(new THREE.CylinderGeometry(0.695, 0.74, 0.42, 24), w), c = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 10, 0, 6.3, 0, 1.57), m); a.position.y = 0.55; b.position.y = 0.6; c.position.y = 1.5; c.scale.y = 0.45; buoy.add(a, b, c); scene.add(buoy); }
+const buoy = baueBoje(); scene.add(buoy);
 
 // ---------- Zustand ----------
 // Andere Kiter auf dem Wasser: fahren halbwinds hin und her, springen ab und zu
-// Kitetuch umfärben: Farbkanäle tauschen, Weiß und Schwarz bleiben. Je Farbe eine Textur, die alle Reviere teilen
-const dyes = [], dye = (tx, i) => dyes[i] ||= (() => { const c = document.createElement('canvas'), w = c.width = tx.image.width, h = c.height = tx.image.height, x = c.getContext('2d'); x.drawImage(tx.image, 0, 0); const d = x.getImageData(0, 0, w, h), p = d.data, [a, b, e] = [[2, 1, 0], [1, 0, 2], [0, 0, 2], [0, 2, 1], [2, 0, 0]][i % 5];
-  for (let j = 0; j < p.length; j += 4) { const q = [p[j], p[j + 1], p[j + 2]]; p[j] = q[a]; p[j + 1] = q[b]; p[j + 2] = q[e]; } x.putImageData(d, 0, 0); const t = tx.clone(); t.source = new THREE.Source(c); t.needsUpdate = true; return t; })();
 let inBucht = false; const mates = [], foiler = new Foiler(scene); function crew() {
   mates.forEach(m => scene.remove(m.g, m.k, m.l)); mates.length = 0; vf.f = null; vf.kennt = {}; foiler.setzen([], 0, wdir, wms); const D = SPOTS[spotKey]; const b = Math.atan2(wdir.x, wdir.z) + Math.PI / 2; if (D.foiler) foiler.setzen(bahnen(D.foiler, b, wdir, (x, z, a) => free(x, z, a, 1.3), (x, z) => waves.ground(x, z) < -1.3 && !D.tabu(x, z)), b, wdir, wms); const alle = phone ? Math.min(D.kiter ?? 5, 11) : D.kiter ?? 5, innen = D.bucht ? Math.round(alle * D.bucht.kiter / D.kiter) : 0;
   for (const [sx, sz, max] of [[...seaward(...D.start, 1.1), alle - innen], ...(innen ? [[...D.bucht.platz, alle]] : [])]) for (let i = 0; i < Math.max(9, max * 2) && mates.length < max; i++) { const o = (i % 2 ? 1 : -1) * (32 + i * 17), al = (i * 97 % 190) - 95, x = sx + Math.sin(b) * al + Math.sin(b + Math.PI / 2) * o, z = sz + Math.cos(b) * al + Math.cos(b + Math.PI / 2) * o, A = Math.min(130, free(x, z, b, 0.5), free(x, z, b + Math.PI, 0.5)) - 12; if (A < 40) continue;
@@ -114,17 +111,13 @@ function sail(dt) {
     const g = f.g.position, nah = beruehrt(f, g.x, g.y, g.z, P); if (nah && mode === 'play' && !fly && !(dead > 0) && !P.ss && st.t > 3 && P.u > 2 && !f.ruhe && Math.hypot(P.vx - f.vx, P.vz - f.vz) > 1.5) P.stoss = f; }
 }
 // Muss der Spieler ausweichen, sagt das Spiel wem und warum. Ein gelber Pfeil zeigt auf ihn, vom Bildrand aus, wenn er nicht zu sehen ist. Hat der Spieler Vorfahrt, erfährt er das je Regel einmal pro Fahrt
-const pfeil = (() => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; x.lineJoin = 'round'; x.beginPath(); x.moveTo(8, 12); x.lineTo(56, 12); x.lineTo(32, 54); x.closePath(); x.strokeStyle = '#0e2a47'; x.lineWidth = 10; x.stroke(); x.fillStyle = '#f0b429'; x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false, fog: false, toneMapped: false })); s.center.set(0.5, 0); s.scale.setScalar(0.045); s.renderOrder = 9; s.visible = false; scene.add(s); return s; })();
+const pfeil = bauePfeil(); scene.add(pfeil);
 const vf = { f: null, text: '', nah: 99, kennt: {} }, WARUM = { bug: 'hat den Wind von rechts', luv: 'fährt in Lee' }, DARUM = { bug: 'Wind von rechts', luv: 'Du fährst in Lee', hol: 'Er überholt dich' };
 function vorfahrtSagen() {
   let f = null, ich = null; for (const o of alleAnderen()) if (o.rolle) { if (o.rolle.ich) { if (o.rolle.regel && !vf.kennt[o.rolle.regel]) ich = o; } else if (!f || o.rolle.t < f.rolle.t) f = o; }
-  if (f) { if (vf.f !== f) { const wo = ['links', 'voraus', 'rechts'][zeige(f.g.position) + 1], r = f.rolle.regel; vf.text = `Ausweichen! ${r === 'hol' ? `Du überholst den ${artVon(f)} ${wo}` : `${artVon(f)} ${wo} ${WARUM[r]}`}`; if (!P.wv) tip(vf.text, 2.5); /* auf der Welle reicht der Pfeil */ vf.nah = 99; } vf.nah = Math.min(vf.nah, Math.hypot(f.g.position.x - P.x, f.g.position.z - P.z)); }
+  if (f) { if (vf.f !== f) { const wo = ['links', 'voraus', 'rechts'][zeigeAuf(pfeil, f.g.position, cam) + 1], r = f.rolle.regel; vf.text = `Ausweichen! ${r === 'hol' ? `Du überholst den ${artVon(f)} ${wo}` : `${artVon(f)} ${wo} ${WARUM[r]}`}`; if (!P.wv) tip(vf.text, 2.5); /* auf der Welle reicht der Pfeil */ vf.nah = 99; } vf.nah = Math.min(vf.nah, Math.hypot(f.g.position.x - P.x, f.g.position.z - P.z)); }
   else if (vf.f) { if (vf.nah < 4 && !P.air && !(dead > 0)) tip(`Das war knapp. Der ${artVon(vf.f)} hatte Vorfahrt`, 3); else if ($('tip').textContent === vf.text) tipT = Math.min(tipT, 0.4); } /* vorbei */ else if (ich && tipT < 0) { const r = ich.rolle.regel; vf.kennt[r] = true; tip(`Du hast Vorfahrt: ${DARUM[r]}. Halte Kurs`, 3); }
-  vf.f = f; pfeil.visible = !!f; if (f) zeige(f.g.position);
-}
-// Pfeil über den anderen setzen, oder an den Bildrand, wenn er daneben ist. Liefert, wo man ihn sieht: -1 links, 1 rechts, 0 in der Mitte
-function zeige(p) {
-  cam.updateMatrixWorld(); kb.copy(p).y += 2.5; pfeil.position.copy(kb); kb.applyMatrix4(cam.matrixWorldInverse); const weit = -kb.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, s = kb.z < 0 && Math.abs(kb.x) < 0.94 * weit ? 0 : Math.sign(kb.x) || 1; pfeil.material.rotation = s * Math.PI / 2; pfeil.center.set(0.5, s ? 0.5 : 0); if (s) pfeil.position.set(s * (cam.aspect < 1 ? 0.88 : 0.95), 0.12, 0.5).unproject(cam); return s || (Math.abs(kb.x) < 0.5 * weit ? 0 : Math.sign(kb.x));
+  vf.f = f; pfeil.visible = !!f; if (f) zeigeAuf(pfeil, f.g.position, cam);
 }
 const abseits = (x, z) => { for (const f of alleAnderen()) if (f.um > 0) { const g = f.g.position, a = x - g.x - wdir.x * 2, b = z - g.z - wdir.z * 2, l = Math.hypot(a, b) || 1; if (Math.hypot(x - g.x, z - g.z) < 5) return [g.x + a / l * 5, g.z + b / l * 5]; } return [x, z]; }; // Neustart nicht auf dem, der noch im Wasser liegt, und eher in Luv, denn nach Lee liegt sein Kite oder Wing
 // Beide stürzen: Der Spieler fliegt übers Board nach vorn, der andere kippt vom Brett und fährt nach ein paar Sekunden weiter
@@ -135,7 +128,7 @@ function zusammenstoss(f) {
 const felder = {}, wK = {}; // Windfeld für Spot und Richtung
 const lands = {}; // einmal gebaute Reviere behalten
 let needRef = true, rig = 1, mode = 'menu', craft, land, landKey, P, st, W = V(), wdir = V(1), wms = 9, spotKey, camYaw = 0, camPos = V(), camLook = V(), camN = 0, lookOff = 0, shake = 0, score = 0, hold = 0, dead = 0, msgT = 0, tipT = 0, bt = 0, nB = 0, fly = null, doll = null, bd = null, busy = false, time = 0;
-const inp = { x: 0, y: 0, a: false, ax: 0, ay: 0, bx: 0, by: 0, tx: 0, ty: 0 }, S = () => SPORTS[cfg.sport];
+const S = () => SPORTS[cfg.sport];
 
 let see = [1, 0]; // Rauheit und Schaumkronen des Wassers bei ruhigem Wetter
 // Regen: k von 0 bis 1. Fäden in der Luft, Ringe auf dem Wasser, Rauschen im Ton
@@ -946,19 +939,9 @@ function wakeFx(dt, fx, fz) {
 }
 
 // ---------- Überflug zum Start ----------
-// Von hoch über dem Spot in einem Bogen zur Kamera hinter dem Fahrer, der schon unterwegs ist. t läuft von 0 bis FLY Sekunden
-const FLY = 7.5, fA = V(), fB = V(), fC = V(), fT = V(), fQ = new THREE.Quaternion();
-function flyStart() {
-  const D = SPOTS[spotKey], near = p => p && Math.hypot(p[0] - P.x, p[1] - P.z) < 900, [x, z] = near(D.view) ? D.view : D.shore, l = Math.hypot(x - P.x, z - P.z) || 1, u = (x - P.x) / l, w = (z - P.z) / l, k = 1, over = (a, b, h) => Math.max(h, D.h(a, b) + h * 0.45);
-  const a = [x + (u * 190 + w * 150) * k, z + (w * 190 - u * 150) * k], b = [x + (u * 10 - w * 70) * k, z + (w * 10 + u * 70) * k]; fly = { t: 0, x, z, u, w, k, a: V(a[0], over(...a, 135 * k), a[1]), b: V(b[0], over(...b, 62 * k), b[1]) }; $('hud').classList.add('fly');
-}
+function flyStart() { fly = beginneAnflug(SPOTS[spotKey], P); $('hud').classList.add('fly'); }
 function flyEnd() { if (!fly) return; fly = null; $('hud').classList.remove('fly'); bt = 0; score = 0; if (mode === 'play') hints(); }
-const flySkip = () => { fly.t = Math.max(fly.t, FLY - 0.9); };
-function flyCam(dt) {
-  fly.t += dt; const e = clamp(fly.t / FLY, 0, 1), s = e * e * (3 - 2 * e), r = 1 - s, c = cam.position; if (e >= 1) return flyEnd(); fC.copy(c); fT.set(P.x, P.y + 1, P.z); fB.copy(c).sub(fT); const o = 55 * fly.k * (1 - (fB.x * fly.u + fB.z * fly.w) / (Math.hypot(fB.x, fB.z) || 1)) / 2; fB.multiplyScalar(5).add(fT); fB.x -= fly.w * o; fB.z += fly.u * o; fB.y = Math.max(fB.y, P.y + 20); // kommt von hinten oben an und fliegt außen am Fahrer vorbei, nicht über ihn hinweg
-  fA.copy(fly.a).multiplyScalar(r * r * r).addScaledVector(fly.b, 3 * r * r * s).addScaledVector(fB, 3 * r * s * s).addScaledVector(fC, s * s * s); fA.y = Math.max(fA.y, SPOTS[spotKey].h(fA.x, fA.z) + 18 * r * (1 - s ** 6)); fQ.copy(cam.quaternion); c.copy(fA);
-  const q = sstep(0.12, 0.62, e); fT.set(lerp(fly.x, P.x, q), lerp(2, P.y + 1, q), lerp(fly.z, P.z, q)); cam.lookAt(fT); cam.quaternion.slerp(fQ, sstep(0.66, 1, e)); cam.updateMatrixWorld();
-}
+const flySkip = () => kuerzeAnflug(fly);
 
 // ---------- Darstellung ----------
 // Gischt, die der Wind von den Kämmen reißt, und Sprühnebel an der Brechkante
@@ -1003,7 +986,7 @@ function draw(dt) {
   } else cam.lookAt(camLook);
   P.cr = damp(P.cr || 0, ride && !P.air ? clamp(P.yr * P.u * 0.0075, -0.11, 0.11) : 0, 4, dt); P.cz = damp(P.cz || 0, mode === 'play' && !P.air && !fly ? clamp((waves.height(cam.position.x + Math.cos(camYaw) * 2, cam.position.z - Math.sin(camYaw) * 2) - waves.height(cam.position.x - Math.cos(camYaw) * 2, cam.position.z + Math.sin(camYaw) * 2)) * 0.05, -0.022, 0.022) : 0, 2.6, dt); P.cw = damp(P.cw || 0, P.cz, 2.6, dt); /* die See wiegt das Bild ein wenig, höchstens gut ein Grad. Zweimal geglättet, sonst ruckt der Schwenk bei jedem Hüpfer an */ cam.rotateZ(P.cr + P.cw + feder.r); /* ohne Schwelle, sonst springt das Bild an ihr */ /* im Bogen legt sich das Bild mit in die Kurve */
   const fv = flat && kite ? P.fv || 72 : (tall ? 70 : 58) + clamp(spd - 5, 0, 12) * (kite ? 0.95 : 0.75) + (ride ? 9 * fast : 0) + (kite ? (mode === 'play' ? (tall && P.air ? 3 : 9) + (P.K.loop && !tall ? 9 : 0) : 5) : 0); if (Math.abs(cam.fov - fv) > 0.05) { cam.fov = damp(cam.fov, fv, flat && kite ? 12 : 3, dt); cam.updateProjectionMatrix(); }
-  if (fly) flyCam(dt); sky.follow(pivot.position, cam.position); water.follow(P.x, P.z); water.u.uPl.value.set(P.x, P.y, P.z); water.u.uT.value = time; if (rain.visible) { const { o, w } = rain.material.uniforms, v = w.value.set(W.x * 0.7, -9, W.z * 0.7), q = o.value.addScaledVector(v, dt); q.set(q.x % 26, q.y % 16, q.z % 26); } water.tick(dt); if (buoy.visible) { const b = buoy.position; b.y = waves.height(b.x, b.z); buoy.rotation.set(0.12 * Math.sin(time * 1.3), 0, 0.1 * Math.sin(time * 1.7)); }
+  if (fly && fliege(fly, cam, SPOTS[spotKey], P, dt)) flyEnd(); sky.follow(pivot.position, cam.position); water.follow(P.x, P.z); water.u.uPl.value.set(P.x, P.y, P.z); water.u.uT.value = time; if (rain.visible) { const { o, w } = rain.material.uniforms, v = w.value.set(W.x * 0.7, -9, W.z * 0.7), q = o.value.addScaledVector(v, dt); q.set(q.x % 26, q.y % 16, q.z % 26); } water.tick(dt); if (buoy.visible) { const b = buoy.position; b.y = waves.height(b.x, b.z); buoy.rotation.set(0.12 * Math.sin(time * 1.3), 0, 0.1 * Math.sin(time * 1.7)); }
   if (sky.tick(dt)) water.neu = true; if (sky.L === sky.lauf) { wasserlicht(); if (sky.wx) wetterBild(); } water.foam.brett(P.x, P.z, dead > 0 || P.air ? 0 : (P.B?.wet ?? 0.6) * clamp(spd * 1.5, 0, 12) * (1 - 0.7 * (P.foil || 0)) + (hf() && P.foil > 0.5 ? 1.2 : 0), spd);
   water.u.uFm.value = water.foam.step(R, dt, water.u.uC.value.x, water.u.uC.value.y); spindrift(dt);
   { // Nasser Neopren glänzt und ist dunkler. Ein Sturz macht ihn ganz nass, Gischt nur zum Teil, Wind und Sonne trocknen ihn in gut einer Minute
@@ -1047,32 +1030,8 @@ function tempo(raw) { const wait = mode === 'play' && P.air && !P.hop && !P.K?.l
 let pace = 1;
 const kc = $('kw').getContext('2d');
 const rc = $('rose').getContext('2d'); let ht = 0, icT = 0; /* so lange stehen Kamera und Ton noch da, ein Tipp ins Bild holt sie zurück */
-// Kleine Karte: Norden oben, höchstens 1900 m Ausschnitt. Größere Reviere wandern mit dem Fahrer mit
-const mc = $('map').getContext('2d'), charts = {}, MPX = 200;
-function chart(key) { // Land, Flachwasser und tiefes Wasser einmal je Revier malen
-  const D = SPOTS[key], [a, b, c, d] = D.lim, G = waves.map, co = Math.cos(D.dreh || 0), si = Math.sin(D.dreh || 0), zu = (x, z) => [x * co - z * si, x * si + z * co], von = (e, s) => [e * co + s * si, s * co - e * si], /* Spiel zu Karte und zurück */ h = (x, z) => { const [bx, bz, w, l] = G.b; return x > bx && x < bx + w && z > bz && z < bz + l ? waves.ground(x, z) : D.h(x, z); }; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (let z = c; z <= d; z += 20) for (let x = a; x <= b; x += 20) if (h(x, z) < -0.1) { const [e, s] = zu(x, z); x0 = Math.min(x0, e); x1 = Math.max(x1, e); z0 = Math.min(z0, s); z1 = Math.max(z1, s); }
-  x0 -= 70; x1 += 70; z0 -= 70; z1 += 70; const side = Math.min(1900, Math.max(x1 - x0, z1 - z0)), wide = (lo, hi) => { const e = Math.max(0, side - hi + lo) / 2; return [lo - e, hi + e]; }; [x0, x1] = wide(x0, x1); [z0, z1] = wide(z0, z1);
-  const m = side / MPX, cv = document.createElement('canvas'), W = cv.width = Math.round((x1 - x0) / m), H = cv.height = Math.round((z1 - z0) / m), g = cv.getContext('2d'), im = g.createImageData(W, H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const [x, z] = von(x0 + (i + 0.5) * m, z0 + (j + 0.5) * m), y = h(x, z), out = x < a || x > b || z < c || z > d, C = y > 0 ? [196, 184, 146, 225] : y > -1.2 ? [86, 158, 164, 215] : [16, 78, 98, 205], k = out ? 0.6 : 1; im.data.set([C[0] * k, C[1] * k, C[2] * k, C[3]], (j * W + i) * 4); } // hinter der Grenze dunkler
-  g.putImageData(im, 0, 0); return { cv, x0, x1, z0, z1, side, m, zu, von };
-}
-// Windlöcher als helle Flecken auf die Karte legen, neu bei jeder Windrichtung
-function flauteMalen(M) {
-  const s = 4, cv = M.fl ||= document.createElement('canvas'), w = cv.width = Math.ceil(M.cv.width / s), h = cv.height = Math.ceil(M.cv.height / s), g = cv.getContext('2d'), im = g.createImageData(w, h); M.F = waves.F;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, z] = M.von(M.x0 + (i + 0.5) * s * M.m, M.z0 + (j + 0.5) * s * M.m); if (waves.ground(x, z) < -0.1) im.data.set([214, 220, 224, 235 * sstep(0.84, 0.5, waves.wind(x, z, wK).lo)], (j * w + i) * 4); }
-  g.putImageData(im, 0, 0);
-}
-function mapView() { const M = charts[spotKey] ||= chart(spotKey), f = (p, lo, hi) => clamp(p - M.side / 2, lo, Math.max(lo, hi - M.side)), [px, pz] = M.zu(P.x, P.z), x = f(px, M.x0, M.x1), z = f(pz, M.z0, M.z1); return { M, x, z, at: (a, b) => { const [e, s] = M.zu(a, b); return [(e - x) / M.m, (s - z) / M.m]; } }; }
-function drawMap() {
-  const c = mc, { M, x, z, at } = mapView(), dot = (p, r, col, e = 0) => { c.fillStyle = col; c.beginPath(); c.arc(e ? clamp(p[0], e, MPX - e) : p[0], e ? clamp(p[1], e, MPX - e) : p[1], r, 0, 7); c.fill(); };
-  if (craft.kite) { const k = V(P.x, P.y + 1, P.z).addScaledVector(P.K.k, LINE).project(cam), b = $('map').getBoundingClientRect(), u = (k.x + 1) / 2 * innerWidth, v = (1 - k.y) / 2 * innerHeight, r = 34; $('map').style.opacity = k.z < 1 && u > b.left - r && u < b.right + r && v > b.top - r && v < b.bottom + r ? 0.35 : 1; } else $('map').style.opacity = 1; // steht der Kite dahinter, wird die Karte durchsichtig
-  c.clearRect(0, 0, MPX, MPX); c.drawImage(M.cv, (M.x0 - x) / M.m, (M.z0 - z) / M.m); if (waves.F) { if (M.F !== waves.F) flauteMalen(M); c.drawImage(M.fl, (M.x0 - x) / M.m, (M.z0 - z) / M.m, M.cv.width, M.cv.height); }
-  for (const m of alleAnderen()) dot(at(m.g.position.x, m.g.position.z), 3.5, 'rgba(232,244,243,.75)'); const t = SPOTS[spotKey].tower; if (t) { const [a, b] = at(...t); c.fillStyle = '#0e2a47'; c.fillRect(a - 2, b - 8, 4, 16); c.fillRect(a - 6, b - 4, 12, 4); }
-  if (buoy.visible) { const p = at(buoy.position.x, buoy.position.z); dot(p, 8, '#0e2a47', 9); dot(p, 6, '#ff6a1f', 9); }
-  c.font = '600 18px "Space Grotesk",sans-serif'; c.textAlign = 'right'; c.fillStyle = '#e8f4f3'; c.strokeStyle = 'rgba(14,42,71,.8)'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeText('N', 192, 22); c.fillText('N', 192, 22);
-  c.save(); c.translate(...at(P.x, P.z)); c.rotate(Math.PI - P.yaw + (SPOTS[spotKey].dreh || 0)); c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.strokeStyle = '#0e2a47'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.restore();
-}
+const karte = new Karte($('map'), waves), mapView = () => karte.ausschnitt(spotKey, P);
+const drawMap = () => karte.male(spotKey, P, { andere: alleAnderen(), boje: buoy, kite: craft.kite ? V(P.x, P.y + 1, P.z).addScaledVector(P.K.k, LINE).project(cam) : null });
 // Windloch melden, sobald der Fahrer wirklich darin steckt, höchstens alle 40 s
 let flaute = 0, gesagt = -99;
 function windloch(dt) { flaute = mode === 'play' && !fly && !P.ss && !P.air && dead <= 0 && P.wf?.lo < 0.62 ? flaute + dt : 0; if (flaute > 1.2 && tipT < 0 && time - gesagt > 40) { gesagt = time; tip('Windloch: Das Ufer nimmt dir den Wind. Weiter draußen weht es', 3.5); } }
@@ -1100,10 +1059,7 @@ function hud(dt) {
 }
 
 // Regen: Striche in einem Kasten um die Kamera, der Wind drückt sie schräg
-const rain = (() => { const n = phone ? 2600 : 5200, p = [], c = [], ix = [], g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { const a = [Math.random() * 26, Math.random() * 16, Math.random() * 26]; for (const [e, s] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { p.push(...a); c.push(e, s); } const k = i * 4; ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('corner', new THREE.Float32BufferAttribute(c, 2)); g.setIndex(ix);
-  // Regenfäden: dünne, blasse Striche, nah lang und schnell, fern nur ein Schleier. k: Stärke des Regens, sie lässt auch die Zahl der Fäden wachsen. Jeder Faden hat seine eigene Länge und Helligkeit
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { o: { value: V() }, w: { value: V() }, k: { value: 1 }, c: { value: new THREE.Color(0.8, 0.86, 0.9) } }, vertexShader: `attribute vec2 corner; uniform vec3 o,w; uniform float k; varying vec2 a; void main(){ vec3 b=vec3(26.,16.,26.), q=mod(position+o-cameraPosition,b)-b*.5; float z=fract(position.x*7.31+position.z*3.17), l=length(q); vec3 d=w*(.022+.02*z), s=normalize(cross(d,q));
-      a=vec2(corner.y,smoothstep(13.,8.,l)*smoothstep(.7,2.2,l)*(1.-.6*corner.x)*(.35+.65*z)*k*step(fract(position.y*5.77),.25+.75*k)); gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+q-d*corner.x+s*corner.y*(.0011+.00075*l),1.); }`, fragmentShader: 'uniform vec3 c; varying vec2 a; void main(){ float al=a.y*(1.-a.x*a.x)*.42; if(al<.004) discard; gl_FragColor=vec4(c,al); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return m; })();
+const rain = baueRegen(phone ? 2600 : 5200); scene.add(rain);
 
 // ---------- Ton ----------
 const snd = new Sound(), ear = {}; const ton = () => { $('sw').style.opacity = cfg.stumm ? 0 : 1; snd.mute(cfg.stumm); }; ton();
@@ -1113,22 +1069,14 @@ function sound(dt) { // was gerade zu hören ist, kommt aus Fahrt, Wind, Ufer un
 }
 
 // ---------- Eingabe ----------
-const keys = {}, kraftTaste = () => !!(keys.KeyE || keys.KeyX), loopTaste = () => !!(inp.lb || keys.KeyF || keys.KeyL);
-const readKeys = () => { const k = (...a) => (a.some(c => keys[c]) ? 1 : 0), x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS'); inp.x = clamp(inp.ax + x, -1, 1); inp.y = clamp(inp.ay + y, -1, 1); if (craft.kite && mode === 'play' && !P.air) inp.y = 0; inp.a = !!(inp.btn || keys.Space); };
+const readKeys = () => leseEingabe(craft.kite && mode === 'play' && !P.air);
 addEventListener('keydown', e => { if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { if (!e.repeat) halt ? escape() : pause(); return; } if (halt) return; if (fly) { e.preventDefault(); if (!e.repeat) flySkip(); return; } if (e.code === 'KeyC') camN = (camN + 1) % 3; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (!e.repeat) { const d = /^(Digit|Numpad)([1-6])$/.exec(e.code), t = d && slots()[d[2] - 1]; if (t && (P.air || tm.classList.contains('show'))) choose(t.id); if (wm.classList.contains('show') && d) turnTo(wm.children[d[2] - 1]?.dataset.id); if (e.code === 'KeyQ') { wmOpen = wmOpen ? 0 : 5; turnMenu(0); } if (e.code === 'KeyE' || e.code === 'KeyX') inp.zug = true;
-  if (e.code === 'KeyF' || e.code === 'KeyL') loopTipp(); if (e.code === 'KeyH' && !phone) { cfg.leiste = cfg.leiste === false; save(); tip(cfg.leiste ? '' : 'H blendet die Tasten wieder ein', cfg.leiste ? 0 : 3); leiste(); } if (e.code === 'Enter' && P.ss) strandWeg(); } if (!e.repeat || !/^Key[FL]$/.test(e.code)) keys[e.code] = 1; }); addEventListener('keyup', e => { keys[e.code] = 0; }); const loslassen = () => { for (const k in keys) keys[k] = 0; inp.btn = inp.pb = inp.lb = false; }; addEventListener('blur', loslassen);
-let lb = false, sid = null, lid = null, sx0 = 0, sy0 = 0, lx = 0; const stick = $('stick'), knob = $('knob');
-const grab = (e, el) => { const r = el.getBoundingClientRect(), cx = r.left + 66, cy = r.top + 66; return Math.hypot(e.clientX - cx, e.clientY - cy) > 90 ? [e.clientX, e.clientY] : [cx, cy]; };
-const vecS = (e, x0, y0) => { let x = (e.clientX - x0) / 54, y = (e.clientY - y0) / 54; const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; };
+  if (e.code === 'KeyF' || e.code === 'KeyL') loopTipp(); if (e.code === 'KeyH' && !phone) { cfg.leiste = cfg.leiste === false; save(); tip(cfg.leiste ? '' : 'H blendet die Tasten wieder ein', cfg.leiste ? 0 : 3); leiste(); } if (e.code === 'Enter' && P.ss) strandWeg(); } if (!e.repeat || !/^Key[FL]$/.test(e.code)) keys[e.code] = 1; });
+let lb = false, lid = null, lx = 0; /* der Finger rechts dreht die Kamera */ const stick = $('stick'), daumen = new Stick(stick, $('knob'));
 addEventListener('pointerdown', e => { if (mode !== 'play' || halt || e.target.closest('button')) return; if (fly) return flySkip(); const left = e.clientX < innerWidth * 0.55, mouse = e.pointerType === 'mouse';
-  if (sid === null && left && !mouse) { sid = e.pointerId; [sx0, sy0] = grab(e, stick); mv(e); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; icT = 5; if (!left && !mouse && craft.kite && P.air && !P.hop && (frei(trick(liste(), 'l')) || heliGeht())) lb = inp.btn = true; /* in der Luft: rechts ins Bild tippen zieht den Loop */ } });
-const mv = e => { let [x, y] = vecS(e, sx0, sy0); if (stick.classList.contains('flat')) { x = clamp((e.clientX - sx0) / 54, -1, 1); y = 0; } inp.ax = Math.abs(x) < 0.12 ? 0 : x; inp.ay = Math.abs(y) < 0.2 ? 0 : -y; knob.style.transform = `translate(${x * 40}px,${y * 40}px)`; };
-addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); else if (e.pointerId === lid) { lookOff = clamp(lookOff - (e.clientX - lx) * 0.008, -3.1, 3.1); lx = e.clientX; } });
-const pu = e => { if (e.pointerId === sid) { sid = null; inp.ax = inp.ay = 0; knob.style.transform = ''; } if (e.pointerId === lid) { lid = null; if (lb) lb = inp.btn = false; } }; addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
-/* Knopf, den man halten kann. Er lässt auch dann los, wenn der andere Finger liegen bleibt */
-const taste = (el, set) => { let id = null; const press = v => { set(v); el.classList.toggle('on', v); if (!v) id = null; }, weg = e => { if (e.pointerId === id) press(false); };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; press(true); try { el.setPointerCapture(e.pointerId); } catch { } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, weg); el.addEventListener('lostpointercapture', weg);
-  for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (id !== null && ![...e.touches].some(t => t.target === el)) press(false); }); };
+  if (daumen.frei && left && !mouse) daumen.greife(e); else if (lid === null) { lid = e.pointerId; lx = e.clientX; icT = 5; if (!left && !mouse && craft.kite && P.air && !P.hop && (frei(trick(liste(), 'l')) || heliGeht())) lb = inp.btn = true; /* in der Luft: rechts ins Bild tippen zieht den Loop */ } });
+addEventListener('pointermove', e => { if (daumen.haelt(e)) daumen.bewege(e); else if (e.pointerId === lid) { lookOff = clamp(lookOff - (e.clientX - lx) * 0.008, -3.1, 3.1); lx = e.clientX; } });
+const pu = e => { if (daumen.haelt(e)) daumen.lasse(); if (e.pointerId === lid) { lid = null; if (lb) lb = inp.btn = false; } }; addEventListener('pointerup', pu); addEventListener('pointercancel', pu);
 taste($('act'), v => { inp.btn = v; }); taste($('pump'), v => { inp.pb = v; if (v) inp.zug = true; });
 addEventListener('contextmenu', e => { if (!e.target.closest?.('textarea')) e.preventDefault(); }); document.addEventListener('touchmove', e => { if (mode === 'play' && !halt) e.preventDefault(); }, { passive: false });
 taste(lp, v => { inp.lb = v; if (v) loopTipp(); }); $('weg').onpointerdown = e => { e.preventDefault(); strandWeg(); }; $('bm').onclick = () => pause(); $('bc').onclick = () => { camN = (camN + 1) % 3; }; $('bs').onclick = () => { cfg.stumm = !cfg.stumm; ton(); save(); };
@@ -1136,7 +1084,7 @@ taste(lp, v => { inp.lb = v; if (v) loopTipp(); }); $('weg').onpointerdown = e =
 // ---------- Menü ----------
 const records = () => { const b = best[cfg.sport] || {}, r = [b.kmh && `${b.kmh} km/h`, b.hoehe && `${String(b.hoehe).replace('.', ',')} m hoch`, b.welle && `${b.welle} s auf der Welle`, b.punkte && `${b.punkte} Punkte`].filter(Boolean); return r.length ? ` Deine Rekorde: ${r.join(', ')}.` : ''; };
 const buch = { get alle() { return auswahl(); }, frei, slots, stand: () => spanne(xp()), get eigen() { return !!mein()[wahlK()]; }, get offen() { return !!mein().alles; }, wahl(ids) { mein()[wahlK()] = ids; if (!ids) delete mein()[wahlK()]; save(); }, oeffnen(v) { mein().alles = v; save(); } };
-const wizard = createMenu({ grafik, stufe() { qualitaet(); save(); }, buch, cfg, SPORTS, SPOTS, KITE, groessen, FOILWIND, brandet, records, loadSpot, tages: { tag: () => tagVon(), rekord, start: tagLos }, apply() { setup(); save(); }, play: () => losfahren(), chart: () => charts[spotKey] ||= chart(spotKey) });
+const wizard = createMenu({ grafik, stufe() { qualitaet(); save(); }, buch, cfg, SPORTS, SPOTS, KITE, groessen, FOILWIND, brandet, records, loadSpot, tages: { tag: () => tagVon(), rekord, start: tagLos }, apply() { setup(); save(); }, play: () => losfahren(), chart: () => karte.revier(spotKey) });
 let geflogen = ''; const losfahren = () => { const neu = geflogen !== cfg.spot; geflogen = cfg.spot; play(neu && !matchMedia('(prefers-reduced-motion:reduce)').matches); }; // Den Anflug gibt es einmal je Revier, die nächste Runde beginnt sofort
 // Pause: Das letzte Bild bleibt stehen, die Schleife rechnet und zeichnet nicht. Weiter geht es erst auf Knopfdruck, auch nach einem Tabwechsel
 function pause() { if (mode !== 'play' || halt) return; halt = true; loslassen(); if (!P.air) absetzen(); /* ein halb geladener Sprung ginge sonst beim Weiterfahren los */ snd.ruhe(true); save(); zeigeBlatt({ titel: 'Pause', unter: fahrt ? `Tagesfahrt, noch ${fahrt.uhr}` : phone ? '' : 'Esc fährt weiter.', zeilen: fahrt?.stand(), knoepfe: [['Weiter', weiter], ...(fahrt ? [['Von vorn', () => tagLos().catch(menu)]] : []), ['Ins Menü', menu]], esc: weiter }); }
@@ -1182,4 +1130,4 @@ function advance(dt) {
 function loop(t) { requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw, 0.001, 0.05); last = t; if (document.hidden || halt || window.Intro?.ruht()) return; const dp = dt * tempo(dt); advance(dp); zeichne3d(dp); if (mode === 'play') hud(dt); sound(dt);
   if (!STUFE[cfg.grafik] && auto.bild(raw)) qualitaet(); }
 (window.Intro?.laden || (f => setTimeout(f, 30)))(() => { setup(); $('menu').hidden = false; wizard.show(location.hash === '#tag' ? 'tag' : 'haupt'); addEventListener('hashchange', () => { if (location.hash === '#tag' && mode === 'menu') wizard.show('tag'); }); const l = $('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600);
-  if (location.hash === '#test') { cfg.start = 'wasser'; } /* die Tests starten im Wasser, nur der Teil strand nicht */ if (location.hash === '#test') window.T = { tipp: loopTipp, get heliGeht() { return heliGeht(); }, meer, profiSprung, zeigeNeu, zeichne3d, takt, sky, rain, spray, glanz, auto, qualitaet, get stufe() { return bildStufe; }, get feder() { return feder; }, foilTiefe: () => foilTiefe({}), get gruen() { return Math.round((cfg.sport === 'kite' ? BAHN_KITE : BAHN) * 30); }, leinen: VD, strandWeg, foiler, TRICKS, best, slots, buch, set alle(v) { frei4all = v; }, schwelle: l => STUFEN[l - 1], lernen, get helfer() { return helfer; }, tempo, wende: turnTo, turnMenu, life, snd, sound, SPOTS, mapView, buoy, mates, scene, water, rider, get craft() { return craft; }, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, pause, loop, punkte, tagLos, tagesfahrt(tag) { eigen ||= { cfg: { ...cfg } }; Object.assign(cfg, tag.cfg); fahrt = new Fahrt(tag); play(false); }, get fahrt() { return fahrt; }, setup, wizard, chart, records, vf, pfeil, cfg, inp, waves, keys, cam, R, get P() { return P; }, get fly() { return fly; }, flySkip, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else { requestAnimationFrame(t => { last = t; loop(t); }); setTimeout(() => sichern().catch(() => {}), 2000); zeigeNeu(); } });
+  if (location.hash === '#test') { cfg.start = 'wasser'; } /* die Tests starten im Wasser, nur der Teil strand nicht */ if (location.hash === '#test') window.T = { tipp: loopTipp, get heliGeht() { return heliGeht(); }, meer, profiSprung, zeigeNeu, zeichne3d, takt, sky, rain, spray, glanz, auto, qualitaet, get stufe() { return bildStufe; }, get feder() { return feder; }, foilTiefe: () => foilTiefe({}), get gruen() { return Math.round((cfg.sport === 'kite' ? BAHN_KITE : BAHN) * 30); }, leinen: VD, strandWeg, foiler, TRICKS, best, slots, buch, set alle(v) { frei4all = v; }, schwelle: l => STUFEN[l - 1], lernen, get helfer() { return helfer; }, tempo, wende: turnTo, turnMenu, life, snd, sound, SPOTS, mapView, buoy, mates, scene, water, rider, get craft() { return craft; }, crash, launch: jump, choose, trickMenu, leftAir, tm, get doll() { return doll; }, advance, draw, hud, play, menu, pause, loop, punkte, tagLos, tagesfahrt(tag) { eigen ||= { cfg: { ...cfg } }; Object.assign(cfg, tag.cfg); fahrt = new Fahrt(tag); play(false); }, get fahrt() { return fahrt; }, setup, wizard, karte, records, vf, pfeil, cfg, inp, waves, keys, cam, R, get P() { return P; }, get fly() { return fly; }, flySkip, self, W, get st() { return st; }, get score() { return score; }, set look(v) { lookOff = v; }, set camN(v) { camN = v; }, get dead() { return dead; }, msg: () => $('msg').textContent }; else { requestAnimationFrame(t => { last = t; loop(t); }); setTimeout(() => sichern().catch(() => {}), 2000); zeigeNeu(); } });

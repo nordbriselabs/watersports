@@ -304,7 +304,7 @@ Das Menü ist eine einzige Seite: oben die Sportart, darunter Revier, Wind, Wind
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
 
-Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
+Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `js/anflug.js`, im Test misst ihn `--teil flug`.
 
 Der Wind weht nicht überall gleich. Hinter Wald, Häusern und Dünen liegt ein Windloch, das nach etwa 20 Baumhöhen verschwunden ist. Dort ist das Wasser glatt und der Wind böig und unstet. Bei Wind vom Wasser her bleibt er gleichmäßig. Die gewählte Windstärke gilt draußen auf dem freien Wasser, die Zahl unter dem Kompass zeigt den Wind am Fahrer. Der Kite fliegt weiter in Lee und höher und spürt deshalb seinen eigenen Wind. Das Feld rechnet `windfeld` in `js/wind.js` einmal je Spot und Richtung. Die Kurve hinter Hindernissen folgt Richtwerten für Windschutzhecken, Baumhöhen und Dichte sind geschätzt. Den Test startet `--teil wind`.
 
@@ -390,7 +390,17 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
-| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
+| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, was Tasten und Knöpfe auslösen |
+| `js/einstellungen.js` | Einstellungen und Rekorde laden, prüfen und speichern |
+| `js/sportarten.js` | Sportarten: Namen, Hinweise und Fahrwerte |
+| `js/eingabe.js` | Tasten, Daumenstick und Knöpfe zum Halten |
+| `js/karte.js` | Kleine Karte im Spiel und im Menü |
+| `js/anflug.js` | Überflug zum Start |
+| `js/pfeil.js` | Pfeil über dem, dem man ausweichen muss |
+| `js/regen.js` | Regenfäden |
+| `js/boje.js` | Die Wendeboje |
+| `js/tuchfarbe.js` | Färbt die Kites der anderen um |
+| `js/mathe.js`, `js/vektor.js` | Rechenhelfer für alle Module |
 | `js/takt.js` | Fester Rechenschritt von 1/60 s und Zwischenbilder |
 | `js/foil.js` | Hydrofoil: Auftrieb, Widerstand und Abriss |
 | `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
@@ -443,7 +453,7 @@ Das Wasser bewegt sich auch waagerecht: am Kamm nach vorn, im Tal zurück. `wave
 
 Wie viel der Fläche je Windstärke bricht, steht in `BREAK` in `js/waves.js`.
 
-Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
+Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` (`js/sportarten.js`).
 
 Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
 
