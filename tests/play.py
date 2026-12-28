@@ -109,7 +109,7 @@ TURNS = """wind => {
   const hold = (dir, sec) => { T.inp.ax = dir; let slack = 0; for (let i = 0; i < sec * 60; i++) { T.advance(1 / 60); if (T.P.K.T < 25) slack++; } T.inp.ax = 0; return slack / 60; };
   const lee = () => { const a = T.P.yaw - Math.atan2(T.W.x, T.W.z); return Math.sign(Math.sin(a)); };
   start(); const s = T.P.K.ks, l = lee(); hold(-l, 3); const up = T.P.K.ks === s && T.P.K.phi * s > 0.4;
-  start(); const n = -T.P.K.ks; T.inp.ax = lee(); let t = 0; const slack0 = [0];
+  start(); T.P.wp = 99; /* sonst nimmt ihn je nach Phase eine Welle mit, und die Halse bleibt halb */ const n = -T.P.K.ks; T.inp.ax = lee(); let t = 0; const slack0 = [0];
   while (t < 10 && !(T.P.K.phi * n > 0.5 && lee() === n * -1)) { T.advance(1 / 60); t += 1 / 60; if (T.P.K.T < 25) slack0[0] += 1 / 60; if (t > 1.2) T.inp.ax = 0; }
   T.inp.ax = 0; return { up, jibe: +t.toFixed(1), slack: +slack0[0].toFixed(1) };
 }"""
