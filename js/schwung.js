@@ -2,7 +2,8 @@
 // Hüfte, Brust und freie Arme federn nach, wenn das Board stößt, Kopf und Schultern gehen einer Drehung voraus, der Blick bleibt ruhig, der Atem geht mit der Anstrengung.
 // Alles entsteht aus der Bewegung des Boards im Bild und aus st. Die Fahrphysik merkt davon nichts.
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+import { clamp, lerp, sstep as ss } from './mathe.js';
+import { V } from './vektor.js';
 const p0 = V(), a0 = V(), a1 = V(), Q = new THREE.Quaternion(), D = new THREE.Quaternion();
 // Gedämpfte Feder je Achse: w Eigenfrequenz in 1/s, z Dämpfung, mx größter Ausschlag
 class Feder {

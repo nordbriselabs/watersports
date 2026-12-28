@@ -1,12 +1,12 @@
 // Wellenmodell: dieselbe Formel läuft hier (Physik) und im Wasser-Shader (Bild).
 import * as THREE from 'three';
 import { lies } from './wind.js';
+import { G, TAU, sstep } from './mathe.js';
 // Wasserteilchen laufen auf Kreisbahnen: am Kamm nach vorn, im Tal zurück. Jeder Punkt der Fläche hat deshalb einen
 // Ruhepunkt q und liegt waagerecht um D(q) daneben. Kämme werden dadurch enger, Täler weiter.
-const TAU = Math.PI * 2, G = 9.81; export const SHARP = 1.6, MEAN = 0.32;
+export const SHARP = 1.6, MEAN = 0.32;
 export const SWAY = 0.5; // waagerechter Ausschlag je Teilwelle, halbe Wellenhöhe wie bei Tiefwasserwellen
 const fract = x => x - Math.floor(x);
-const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const mix = (a, b, t) => a + (b - a) * t;
 // Zahl der Teilwellen. Am Handy weniger: Jede kostet an jedem Punkt des Netzes Rechenzeit
 export const N = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches ? 10 : 16;

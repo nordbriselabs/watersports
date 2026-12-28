@@ -730,14 +730,14 @@ LOOPGLATT = """([wind, kite, board, runden]) => {
     v0 = v; w0 = w; c0 = c; k.copy(K.k); p.copy(q); pc.copy(T.cam.quaternion); if (K.loop) { if (!n || Math.abs(K.lt) < l0) o.runden++; n++; l0 = Math.abs(K.lt); if (o.runden >= runden) T.inp.lb = false; o.t = +(n * D).toFixed(1); o.tief = Math.min(o.tief, K.k.y); if (n > 20) { o.lahm = Math.min(o.lahm, v); o.zug = Math.min(o.zug, K.T / T0); } } if (T.dead > 0) { o.sturz = T.msg(); break; } }
   for (const a of ['ruck', 'dreh', 'flink', 'kamera', 'lahm', 'zug', 'tief']) o[a] = +o[a].toFixed(2); o.aus = !T.P.K.loop; T.inp.lb = false; T.R.render = malen; return o;
 }"""
-# Loop-Knopf: immer da, auch im Sprung. Vor Level 4 ist er blass, nennt das Level und startet weder in Fahrt noch im Sprung einen Loop. In der Luft startet er den Kiteloop, beim Aufladen merkt er ihn vor, am Strand nicht im Weg
+# Loop-Knopf: immer da, auch im Sprung. Vor Level 4 ist er blass, nennt das Level und startet weder in Fahrt noch im Sprung einen Loop. In der Luft startet er den Kiteloop, beim Aufladen merkt er ihn vor, kurz vor der Landung fliegt er den Heliloop, am Strand nicht im Weg
 LOOPKNOPF = """([wind, board]) => {
   const malen = T.R.render, D = 1 / 60, b = document.getElementById('lp'), ev = t => b.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, cancelable: true })), o = { weg: 0 }; T.R.render = () => {}; const s = n => { for (let i = 0; i < n; i++) { T.advance(D); T.hud(D); if (b.hidden || getComputedStyle(b).visibility === 'hidden' && !document.getElementById('hud').classList.contains('turns')) o.weg++; } };
   const start = xp => { T.alle = false; Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind, dir: null, light: 'tag', size: 'passt', kite: 'freeride', board, start: 'wasser' }); T.best.kite = { xp: xp ?? T.schwelle(4) }; T.play(); T.hud(1); o.name = document.getElementById('pump').textContent; s(500); T.inp.btn = true; }, land = () => { for (let i = 0; i < 900 && T.P.air; i++) s(1); s(5); return T.msg(); }, ab = () => { for (let i = 0; i < 200 && !T.P.air; i++) s(1); };
   start(T.schwelle(3)); T.inp.btn = false; const lv = document.getElementById('lvl'), tipp = () => { document.getElementById('tip').textContent = ''; ev('pointerdown'); s(8); ev('pointerup'); s(40); return !!T.P.K.loop || T.P.want === 'l' || !document.getElementById('tip').textContent.includes('Kiteloop gibt es ab Level 4'); }; T.P.hz = 0; s(30); o.zu = [b.classList.contains('aus'), lv.hidden, lv.textContent, tipp()]; T.inp.btn = true; s(T.gruen); o.zu.push(tipp()); start(T.schwelle(3)); s(T.gruen); T.inp.btn = false; ab(); s(15); o.zu.push(tipp()); land();
   start(); s(T.gruen); T.inp.btn = false; ab(); s(20); o.auf = lv.hidden; o.leiste = T.slots().map(t => t.id).includes('l'); ev('pointerdown'); ev('pointerup'); s(12); o.luft = !!T.P.K.loop && b.classList.contains('lauf'); o.land = land();
   start(); s(T.gruen - 10); ev('pointerdown'); ev('pointerup'); o.vor = T.P.want; s(10); T.inp.btn = false; ab(); s(20); o.vorLoop = !!T.P.K.loop; o.vorLand = land();
-  start(); s(T.gruen); T.inp.btn = false; ab(); for (let i = 0; i < 900 && !(T.P.vy < 0 && T.leftAir() < 0.4); i++) s(1); o.tief = b.classList.contains('aus'); ev('pointerdown'); ev('pointerup'); s(3); o.tiefLoop = !!T.P.K.loop; land(); s(200); T.inp.btn = true; s(6); ev('pointerdown'); ev('pointerup'); s(1); o.merkt = T.P.want; T.inp.btn = false; s(3); o.vergisst = !!T.P.air || T.P.want === null; T.alle = true; T.R.render = malen; return o;
+  start(); s(T.gruen); T.inp.btn = false; ab(); for (let i = 0; i < 900 && !(T.P.vy < 0 && T.leftAir() < 0.4); i++) s(1); o.tief = b.classList.contains('aus'); ev('pointerdown'); ev('pointerup'); s(3); o.heli = !!T.P.K.loop && T.P.K.art === 'heli'; land(); s(200); T.inp.btn = true; s(6); ev('pointerdown'); ev('pointerup'); s(1); o.merkt = T.P.want; T.inp.btn = false; s(3); o.vergisst = !!T.P.air || T.P.want === null; T.alle = true; T.R.render = malen; return o;
 }"""
 # Überflug zum Start: endet hinter dem Fahrer, bleibt über dem Boden, springt nicht, danach lenkt der Spieler. Antippen kürzt ihn ab
 FLUG = """([sport, spot]) => {
@@ -825,10 +825,12 @@ FOILER = """dirs => { const draw = T.R.render; T.R.render = () => {}; const S = 
     for (let i = 0; i < 1800; i++) { const t = performance.now(); F.step(1 / 30, P, (x, z) => T.waves.height(x, z), () => {}); ms += performance.now() - t; const q = F.dabei.map(f => [f.g.position.x, f.g.position.z, f.g.position.y]); F.dabei.forEach((f, k) => { land = Math.max(land, S.h(q[k][0], q[k][1])); if (S.tabu(q[k][0], q[k][1]) && S.tabu(q[k][0] + 9, q[k][1] - 9) && S.tabu(q[k][0] + 9, q[k][1] + 9)) tabu++; foil += f.hoch > 0.6; n++; if (l) ruck = Math.max(ruck, Math.hypot(q[k][0] - l[k][0], q[k][1] - l[k][1]) * 30); if (!isFinite(q[k][0] + q[k][1] + q[k][2])) ruck = 1e9; if (i > 60) nah = Math.min(nah, Math.hypot(q[k][0] - P.x, q[k][1] - P.z)); }); l = q; }
     o.push({ dir, n: F.dabei.length, land: +land.toFixed(1), tabu, v: +(ruck * 3.6).toFixed(0), foil: +(foil / n).toFixed(2), nah: +nah.toFixed(1), ms: +(ms / 1800).toFixed(2) }); }
   T.cfg.dir = null; T.cfg.spot = 'gold'; T.play(); const weg = F.dabei.length; T.R.render = draw; return [o, weg]; }"""
+# Fester Zufall von Anfang an, damit ein Teil bei jedem Lauf dasselbe misst. Schon beim Laden wird gewürfelt, deshalb braucht so ein Teil eine eigene Seite
+SAAT = "{ let s = 1; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }"
 # Zusammenstoß: der Spieler kommt kurz vor einem anderen auf Kollisionskurs ins Bild. Danach stürzen beide, beide fahren weiter, und es kracht nicht gleich wieder
 STOSS = """([sport, spot, art]) => { const draw = T.R.render; T.R.render = () => {}; const D = 1 / 60, o = [], alle = () => art === 'kiter' ? T.mates : T.foiler.dabei, lauf = n => { for (let i = 0; i < n; i++) { T.inp.pb = sport === 'wing' && T.P.foil < 0.5; T.advance(D); T.draw(D); } T.inp.pb = false; }, vor = (f, t, y = 0) => { const g = f.g.position; T.P.x = g.x + (f.vx - T.P.vx) * t; T.P.z = g.z + (f.vz - T.P.vz) * t; T.P.y += y; };
   const los = flug => { Object.assign(T.cfg, { sport, spot, wind: 18, dir: null, light: 'tag', board: 'twintip', kite: 'freeride', size: 'passt', start: 'wasser' }); T.play(flug); T.inp.ax = 0; };
-  for (let k = 0; k < 4; k++) { los(); lauf(600); const f = alle().filter(f => !f.y && Math.hypot(f.vx - T.P.vx, f.vz - T.P.vz) > 4)[k % 2], r = { u: +T.P.u.toFixed(1), msg: '', um: 0, kipp: 0, neu: 0, wieder: 0, ab: 0, fahrt: 0 }; vor(f, 0.5); for (let i = 0; i < 90 && !(T.dead > 0); i++) lauf(1); r.msg = T.dead > 0 ? T.msg() : ''; r.um = f.um > 0;
+  for (let k = 0; k < 4; k++) { los(); lauf(600); const passend = () => alle().filter(f => !f.y && Math.hypot(f.vx - T.P.vx, f.vz - T.P.vz) > 4); for (let i = 0; i < 20 && passend().length < 2; i++) lauf(60); /* warten, bis zwei zur Wahl stehen */ const f = passend()[k % 2], r = { u: +T.P.u.toFixed(1), msg: '', um: 0, kipp: 0, neu: 0, wieder: 0, ab: 0, fahrt: 0 }; vor(f, 0.5); for (let i = 0; i < 90 && !(T.dead > 0); i++) lauf(1); r.msg = T.dead > 0 ? T.msg() : ''; r.um = f.um > 0;
     let war = true; for (let i = 0; i < 840; i++) { lauf(1); const d = T.dead > 0; r.kipp = Math.max(r.kipp, f.kipp); if (war && !d && !r.ab) { r.neu = +(i * D).toFixed(1); r.ab = +Math.hypot(T.P.x - f.g.position.x, T.P.z - f.g.position.z).toFixed(1); } if (d && !war) r.wieder++; war = d; if (![T.P.x, T.P.z, T.P.y, f.g.position.x, f.g.position.y, f.g.position.z].every(Number.isFinite)) r.wieder = 99; if (i > 500) r.fahrt = Math.max(r.fahrt, +Math.hypot(f.vx, f.vz).toFixed(1)); } r.auf = f.kipp < 0.05; o.push(r); }
   const nichts = { drueber: 0, start: 0, flug: 0 }; let doch = 0; los(); lauf(600); for (const h of [3, 0]) for (const f of alle().filter(f => !f.y)) /* wer selbst gerade springt, ist auf derselben Höhe */ for (let t = 0.1; t > -0.1; t -= D) { const y = T.P.y; vor(f, t, h); T.draw(D); T.P.y = y; if (T.P.stoss) h ? nichts.drueber++ : doch++; T.P.stoss = null; } // doch: Gegenprobe ohne Sprung
   los(); lauf(30); for (const f of alle()) for (let t = 0.1; t > -0.1; t -= D) { vor(f, t); T.draw(D); if (T.P.stoss) nichts.start++; T.P.stoss = null; } los(true); for (let i = 0; i < 30; i++) { T.advance(D); T.draw(D); } for (const f of alle()) { vor(f, 0); T.draw(D); if (T.P.stoss) nichts.flug++; T.P.stoss = null; }
@@ -1089,6 +1091,16 @@ def intro(b, errors):
     page = seite("", ohne="three.module"); page.wait_for_function("!document.getElementById('intro')"); page.wait_for_timeout(1700); r = page.evaluate("() => { const l = document.getElementById('lt'); return [l.textContent, getComputedStyle(l).opacity, document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#load')?.id]; }"); print("Intro, Spiel lädt nicht:", r[0]); pruef("Fehlermeldung", "konnte nicht starten" in r[0] and r[1:] == ["1", "load"], r); page.context.close()
 
 
+def seite(b, errors, vorab=None): # vorab: Skript, das vor dem Spiel läuft
+    page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
+    if vorab: page.add_init_script(vorab)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", serve)
+    page.goto("http://game.test/#test")
+    page.wait_for_function("window.T", timeout=120_000)
+    return page
+
+
 def main():
     import base64
 
@@ -1097,11 +1109,7 @@ def main():
         b = browser(p)
         if ARGS.teil in (None, "intro"): intro(b, errors)
         if ARGS.teil == "intro": b.close(); errors += [f"Lädt von fremdem Server: {u}" for u in sorted(set(FREMD))]; print("Fehler:", *errors, sep="\n  ") if errors else print("Alles in Ordnung"); return bool(errors)
-        page = b.new_page(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.route("**/*", serve)
-        page.goto("http://game.test/#test")
-        page.wait_for_function("window.T", timeout=120_000)
+        page = seite(b, errors)
         if ARGS.teil not in ("menue", "reviere", "reviere2", "ufer", "ufer2", "leben", "flug"): page.evaluate("T.SPOTS.reschensee.wind = 0.12") # Messfahrten längs über den See, quer kommt nach 30 s das Ufer
         for sport in ("wind", "kite", "wing") if ARGS.teil in (None, "fahrten", "reviere", "reviere2") else ():
             for spot in {"fahrten": NEU[:1], "reviere": NEU[1:3], "reviere2": NEU[3:]}.get(ARGS.teil, NEU):
@@ -1147,13 +1155,15 @@ def main():
                 if sum(sw) / len(sw) > (3.7 if board == "foil" else 3.3): errors.append(f"Halse am Stick {board} {wind} kn dauert aus dem Switch im Mittel {sum(sw) / len(sw):.1f} s")
                 if not ab or not zu: errors.append(f"Halse am Stick {board} {wind} kn: Abfallen ohne Halse {ab}, Abbrechen {zu}")
         if ARGS.teil in (None, "stoss"):
+            fest = seite(b, errors, SAAT)
             for art in (("kite", "lauterbourg", "kiter"), ("wing", "epplesee", "foiler"), ("kite", "epplesee", "foiler"), ("kite", "plobsheim", "foiler")):
-                rs, nichts, doch = page.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
+                rs, nichts, doch = fest.evaluate(STOSS, art); print("Zusammenstoß", *art, rs, nichts, doch)
                 errors += [f"Zusammenstoß {art}: {r}" for r in rs if r["msg"] != "Zusammenstoß" or not r["um"] or r["kipp"] < 0.9 or not r["auf"] or r["fahrt"] < 2 or r["ab"] < 3 or r["neu"] > 4]
                 if sum(r["wieder"] for r in rs) > 1: errors.append(f"Nach dem Zusammenstoß gleich der nächste Sturz {art}: {rs}")
                 if any(nichts.values()) or not doch: errors.append(f"Zusammenstoß, wo keiner sein darf {art}: {nichts}, Gegenprobe {doch}")
-            r = page.evaluate(BLIND); print("Blind durchs Feld:", r)
+            r = fest.evaluate(BLIND); print("Blind durchs Feld:", r)
             if r["eng"] < 5 or r["stoss"] > 3: errors.append(f"Blind durchs Feld: {r}")
+            fest.close()
         if ARGS.teil in (None, "vorfahrt"):
             for art in (("kite", "plobsheim", "Kiter"), ("kite", "epplesee", "Wingfoiler"), ("wing", "epplesee", "Wingfoiler"), ("wing", "plobsheim", "Windsurfer")):
                 hat = page.evaluate(VORFAHRT, [*art, "rechts", False]); print("Vorfahrt mit Wind von rechts", *art, hat); brav = page.evaluate(VORFAHRT, [*art, "links", True]); print("Vorfahrt mit Wind von links, weicht aus", *art, brav); stur = page.evaluate(VORFAHRT, [*art, "links", False]); print("Vorfahrt mit Wind von links, hält drauf", *art, stur)
@@ -1264,7 +1274,7 @@ def main():
                 if r["ruck"] > 2.5 or r["dreh"] > 45 or r["flink"] > 350 or r["kamera"] > 3.8 or r["lahm"] < 7 or r["zug"] < 0.4 or r["tief"] < 0.15 or r["runden"] != runden or not r["aus"] or r.get("sturz"): errors.append(f"Loop ruckelt, {wind} kn {kite} {board}: {r}")
             for wind, board in ((18, "twintip"), (25, "direct")):
                 r = page.evaluate(LOOPKNOPF, [wind, board]); print(f"Loop-Knopf {wind} kn {board}: {r}")
-                if r != {"weg": 0, "name": "Power", "zu": [True, False, "ab Level 4", False, False, False], "auf": True, "leiste": False, "luft": True, "land": r["land"], "vor": "l", "vorLoop": True, "vorLand": r["vorLand"], "tief": True, "tiefLoop": False, "merkt": "l", "vergisst": True} or "Kiteloop" not in r["land"] or "Kiteloop" not in r["vorLand"]: errors.append(f"Loop-Knopf {wind} kn {board}: {r}")
+                if r != {"weg": 0, "name": "Power", "zu": [True, False, "ab Level 4", False, False, False], "auf": True, "leiste": False, "luft": True, "land": r["land"], "vor": "l", "vorLoop": True, "vorLand": r["vorLand"], "tief": False, "heli": True, "merkt": "l", "vergisst": True} or "Kiteloop" not in r["land"] or "Kiteloop" not in r["vorLand"]: errors.append(f"Loop-Knopf {wind} kn {board}: {r}")
         if ARGS.teil in (None, "wind"):
             page.evaluate("T.R.setPixelRatio(1), T.R.setSize(64, 36, false)")
             for spot in NEU:

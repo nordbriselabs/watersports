@@ -244,7 +244,7 @@ Beides kostet Höhe: Reißt der Kite durch die Powerzone, hält die Kante nicht 
 
 Im Sprung startet derselbe Knopf den Kiteloop. Schon beim Aufladen gedrückt, ist er vorgemerkt und startet nach dem Absprung. In der Trickleiste steht der einfache Kiteloop deshalb nur, wenn du ihn im Trickbuch selbst auswählst.
 
-Der Code steht in `sKurve`, `downloop` und `loopKnopf` (`js/game.js`). Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
+Der Code steht in `js/loops.js`, dazu `sKurve` und `loopKnopf` in `js/game.js`. Der zusätzliche Zug beim Abwärtsflug und die Grenze zum Umreißen sind geschätzt und auf glaubwürdige Tempi eingestellt. Den Test startet `--teil skurve`.
 
 ### Tricks
 
@@ -304,7 +304,7 @@ Das Menü ist eine einzige Seite: oben die Sportart, darunter Revier, Wind, Wind
 
 Am Handy geht beides, quer siehst du mehr vom Revier. Dort wählt die Kamera beim Kiten Abstand und Bildwinkel so, dass Fahrer und Kite zusammen ins Bild passen (`flat` in `draw`, `js/game.js`).
 
-Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `flyStart` und `flyCam` (`js/game.js`), im Test misst ihn `--teil flug`.
+Jeder Start beginnt mit einem Überflug: Die Kamera kommt von hoch über dem Spot zum Fahrer, der schon unterwegs ist. Danach übernimmst du. Antippen oder eine Taste kürzt den Flug ab. Der Code steht in `js/anflug.js`, im Test misst ihn `--teil flug`.
 
 Der Wind weht nicht überall gleich. Hinter Wald, Häusern und Dünen liegt ein Windloch, das nach etwa 20 Baumhöhen verschwunden ist. Dort ist das Wasser glatt und der Wind böig und unstet. Bei Wind vom Wasser her bleibt er gleichmäßig. Die gewählte Windstärke gilt draußen auf dem freien Wasser, die Zahl unter dem Kompass zeigt den Wind am Fahrer. Der Kite fliegt weiter in Lee und höher und spürt deshalb seinen eigenen Wind. Das Feld rechnet `windfeld` in `js/wind.js` einmal je Spot und Richtung. Die Kurve hinter Hindernissen folgt Richtwerten für Windschutzhecken, Baumhöhen und Dichte sind geschätzt. Den Test startet `--teil wind`.
 
@@ -390,7 +390,18 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/quellen.js` | Quellen und Lizenzen für die Seite „Quellen“ im Menü |
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
-| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, Eingabe |
+| `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, was Tasten und Knöpfe auslösen |
+| `js/einstellungen.js` | Einstellungen und Rekorde laden, prüfen und speichern |
+| `js/sportarten.js` | Sportarten: Namen, Hinweise und Fahrwerte |
+| `js/eingabe.js` | Tasten, Daumenstick und Knöpfe zum Halten |
+| `js/karte.js` | Kleine Karte im Spiel und im Menü |
+| `js/anflug.js` | Überflug zum Start |
+| `js/pfeil.js` | Pfeil über dem, dem man ausweichen muss |
+| `js/regen.js` | Regenfäden |
+| `js/boje.js` | Die Wendeboje |
+| `js/tuchfarbe.js` | Färbt die Kites der anderen um |
+| `js/mathe.js`, `js/vektor.js` | Rechenhelfer für alle Module |
+| `js/loops.js` | Kiteloop, Heliloop und Downloop: Bahn und Zug des Kites |
 | `js/takt.js` | Fester Rechenschritt von 1/60 s und Zwischenbilder |
 | `js/foil.js` | Hydrofoil: Auftrieb, Widerstand und Abriss |
 | `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
@@ -432,7 +443,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `tools/build_rider.py` | Baut `assets/rider*` neu, das Spiel braucht es nicht |
 | `tools/build_spots.py` | Baut `assets/spots/*` neu, das Spiel braucht es nicht |
 | `tools/build_intro.py` | Baut `js/intro-bilder.js` neu, das Spiel braucht es nicht |
-| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Wetter, Sprung-Skala, Kitestart und Sturz ohne Browser |
+| `tests/physics.mjs` | Prüft Wellen, Board, Wind, Kitezug, Foil, Takt, Wetter, Sprung-Skala, Kiteloops, Kitestart und Sturz ohne Browser |
 | `tests/tagesfahrt.mjs` | Prüft die Regeln der Tagesfahrt ohne Browser |
 | `tests/play.py` | Automatische Testfahrten |
 | `tests/ablauf.py` | Die Teile Pause, Tagesfahrt, Spielen ohne Netz und Installieren, gestartet von `tests/play.py` |
@@ -443,7 +454,7 @@ Das Wasser bewegt sich auch waagerecht: am Kamm nach vorn, im Tal zurück. `wave
 
 Wie viel der Fläche je Windstärke bricht, steht in `BREAK` in `js/waves.js`.
 
-Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` am Anfang von `js/game.js`.
+Die Fahrwerte je Sportart (Vortrieb, Widerstand, Sprungkraft) stehen in `SPORTS` (`js/sportarten.js`).
 
 Der Seegang je Windstärke (signifikante Höhe, Wellenlänge) steht in `SEA` in `js/waves.js`.
 
@@ -577,7 +588,7 @@ Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die
 
 Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
 
-Der Kiteloop im Sprung (`loopFly`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
+Der Kiteloop im Sprung (`fliegeLoop` in `js/loops.js`) fliegt einen Kreis, dessen Radius mit der Kitegröße wächst. Eine Runde dauert mit 12 m² bei 18 Knoten etwa 1,9 s, mit 9 m² bei 25 Knoten 1,5 s und mit 6 m² bei 33 Knoten 1,1 s. Abwärts durch die Powerzone fliegt der Kite am schnellsten. Die Zeitlupe für die Trickauswahl endet, sobald der Loop beginnt.
 
 `kiteSim` in `js/game.js` rechnet einen Punktkite an straffen Leinen. Seine Quergeschwindigkeit ist der Querwind plus Gleitzahl mal radialer Wind in Richtung der Anströmkante. Daraus entsteht das Windfenster von selbst. Der Leinenzug wächst mit Fläche, Anstellung und dem Quadrat des Winds am Kite. `kiteBoard` verrechnet Zug, Gewicht, Kante und Wasserwiderstand, `kiteAir` den Flug. Vereinfacht sind das straffe Leinenmodell, ein Fahrer mit 85 kg samt Material und angenommene Beiwerte.
 

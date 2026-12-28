@@ -2,8 +2,10 @@
 // Die Leute verteilen sich auf ein Stück Wasserlinie rund um den Fahrer. Wer hinten herausfällt, taucht vorn wieder auf
 import * as THREE from 'three';
 import { landU } from './world.js';
+import { clamp, rr } from './mathe.js';
+import { V } from './vektor.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rr = a => (Math.random() * 2 - 1) * a, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), pick = a => a[Math.floor(Math.random() * a.length)];
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const FOLK = { maasvlakte: 40, kapstadt: 62, brouwersdam: 52, gold: 40, ellenbogen: 24, lauterbourg: 34, epplesee: 46, plobsheim: 16, reschensee: 26 }, BIRDS = { maasvlakte: 24, kapstadt: 22, brouwersdam: 18, ellenbogen: 20, gold: 16, lauterbourg: 8, epplesee: 8, plobsheim: 12, reschensee: 5 }, SPAN = 460;
 
 // ---------- Formen ----------

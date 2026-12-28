@@ -1,6 +1,7 @@
 // Ton ohne Dateien: Rauschen und Schwingungen werden gefiltert. Wind mit Böen und Pfeifen, Wasser am Board,
 // Brandung aus der Richtung des Ufers, Möwen, Blätter und im Gebirge Kuhglocken
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), R = Math.random;
+import { clamp } from './mathe.js';
+const R = Math.random;
 export class Sound {
   constructor() { this.on = false; this.muted = false; }
   start(ctx) {

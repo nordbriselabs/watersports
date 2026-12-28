@@ -1,7 +1,8 @@
 // Kitestart aus dem Wasser, wie es das Lehrbuch „Kitesurfen für Anfänger“ (WWS-WWC, S. 27) beschreibt: auf den Rücken drehen, zum Fensterrand krabbeln lassen,
 // dort aufstellen und in Stufen am Rand hochfliegen. Das Modul kennt nur Geometrie und Zeit. Gerechnet wird im Windfenster: x nach Lee, y hoch, z zur Fahrtseite
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+import { clamp, lerp, sstep as ss } from './mathe.js';
+import { V } from './vektor.js';
 const RAND = 0.32, OBEN = 0.62; // so weit nach Lee steht der Kite am Fensterrand (rad), Uhrposition am Ende (rad vom Zenit)
 const ZEIT = [0.8, 16, 1.3]; // Sekunden auf den Rücken, Tempo beim Krabbeln in m/s, Sekunden am Rand hinauf. Gilt für 12 m² bei 18 Knoten
 

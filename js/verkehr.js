@@ -1,6 +1,6 @@
 // Verkehr auf dem Wasser: Die anderen sehen den Spieler kommen. Wer ausweichen muss, sagen die Vorfahrtsregeln, ohne Regel machen die anderen Platz. Wer in sie hineinfährt, stürzt mit ihnen.
 // Jeder andere fährt auf seiner Bahn. ox, oz ist der Abstand davon, wx, wz sein Tempo beim Ausweichen, bog wie stark sich die Bahn gerade krümmt (rad/s)
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+import { clamp } from './mathe.js';
 const SICHT = 3, SCHRITT = 0.5; // Sekunden, so weit schaut er voraus
 const KURZ = 1; // Sekunden: So kurz vorher plant er nicht mehr um. Wer da noch auf ihn einlenkt, trifft
 const PLATZ = 3.5; // Meter, so viel Abstand will er halten

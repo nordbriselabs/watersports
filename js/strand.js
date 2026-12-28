@@ -1,7 +1,8 @@
 // Strandstart beim Kiten: Platz auf der Landzunge suchen und die Haltung an Land. Den Ablauf führt game.js
-import * as THREE from 'three';
 import { stellBar } from './rider.js';
-const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+import { clamp } from './mathe.js';
+import { V } from './vektor.js';
+const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const TIEF = 0.75, UNTEN = 1.44; // Wassertiefe für den Wasserstart in m, Uhrposition des Kites beim Helfer (Bogenmaß vom Zenit)
 
 const dreh = a => Math.atan2(Math.sin(a), Math.cos(a));

@@ -1,6 +1,6 @@
 // Wellenritt: eine Brandungswelle abreiten. Hier steht nur die Rechnung zu Welle und Linie, Fahrer, Kite und Knopf führt js/game.js.
 // Die Wellen laufen nach +z auf den Strand zu. Blick und Fahrt sind Winkel wie überall im Spiel: 0 fährt genau mit der Welle, ±π/2 am Kamm entlang
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+import { clamp, wrap } from './mathe.js';
 export const TRIMM = 0.93; // rad: So schräg läuft er losgelassen am Hang entlang, dann hält er genau das Tempo der Welle
 export const HMIN = 0.34, NAH = 14; // m: So hoch muss die Welle sein, und so weit hinter ihm darf der Kamm beim Einsteigen sein
 const LUV = 2.2; // rad zum Wind, höher läuft auf der Welle niemand
