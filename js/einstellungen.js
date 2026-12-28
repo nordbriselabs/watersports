@@ -9,6 +9,11 @@ const FIRST = { sport: 'kite', spot: 'lauterbourg', wind: 18, dir: null, light: 
 
 export const cfg = { ...FIRST }, best = {};
 
+// Was aus der Wahl folgt. kf: Kite mit Foil, hf: irgendein Foil am Board, direkt: Kiteboard ohne Schlaufen, tief: Tiefgang des Materials in m
+export const kf = () => cfg.sport === 'kite' && cfg.board === 'foil', hf = () => !!SPORTS[cfg.sport].foil || kf(), direkt = () => cfg.sport === 'kite' && (cfg.board === 'direct' || cfg.board === 'foil');
+const DRAFT = { wind: 0.36, get kite() { return kf() ? 0.95 : direkt() ? 0.14 : 0.05; }, wing: 0.95 };
+export const tief = () => DRAFT[cfg.sport];
+
 function laden() {
   try {
     Object.assign(cfg, JSON.parse(localStorage.getItem('luv-cfg') || 'null'));
