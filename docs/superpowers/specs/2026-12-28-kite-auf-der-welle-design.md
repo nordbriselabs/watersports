@@ -22,7 +22,7 @@ Beim Wellenreiten soll der Kite mitarbeiten wie in echt, statt fast unbewegt vor
 - **Kein neuer Knopf:** Der Kite reagiert auf den Stick und damit etwas früher als das Board.
 - **Bottom Turn:** Er steigt und schwenkt zur Welle, die Bar kommt heran, der Zug wächst, der Fahrer nimmt Tempo mit. Zeigt das Board zum Kamm, fliegt der Kite schon wieder nach vorn und hinunter.
 - **Top Turn:** Er steht tief und vorn, die Bar geht auf, er zieht den Fahrer die Welle hinunter.
-- **Weg des Kites:** groß bei 12 und 18 Knoten, klein ab 25. Auflandiger Wind vergrößert ihn.
+- **Weg des Kites:** groß bei 12 und 18 Knoten, ab 25 gut halb so groß (nach Rückmeldung vergrößert, vorher ein Drittel), dazwischen kleine Achten. Auflandiger Wind vergrößert ihn.
 - **Rhythmus:** Jede gezählte Kurve hält Zug und Tempo.
 - **Leinen:** Nach Rückmeldung des Auftraggebers: Wer lenkt, hat straffe Leinen, ebenso 2,5 s danach und beim Wegfahren. Nur auf langer Geradeausfahrt sacken Kites ab, die schlecht driften.
 - **Bauart:** Wie schnell der Kite folgt, hängt an `KITE.T`: der Wave-Kite am schnellsten, die Matte am langsamsten.

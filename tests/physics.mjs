@@ -218,9 +218,9 @@ for (const [name, W] of [['wing', 942], ['kite', 900]]) {
   const w = ritt(12, 0), m = ritt(18, 0), v = ritt(25, 0), l = ritt(25, 0.8), g = x => Math.round(x * 57.3), i = `12 kn ${g(w.unten)}° bis ${g(w.oben)}°, 25 kn ${g(v.unten)}° bis ${g(v.oben)}°`;
   ok('Rittkite: steigt im Bottom Turn, steht im Top Turn höchstens bei 45°', [w, m, v, l].every(r => r.unten > RUHE + 0.05 && r.oben <= Math.PI / 4), i);
   ok('Rittkite: vor dem Top Turn schon wieder auf dem Weg nach unten', [w, m, v].every(r => r.kamm < r.unten - 0.3 * (r.unten - r.oben)), `am Kamm ${g(w.kamm)}° nach ${g(w.unten)}°`);
-  ok('Rittkite: bei wenig Wind großer Weg, bei viel Wind kleiner, auflandig größer', w.unten - w.oben > 2 * (v.unten - v.oben) && m.unten - m.oben > 1.5 * (v.unten - v.oben) && l.unten - l.oben > 1.3 * (v.unten - v.oben), i);
+  ok('Rittkite: bei wenig Wind großer Weg, bei viel Wind kleiner, auflandig größer', w.unten - w.oben > 1.5 * (v.unten - v.oben) && v.unten - v.oben > 0.25 && m.unten - m.oben > 1.4 * (v.unten - v.oben) && l.unten - l.oben > 1.2 * (v.unten - v.oben), i);
   ok('Rittkite: Bar im Bottom Turn heran, im Top Turn auf', w.zu > 0.6 && w.offen < 0.2, `${w.zu.toFixed(2)} und ${w.offen.toFixed(2)}`);
-  const k = neuerRittkite(); for (let t = 0; t < 8; t += D) fuehre(k, D, { lenk: 0, auf: 0.93, turns: 0, kn: 25, land: 0 }); ok('Rittkite: Kurven halten den Rhythmus, geradeaus geht er verloren', w.takt > 0.6 && k.takt === 0 && Math.abs(k.el - RUHE) < 0.02);
+  const k = neuerRittkite(); for (let t = 0; t < 8; t += D) fuehre(k, D, { lenk: 0, auf: 0.93, turns: 0, kn: 25, land: 0 }); ok('Rittkite: Kurven halten den Rhythmus, geradeaus geht er verloren', w.takt > 0.6 && k.takt === 0 && Math.abs(k.el - RUHE) < 0.07);
   ok('Rittkite: Weg bleibt bei jedem Wind in Grenzen', [0, 12, 18, 25, 33, 50].every(n => [-1, 0, 1].every(q => weg(n, q) >= 0.25 && weg(n, q) <= 1.1)));
 }
 
