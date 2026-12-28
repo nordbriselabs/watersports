@@ -998,21 +998,21 @@ def wellenleinen(page, errors):
         if not r["auf"] or r["lenkt"] > 12 or r["danach"] > 12 or r["weg"] > 15 or r["zug"] < 140 or r["gerade"] > (15 if z[2] == "wave" else 90): errors.append(f"Leinen auf der Welle {n}: hängen durch: {r}")
 
 
-# Turns mit dem Waveboard: Der Fahrer lenkt hoch bis an die Lippe, dann hinunter bis ins Tal. wand: tiefster und höchster Punkt auf der Welle (m), kante in Grad, rate in Grad je Sekunde, sek: so lange dauern die Ritte, strand: so oft liegt er acht Sekunden danach auf dem Sand, obwohl ihn das Spiel wieder hinausdreht
+# Turns mit dem Waveboard: Der Fahrer lenkt hoch bis an die Lippe, dann hinunter bis ins Tal. wand: tiefster und höchster Punkt auf der Welle (m), kante in Grad, rate in Grad je Sekunde, hinauf: so weit dreht das Board zum Kamm (90 ist parallel), sek: so lange dauern die Ritte, strand: so oft liegt er acht Sekunden danach auf dem Sand, obwohl ihn das Spiel wieder hinausdreht
 WELLENTURNS = """([spot, wind]) => { const draw = T.R.render; T.R.render = () => {}; const P = () => T.P, D = 1 / 60, cl = v => Math.max(-1, Math.min(1, v)), wr = a => Math.atan2(Math.sin(a), Math.cos(a)); for (const k in T.keys) T.keys[k] = 0; T.inp.btn = false; T.inp.ax = 0;
   Object.assign(T.cfg, { sport: 'kite', spot, wind, kite: 'wave', size: 'passt', board: 'direct', dir: null, light: 'tag', start: 'wasser' });
-  const o = { ritte: 0, strand: 0, sek: 0, turns: 0, snaps: 0, wand: [99, -99], kante: 0, rate: 0, nass: 0, nan: false };
+  const o = { ritte: 0, strand: 0, sek: 0, turns: 0, snaps: 0, hinauf: 0, wand: [99, -99], kante: 0, rate: 0, nass: 0, nan: false };
   for (let n = 0; n < 4; n++) { T.inp.ax = 0; T.play(); for (let i = 0; i < 540 + n * 150; i++) T.advance(D); let rein = false; for (let i = 0; i < 60 * 120 && !P().wv && !(T.dead > 0); i++) { const p = P(); if (!rein && p.z < (T.waves.s.bz || 0) - 40) rein = true; else if (rein && -T.waves.ground(p.x + p.vx * 2, p.z + p.vz * 2) < 0.95) rein = false; T.inp.ax = cl(-wr((rein ? 0.3 : 3) - p.yaw) * 2.2); T.advance(D); }
     const w = P().wv; if (!w) continue; o.ritte++; let auf = true, seit = 0, t = 0; const h = [];
     for (; P().wv && !P().air && t < 30; t += D) { const p = P(), q = T.waves.swell(p.x, p.z, {}); if (q.d < 1.3 ? auf : q.d > 1.5 * q.wf ? !auf : t - seit > 2.2) { auf = !auf; seit = t; } h.push(auf); T.inp.ax = cl(-(h[Math.max(0, h.length - 9)] ? 1 : -1) * w.dir); T.advance(D); if (!P().wv) break;
-      o.nan ||= !Number.isFinite(p.x + p.yaw + p.bank + p.y); if (t > 2.5) { o.wand[0] = Math.min(o.wand[0], q.h); o.wand[1] = Math.max(o.wand[1], q.h); o.kante = Math.max(o.kante, Math.abs(p.bank) * 57.3); o.rate = Math.max(o.rate, Math.abs(p.yr) * 57.3); if (q.f > 0.35) o.nass += D; } }
+      o.nan ||= !Number.isFinite(p.x + p.yaw + p.bank + p.y); if (t > 2.5) { o.hinauf = Math.max(o.hinauf, p.yaw * w.dir * 57.3); o.wand[0] = Math.min(o.wand[0], q.h); o.wand[1] = Math.max(o.wand[1], q.h); o.kante = Math.max(o.kante, Math.abs(p.bank) * 57.3); o.rate = Math.max(o.rate, Math.abs(p.yr) * 57.3); if (q.f > 0.35) o.nass += D; } }
     T.inp.ax = 0; for (let i = 0; i < 480; i++) T.advance(D); if (P().dry > 0.35 || T.dead > 0) o.strand++;
     o.sek += t; o.turns += w.turns; o.snaps += (w.tricks || []).filter(k => k === 'Snap').length; }
-  T.inp.ax = 0; T.R.render = draw; T.cfg.board = 'twintip'; for (const k of ['sek', 'kante', 'rate', 'nass']) o[k] = Math.round(o[k]); o.wand = o.wand.map(v => +v.toFixed(1)); return o; }"""
+  T.inp.ax = 0; T.R.render = draw; T.cfg.board = 'twintip'; for (const k of ['sek', 'kante', 'rate', 'nass', 'hinauf']) o[k] = Math.round(o[k]); o.wand = o.wand.map(v => +v.toFixed(1)); return o; }"""
 def wellenturns(page, errors):
     for z, hoch in ((("kapstadt", 25), 2.5), (("kapstadt", 12), 2), (("brouwersdam", 18), 1.4)):
         r = page.evaluate(WELLENTURNS, list(z)); print(f"Turns mit dem Waveboard {z[0]} {z[1]}: {r}")
-        if r["nan"] or r["ritte"] < 3 or r["strand"] or r["wand"][1] - r["wand"][0] < hoch or r["kante"] < 53 or r["rate"] < 125 or r["turns"] < 6 or r["snaps"] < 1 or r["nass"] > 0.25 * r["sek"]: errors.append(f"Turns mit dem Waveboard {z[0]} {z[1]}: zu zaghaft oder im Weißwasser: {r}")
+        if r["nan"] or r["ritte"] < 3 or r["strand"] or r["wand"][1] - r["wand"][0] < hoch or r["kante"] < 53 or r["rate"] < 150 or r["hinauf"] < 105 or r["turns"] < 6 or r["snaps"] < 1 or r["nass"] > 0.25 * r["sek"]: errors.append(f"Turns mit dem Waveboard {z[0]} {z[1]}: zu zaghaft oder im Weißwasser: {r}")
 
 
 # Kite auf der Welle: Derselbe Ritt mit Kurven und geradeaus. rauf/runter: Mittel, solange der Stick zum Kamm oder zum Strand zeigt. hoch, tief: höchster und tiefster Kite in Grad, folgt: mittleres Tempo des Kites im Bottom Turn (m/s)
