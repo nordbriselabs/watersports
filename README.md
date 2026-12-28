@@ -104,6 +104,23 @@ Wer bei Gelb oder Grün abspringt, hat bis nach der Landung Zug auf den Leinen, 
 
 Zonen, Zeiten und Farben stehen in `js/skala.js`, den Absprung rechnen `springen`, `takeoff` und `kiteJump` (`js/game.js`). Den Test startet `--teil skala`.
 
+### Landen
+
+Wie die Landung wird, hängt am letzten Trick: Wie viel Zeit blieb danach noch bis zum Wasser? Es gibt keine Anzeige und keinen Extraknopf.
+
+| Trick | Landung | Punkte |
+|---|---|---|
+| mindestens 0,45 s vorher fertig | perfekt | 125 % |
+| rechtzeitig fertig | sauber | 100 % |
+| gerade so fertig | wacklig, 35 % langsamer | 60 % |
+| noch mittendrin | Sturz kopfüber | keine |
+
+Sprünge ohne Trick landen immer sauber, ebenso Hüpfer über Wellen und das Aerial auf der Welle. In der Trickleiste sind Tricks gelb, wenn es knapp wird, und ausgegraut, wenn sie nicht mehr aufgehen. Ein ausgegrauter Trick startet trotzdem noch, solange er gut ein Drittel seiner Zeit (`min`) hat, und endet dann oft im Sturz. Der Fahrer beeilt sich, wenn die Zeit knapp wird, aber höchstens auf 65 % von `min`. Vorgemerkte und gehaltene Tricks fängt er nur an, wenn sie noch aufgehen.
+
+**Heliloop:** Beim Kiten wird im Sinkflug kurz vor der Landung aus „Loop“ der Heliloop. Der Kite dreht einen engen Kreis hoch über dem Fahrer und setzt ihn weich ab. Das bringt 150 Punkte und etwas mehr Zeit, auch für einen Trick, der noch läuft. Er geht ab Level 1. Wer den Kiteloop noch nicht hat, kann ihn im ganzen Sinkflug ziehen. Beim Freestyle im Flachwasser steht der Kite dafür zu tief.
+
+Die Regeln stehen in `js/tricks.js` (`LANDUNG`, `Tricks.urteil`), die Folgen in `aufgesetzt` und `heliloop` (`js/game.js`). Den Test startet `--teil landen`.
+
 ### Kiten
 
 Du lenkst nur links und rechts, den Kite fliegt das Spiel. Losgelassen hält das Board den gewählten Kurs. Zum Höhelaufen kurz anluven und Fahrt halten: Wer ganz hoch an den Wind geht, wird langsamer. Der Kite steht dabei 35 bis 40° über dem Wasser.
@@ -112,7 +129,7 @@ Fällt der Kite ins Wasser, startet er von selbst wieder: Er dreht sich auf den 
 
 Nach einem Sturz sitzt du etwa zwei Sekunden im Wasser. Dann taucht der Kite durch die Powerzone ab und zieht dich aufs Board. Du fährst erst ein Stück nach Lee, bis das Board gleitet, danach auf Halbwind.
 
-Eine Landehilfe fängt hohe Sprünge ab.
+Eine Landehilfe bremst den Fall aus hohen Sprüngen. Den Trick musst du selbst rechtzeitig beenden.
 
 ### Kites und Boards
 
@@ -643,7 +660,7 @@ npm install
 pip install playwright && playwright install chromium
 npm test
 python3 tests/play.py shots   # zusätzlich Screenshots
-python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
+python3 tests/play.py --teil 25   # nur ein Teil: intro, pause, tagesfahrt, tagesfahrt2, tagesfahrt3, offline, installieren, tasten, skala, landen, fahrten, reviere, reviere2, ufer, ufer2, sturz, wasser, tricks, tricks2, menue, quer, bretter, leben, wenden, wenden2, wenden3, gleitwende, kurzhalse, stoss, material, material2, direkt, direkt2, direkt3, kfoil, kfoil2, kfoil3, foilluft, gewicht, neu, kurse, halsen, halsen2, wingwende, schlaufen, antritt, druck, grafik, tageslauf, wetter, bildrate, 12, 18, 25 oder 33
 ```
 
 Mit `#test` an der Adresse hält das Spiel an und lässt sich über `window.T` schrittweise steuern.
