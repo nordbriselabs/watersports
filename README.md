@@ -391,7 +391,7 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/intro.js` | Intro mit den Logos von nordbriselabs und Kitefun e.V., Übergang ins Menü |
 | `js/intro-bilder.js` | Umrisse der Logos und Schriftzüge, erzeugt |
 | `js/game.js` | Ablauf, Fahrphysik, Kite im Windfenster, Kamera, was Tasten und Knöpfe auslösen |
-| `js/einstellungen.js` | Einstellungen und Rekorde laden, prüfen und speichern |
+| `js/einstellungen.js` | Einstellungen und Rekorde laden, prüfen und speichern, dazu was aus der Wahl folgt, etwa der Tiefgang |
 | `js/sportarten.js` | Sportarten: Namen, Hinweise und Fahrwerte |
 | `js/eingabe.js` | Tasten, Daumenstick und Knöpfe zum Halten |
 | `js/karte.js` | Kleine Karte im Spiel und im Menü |
@@ -401,6 +401,11 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/boje.js` | Die Wendeboje |
 | `js/tuchfarbe.js` | Färbt die Kites der anderen um |
 | `js/mathe.js`, `js/vektor.js` | Rechenhelfer für alle Module |
+| `js/andere.js` | Die anderen auf dem Wasser: Kiter setzen und bewegen, Sprünge der Profis, Vorfahrt ansagen, Zusammenstoß |
+| `js/startplatz.js` | Plätze auf dem Wasser suchen: Start, Weiterfahrt nach dem Sturz, Bojen |
+| `js/fortschritt.js` | Erfahrung, Level, Rekorde und die sechs Tricks im Menü in der Luft |
+| `js/leinendrehung.js` | Zählt, wie oft die Leinen verdreht sind, und dreht sie wieder aus |
+| `js/spuren.js` | Kielwasser, Kantengischt und die Gischt, die der Wind von den Kämmen reißt |
 | `js/loops.js` | Kiteloop, Heliloop und Downloop: Bahn und Zug des Kites |
 | `js/takt.js` | Fester Rechenschritt von 1/60 s und Zwischenbilder |
 | `js/foil.js` | Hydrofoil: Auftrieb, Widerstand und Abriss |
@@ -505,7 +510,7 @@ Den Test startet `--teil maasvlakte`. Er fährt vom Wellenstrand um die Spitze i
 
 - **Fernsicht:** Der Tafelberg steht 16 km weit weg, das Umland reicht nur 8 km. `horizont()` in `tools/build_spots.py` schreibt deshalb ein zweites, gröberes Gelände, `js/horizont.js` zeichnet es mit eigenem Dunst. Bei Südost ab 18 Knoten liegt das Tafeltuch auf dem Berg.
 - **Dünung:** `welle` in `js/spots.js` nennt Höhe je Windstärke, Tempo, Abstand und Brechzone. `set: 1` (`js/waves.js`) lässt sie in Sets kommen: drei große Wellen, davor und danach je eine mittlere, dann zwei kleine. `wild` (0 bis 1) biegt die Kämme und macht Abstand und Höhe leicht ungleich. `quer` schickt jede dritte der kurzen Teilwellen aus der Richtung der Dünung, dadurch kabbelt es leicht.
-- **Profis:** `profis` nennt, wie viele der Mitfahrer Big Air springen (`profiSprung` in `js/game.js`): bis 7, 15, 23 und 30 m bei 12, 18, 25 und 33 Knoten.
+- **Profis:** `profis` nennt, wie viele der Mitfahrer Big Air springen (`profiSprung` in `js/andere.js`): bis 7, 15, 23 und 30 m bei 12, 18, 25 und 33 Knoten.
 - **Tiere:** `tiere` nennt Art und Zahl. Ab wie vielen Metern vom Strand es sie gibt, steht in `ARTEN` (`js/meer.js`): Robben 160, Delfine 230, Haie 520, Südkaper 750, Buckelwale 900. Vom Hai sieht man nur die Flosse. Wer einen Wal rammt, stürzt.
 - **Sonne:** `sonne` verschiebt den Sonnenlauf. Bei „Sonnig“ steht sie nachmittags im Westen, im Tageslauf zieht sie über den Norden, abends geht sie über dem Meer unter.
 
@@ -524,7 +529,7 @@ Die Daten sind bearbeitet und stammen aus diesen Quellen. Im Spiel stehen sie au
 
 ### Ufer
 
-`waves.ground(x, z)` liefert den Grund, `waves.shore(x, z)` die auslaufenden Wellen. Beide stehen auch im Shader. `shoal` in `js/game.js` bremst das Board auf dem Grund, der Tiefgang je Sportart steht in `DRAFT`.
+`waves.ground(x, z)` liefert den Grund, `waves.shore(x, z)` die auslaufenden Wellen. Beide stehen auch im Shader. `shoal` in `js/game.js` bremst das Board auf dem Grund, der Tiefgang je Sportart steht in `DRAFT` (`js/einstellungen.js`).
 
 ### Kiteboard
 
@@ -584,7 +589,7 @@ Wie hoch ein Sprung wird, hängt auch vom Spot ab: An den Seen in Lauterbourg un
 
 Ganz hoch geht es nur mit einer Welle als **Kicker**. `wellenVoraus` (`js/game.js`) rechnet zehnmal in der Sekunde aus, welche Hänge das Board in den nächsten 2,4 Sekunden hinauffährt, und bewertet sie nach Steigung und Höhe vom Tal bis zum Kamm. Lohnt sich einer, steht auf dem Sprungknopf „Kicker“. Lässt der Fahrer bei Grün los, bleibt er auf der Kante, bis er fast oben ist (`P.kw` in `kiteJump`), und die Stärke der Welle geht in Absprung und Auftrieb ein. Am Rand von Grün zählt sie nur halb. Vor dem Brouwersdam sind es auf Level 1 bei 33 Knoten im Mittel rund 17 m und auf den besten Wellen über 20 m, bei 25 Knoten 8 bis 14 m. Ab Level 6 sind es bei 33 Knoten im Mittel rund 22 m. Level, Treffer, Anlauf und Kicker vervielfachen zusammen die Höhe, `gesamt` begrenzt das auf rund 25 m. Bei weniger Wind und auf den Seen sind die Wellen zu klein. Die Höhen sind so gewählt, nicht gemessen. Den Test startet `--teil kicker`.
 
-Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/game.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar, aber erst ab gut einer halben Drehung. Vorher berühren sich die Leinen nicht. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
+Rollen und Loops verdrehen die Leinen. `leinenDrehung` (`js/leinendrehung.js`) zählt die Runden zwischen Bar und Kite mit, gezeichnet wird die Verdrillung gut 2 m über der Bar, aber erst ab gut einer halben Drehung. Vorher berühren sich die Leinen nicht. Der Kite fliegt damit normal weiter. Sobald der Fahrer nach der Landung sicher fährt, hält eine Hand die Mitte und die andere dreht die Bar zurück, knapp eine Sekunde je Runde. Gegenläufige Drehungen heben sich auf. Den Test startet `--teil leinen`.
 
 Die Bar (`buildBar` in `js/rider.js`) folgt dem Bild einer echten Bar im [Handbuch der Flysurfer Infinity 2.0](https://flysurfer.com//files/catalogue/Infinity2.0Bar_gear_guide.pdf): Der Depowertampen läuft vom Haken am Trapez durch das Loch in der Mitte zum Adjuster, dort beginnen die Frontleinen. Die Steuerleinen gehen von den Enden ab, erst durch die Floater, dann als farbige Vorleinen (links rot, rechts blau). Eingehakt liegt die Bar immer auf der Linie vom Haken zum Kite (`barOrt`). Sie richtet sich nach der Haltung, bevor die Arme am Oberkörper ziehen (`Body.frei`), sonst zögen sich Bar und Fahrer gegenseitig aus der Haltung.
 
