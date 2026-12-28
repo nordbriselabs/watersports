@@ -248,7 +248,17 @@ Der Code steht in `js/loops.js`, dazu `sKurve` und `loopKnopf` in `js/game.js`. 
 
 ### Tricks
 
-Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfahrung: Kiten mit dem Twintip 36 Tricks, Windsurfen 26, Wingfoilen 25. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Zweimal hintereinander derselbe Sprung zählt beim zweiten Mal halb. Der Balken unter den Punkten zeigt den Weg zum nächsten Level. Im simulierten Dauerspringen dauerte es ein bis zwei Minuten bis Level 2 und drei bis sieben Minuten bis Level 4. Level 12 braucht beim Kiten gut eine Stunde, bei den anderen Sportarten hochgerechnet etwa genauso lang.
+Jede Sportart hat ihre eigene Trickleiter mit zwölf Leveln und ihre eigene Erfahrung: Kiten mit dem Twintip 36 Tricks, Windsurfen 26, Wingfoilen 25. Erfahrung sammelst du mit jedem gefahrenen Meter (ein halber Punkt) und mit allen Punkten für Landungen, Bojen und Seitenwechsel. Der Balken unter den Punkten zeigt den Weg zum nächsten Level.
+
+**Sterne und Prüfungen:** Jeder Trick hat drei Sterne: gelandet, perfekt gelandet und in einer Kombi mit einem anderen Trick im selben Sprung. Der Aufstieg auf Level 5 bis 12 braucht neben der Erfahrung einen Stern bei einem Trick des Levels davor, abwechselnd „perfekt“ und „Kombi“. Es genügt einer, auf welchem Board, ist egal. Ein schon verdienter Stern zählt. Wer vor den Prüfungen weiter war, behält sein Level.
+
+**Ränge:** Nach Level 12 geht es mit Erfahrung und Sternen weiter, als Könner (Rang 1 bis 4), Meister (5 bis 9) und Legende (ab 10). Die Sprünge werden dadurch nicht höher.
+
+**Serie:** Jede Landung mit einem Trick, der in der Serie noch fehlt, hebt den Punktefaktor um 0,25 bis höchstens ×3. Wiederholungen und wacklige Landungen heben ihn nicht, ein Sturz beendet die Serie. Für die Erfahrung gilt der Faktor nicht. Bei den Rekorden stehen die beste Kombi und die beste Serie statt der Punkte einer Fahrt.
+
+**Abnutzung:** Ab Level 5 bringt derselbe Sprung bei jeder Wiederholung unter den letzten fünf weniger: 70, 50, dann 30 %. Zeigst du andere, erholt er sich. Bis Level 4 zählt nur die direkte Wiederholung halb, und nur bei der Erfahrung. In der Tagesfahrt gibt es weder Serie noch weniger Punkte, damit die Ergebnisse vergleichbar bleiben.
+
+Die Regeln stehen in `js/meister.js`. `node tests/meister.mjs` prüft sie ohne Browser, `--teil meistern` im Spiel.
 
 Auf der Startseite öffnet „Level …“ das Trickbuch. Dort wählst du die sechs Tricks, die beim Springen im Menü stehen. Ohne eigene Wahl sind es die zwei neuesten und die Klassiker. „Alle Tricks freischalten“ öffnet alles zum Ausprobieren, dein Level zählt weiter.
 
@@ -405,7 +415,8 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/mathe.js`, `js/vektor.js` | Rechenhelfer für alle Module |
 | `js/andere.js` | Die anderen auf dem Wasser: Kiter setzen und bewegen, Sprünge der Profis, Vorfahrt ansagen, Zusammenstoß |
 | `js/startplatz.js` | Plätze auf dem Wasser suchen: Start, Weiterfahrt nach dem Sturz, Bojen |
-| `js/fortschritt.js` | Erfahrung, Level, Rekorde und die sechs Tricks im Menü in der Luft |
+| `js/meister.js` | Sterne, Prüfungen, Ränge, Serie und Abnutzung |
+| `js/fortschritt.js` | Erfahrung, Level, Sterne, Rekorde und die sechs Tricks im Menü in der Luft |
 | `js/leinendrehung.js` | Zählt, wie oft die Leinen verdreht sind, und dreht sie wieder aus |
 | `js/spuren.js` | Kielwasser, Kantengischt und die Gischt, die der Wind von den Kämmen reißt |
 | `js/loops.js` | Kiteloop, Heliloop und Downloop: Bahn und Zug des Kites |

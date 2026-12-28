@@ -3,6 +3,7 @@ import { umriss } from './kites.js';
 import { QUELLEN } from './quellen.js';
 import { aufgabenListe } from './blatt.js';
 import { BONUS } from './tagesfahrt.js';
+import { STERNE } from './meister.js';
 import './installieren.js';
 import { vorrat } from './ohnenetz.js';
 import { STUFE } from './qualitaet.js';
@@ -69,18 +70,21 @@ export function createMenu(g) {
       const B = g.buch, zahl = $('wz'), auf = el('button', 'tile'), auto = el('button', 'typ', 'Auswahl dem Spiel überlassen'), T = [];
       const neu = () => { const S = B.slots().map(t => t.id); for (const [t, b] of T) b.setAttribute('aria-pressed', S.includes(t.id)); auto.disabled = !B.eigen; zahl.textContent = `${S.length} von 6 Plätzen im Trickmenü belegt`; };
       const tipp = t => { const S = B.slots().map(x => x.id), drin = S.includes(t.id); if (drin && S.length < 2) zahl.textContent = 'Ein Trick muss im Menü bleiben'; else if (!drin && S.length > 5) zahl.textContent = 'Alle 6 Plätze belegt, wähl erst einen ab'; else { B.wahl(drin ? S.filter(i => i !== t.id) : [...S, t.id]); neu(); } };
-      const teile = [...new Set(B.alle.map(t => t.cat))].flatMap(c => [el('h2', '', c), grid('two', B.alle.filter(t => t.cat === c).map(t => { const b = el('button', 'tile'), s = el('span'), f = B.frei(t); s.append(el('b', '', t.n), el('small', '', f ? t.t : `Ab Level ${t.lv}`)); b.append(s); b.dataset.t = t.id; b.disabled = !f; if (f) { b.onclick = () => tipp(t); T.push([t, b]); } return b; }))]);
+      const teile = [...new Set(B.alle.map(t => t.cat))].flatMap(c => [el('h2', '', c), grid('two', B.alle.filter(t => t.cat === c).map(t => { const b = el('button', 'tile'), s = el('span'), f = B.frei(t); s.append(el('b', '', t.n), el('small', '', f ? t.t : `Ab Level ${t.lv}`)); if (f) s.append(sterne(B.stern(t.id))); b.append(s); b.dataset.t = t.id; b.disabled = !f; if (f) { b.onclick = () => tipp(t); T.push([t, b]); } return b; }))]);
       const s = el('span'); s.append(el('b', '', 'Alle Tricks freischalten'), el('small', '', 'Zum Ausprobieren. Dein Level zählt weiter.')); auf.append(s); auf.dataset.t = 'alle'; auf.setAttribute('aria-pressed', B.offen); auf.onclick = () => { B.oeffnen(!B.offen); show('tricks'); };
-      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' ? { twintip: 'Deine Tricks', freestyle: g.brandet() ? 'Tricks in der Brandung' : 'Freestyle-Tricks' }[cfg.board] || 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), ...teile, fuss];
+      auto.onclick = () => { B.wahl(null); neu(); }; neu(); const fuss = el('div', 'fuss'); fuss.append(auto, auf); return [cfg.sport === 'kite' ? { twintip: 'Deine Tricks', freestyle: g.brandet() ? 'Tricks in der Brandung' : 'Freestyle-Tricks' }[cfg.board] || 'Tricks ohne Schlaufen' : 'Deine Tricks', stand(), el('p', 'wahl', 'Markierte Tricks stehen beim Springen im Menü. Antippen wählt aus oder ab.'), el('p', 'wahl leise', 'Drei Sterne je Trick: gelandet, perfekt gelandet, in einer Kombi.'), ...teile, fuss];
     },
   };
 
   const ort = c => `${g.SPORTS[c.sport].n}, ${g.SPOTS[c.spot].name}`;
   function heute() { const t = g.tages.tag(), r = g.tages.rekord(t.key), e = el('button', 'heute'), s = el('span'); s.append(el('b', '', 'Tagesfahrt'), el('small', '', `Heute ${ort(t.cfg)}${r ? `. Dein Rekord: ${r.punkte.toLocaleString('de-DE')}` : ''}`)); e.append(s, el('i', '', '›')); e.dataset.go = 'tag'; e.onclick = () => show('tag'); return e; }
 
+  function sterne(b) { const e = el('span', 'sterne'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', `Sterne: ${STERNE.filter(([s]) => b & s).map(x => x[1]).join(', ') || 'noch keine'}`); e.append(...STERNE.map(([s]) => el('i', b & s ? 'an' : '', '★'))); return e; }
+
   function stand(knopf) { // Level und Weg bis zum nächsten, auf der Startseite als Knopf zum Trickbuch
     const p = g.buch.stand(), e = el(knopf ? 'button' : 'div', 'stand'), t = el('span'), i = el('i'), n = g.buch.alle.filter(g.buch.frei).length; i.style.setProperty('--x', `${p.teil * 100}%`);
-    t.append(el('b', '', `Level ${p.l}`), el('small', '', knopf ? `${n} von ${g.buch.alle.length} Tricks frei, ansehen und auswählen` : p.rest ? `Noch ${p.rest.toLocaleString('de-DE')} Erfahrung bis Level ${p.l + 1}. Fahren zählt, Tricks zählen mehr.` : 'Höchstes Level. Dir gehört das ganze Trickbuch.')); e.append(t, i);
+    const zahl = v => v.toLocaleString('de-DE'), sn = `${p.sterne} ${p.sterne === 1 ? 'Stern' : 'Sterne'}`, weg = [p.rest && `${zahl(p.rest)} Erfahrung`, p.fehlt && `${p.fehlt} ${p.fehlt === 1 ? 'Stern' : 'Sterne'}`].filter(Boolean).join(' und ');
+    t.append(el('b', '', p.rang ? `${p.titel}, Rang ${p.rang}` : `Level ${p.l}`), el('small', '', knopf ? `${n} von ${g.buch.alle.length} Tricks frei, ${sn}. Ansehen und auswählen` : p.l > 11 ? `${sn}. Noch ${weg} bis Rang ${p.rang + 1}.` : `${sn}. ${p.rest ? `Noch ${zahl(p.rest)} Erfahrung bis Level ${p.l + 1}.` : `Erfahrung reicht für Level ${p.l + 1}.`}`)); if (p.pruefung && (!knopf || !p.rest)) t.append(el('small', 'pruef', `Prüfung für Level ${p.pruefung.lv}: ${p.pruefung.text}`)); e.append(t, i);
     if (knopf) { e.dataset.go = 'tricks'; e.onclick = () => show('tricks'); } return e;
   }
 

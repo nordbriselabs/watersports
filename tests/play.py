@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["landen", "welle", "welle2", "welle3", "welle4", "wellenkite", "wellenleinen", "wellenturns", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["meistern", "landen", "welle", "welle2", "welle3", "welle4", "wellenkite", "wellenleinen", "wellenturns", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -555,14 +555,14 @@ DIREKT = """wind => {
 }"""
 # Eigenes Trickbuch: Auswahl, Trickmenü und Level je Board, die Erfahrung ist gemeinsam
 DIREKTBUCH = """() => {
-  const B = T.best, alt = JSON.stringify(B.kite || {}), o = {}, ids = () => T.slots().map(t => t.id).join(); B.kite = { xp: 0 }; T.alle = false; Object.assign(T.cfg, { sport: 'kite', board: 'direct' }); T.setup(); o.start = ids(); o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { B.kite.xp = x; return T.buch.alle.filter(T.buch.frei).length; });
+  const B = T.best, alt = JSON.stringify(B.kite || {}), o = {}, ids = () => T.slots().map(t => t.id).join(); B.kite = { xp: 0 }; T.alle = false; Object.assign(T.cfg, { sport: 'kite', board: 'direct' }); T.setup(); o.start = ids(); o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { B.kite.xp = x; delete B.kite.lv; return T.buch.alle.filter(T.buch.frei).length; });
   T.buch.wahl(['l', 'v', 'tt']); o.wahl = ids(); T.cfg.board = 'twintip'; T.setup(); o.twintip = ids(); o.gleich = B.kite.wahl === undefined; T.cfg.board = 'direct'; T.setup(); o.wieder = ids(); o.n = T.TRICKS.direct.length; o.doppelt = new Set(T.TRICKS.direct.map(t => t.id)).size !== o.n; T.alle = true; B.kite = JSON.parse(alt); T.cfg.board = 'twintip'; T.setup(); return o;
 }"""
 # Freestyle-Twintip: flacher Sprung mit tiefem Kite, eigenes Trickbuch, in der Brandung und auf dem Freeride-Twintip gilt die alte Liste
 FREESTYLE = """wind => {
   const zeichne = T.R.render; T.R.render = () => {}; const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, o = { spr: [] }, los = (spot, board, w = wind) => { Object.assign(T.cfg, { sport: 'kite', spot, wind: w, light: 'tag', dir: null, size: 'passt', kite: 'freeride', board, start: 'wasser' }); T.keys.Space = 0; T.play(); };
   const B = T.best, alt = JSON.stringify(B.kite || {}); for (const lv of [1, 12]) for (const w of [360, 450, 540]) { B.kite = { xp: T.schwelle(lv) }; los('reschensee', 'freestyle'); run(w); T.keys.Space = 1; let el = 0; const mess = () => { el = Math.max(el, Math.asin(T.P.K.k.y) * 57.3); }; for (let i = 0; i < T.gruen; i++) { run(1); mess(); } T.keys.Space = 0; for (let i = 0; i < 200 && !T.P.air; i++) run(1); let h = 0, t = 0; for (; t < 900 && T.P.air; t++) { h = Math.max(h, T.P.maxh); mess(); run(1); } run(90); o.spr.push([lv, +h.toFixed(1), +(t / 60).toFixed(1), Math.round(el), T.dead > 0, Math.round(T.P.u * 3.6)]); }
-  T.alle = false; const n = () => T.buch.alle.filter(T.buch.frei).length, ids = () => T.slots().map(t => t.id).join(); los('reschensee', 'freestyle'); o.stufen = Array.from({ length: 12 }, (_, i) => { B.kite.xp = T.schwelle(i + 1); return n(); }); o.n = T.TRICKS.kfree.length; T.buch.wahl(['b', 'kr']); o.wahl = ids(); los('reschensee', 'twintip'); o.freeride = ids(); T.alle = true; B.kite = JSON.parse(alt);
+  T.alle = false; const n = () => T.buch.alle.filter(T.buch.frei).length, ids = () => T.slots().map(t => t.id).join(); los('reschensee', 'freestyle'); o.stufen = Array.from({ length: 12 }, (_, i) => { B.kite.xp = T.schwelle(i + 1); delete B.kite.lv; return n(); }); o.n = T.TRICKS.kfree.length; T.buch.wahl(['b', 'kr']); o.wahl = ids(); los('reschensee', 'twintip'); o.freeride = ids(); T.alle = true; B.kite = JSON.parse(alt);
   const L = () => Object.keys(T.TRICKS).find(k => T.TRICKS[k] === T.buch.alle); los('brouwersdam', 'freestyle', 25); o.brandung = L(); los('maasvlakte', 'freestyle', 25); const z = T.P.z; o.meer = L(); T.trickMenu(); T.P.z = T.SPOTS.maasvlakte.bucht.z + 30; T.trickMenu(); o.bucht = L(); o.sagt = document.getElementById('tip').textContent;
   T.P.want = 'mb'; T.launch(5); T.P.z = z; o.luft = L(); run(1); T.P.air = 0; T.choose('kg'); o.fremd = T.P.want !== 'kg'; T.cfg.board = 'twintip'; T.setup(); T.R.render = zeichne; return o;
 }"""
@@ -604,6 +604,22 @@ ANDERE = """([sport, a, b]) => {
   }
   return { n, bad };
 }"""
+# Tricks meistern: Spielstände, Prüfung, Sterne, Serie, Abnutzung und Tagesfahrt
+MEISTERN = """async () => {
+  const { fortschritt } = await import('./js/fortschritt.js'), aus = [], gleich = (a, b, t) => { if (JSON.stringify(a) !== JSON.stringify(b)) aus.push(`${t}: ${JSON.stringify(a)} statt ${JSON.stringify(b)}`); }, best = T.best, malen = T.R.render; T.R.render = () => {};
+  const lage = { mode: 'play', fahrt: null, P: null }, F = () => fortschritt(lage, { alles: false, flach: () => true, tip() { }, save() { } }); Object.assign(T.cfg, { sport: 'kite', board: 'twintip', wind: 18, spot: 'reschensee', light: 'tag', dir: null });
+  best.kite = { xp: 230000 }; gleich([F().stufe(), F().stand().rang], [12, 0], 'altes Level bleibt'); best.kite = { punkte: 5000 }; gleich(F().stufe(), 3, 'alte Rekordpunkte');
+  best.kite = {}; let f = F(); f.lernen(17500); gleich([f.stufe(), f.stand().pruefung?.lv, f.offen], [4, 5, true], 'wartet auf die Prüfung'); f.lernen(12000); gleich(f.stufe(), 4, 'Erfahrung allein reicht nicht'); gleich(f.werten(['l'], 'perfekt').length, 1, 'neuer Eintrag'); gleich([f.stufe(), f.neu, f.stand().pruefung?.lv], [5, 5, 6], 'bestanden'); f.werten(['o', 'b'], 'sauber'); gleich(f.stufe(), 6, 'zweite Prüfung'); gleich(F().stufe(), 6, 'gespeichert');
+  const x = best.kite.xp; lage.mode = 'menu'; f.lernen(100); f.werten(['g'], 'perfekt'); gleich([best.kite.xp, best.kite.sterne.kite.g], [x, undefined], 'nur auf dem Wasser'); lage.mode = 'play';
+  best.kite = { xp: 229990, lv: 11, sterne: { kite: Object.fromEntries(T.TRICKS.kite.map(t => [t.id, 7])) } }; f = F(); f.lernen(20); gleich(f.stufe(), 12, 'Level 12'); f.lernen(60000); gleich([f.neuRang, f.stand().rang, f.stand().titel], [1, 1, 'Könner'], 'Rang 1');
+  /* im Spiel: Landungen direkt gewertet */
+  T.alle = false; best.kite = { xp: 20000 }; T.abnutzung.letzte = []; T.play(); const land = (seq, art = 'sauber') => { const s = T.score, e = best.kite.xp; T.P.lm = { art, mal: 1 }; const tk = T.P.tk; T.P.tk = { sport: 'kite' }; T.landed(5, 3, seq); T.P.tk = tk; return [T.score - s, best.kite.xp - e, T.msg()]; };
+  const a = land(['b']), b = land(['f']), c = land(['f']), d = land(['b', 'g'], 'perfekt'); gleich([a[0], a[1]], [390, 390], 'erste Landung'); gleich([b[0], b[1]], [513, 410], 'Serie gilt nur für Punkte'); gleich(c[1], 287, 'abgenutzt'); gleich(c[2].includes('schon oft'), true, 'Meldung Abnutzung'); gleich(best.kite.sterne.kite, { b: 7, f: 1, g: 7 }, 'Sterne'); gleich(best.kite.kombi, 630, 'beste Kombi');
+  for (let i = 0; i < 200 && !document.getElementById('tip').textContent.includes('Stern'); i++) T.hud(0.1); gleich(document.getElementById('tip').textContent, '5 neue Sterne: Backroll, Indy Grab', 'Meldung Sterne'); gleich(document.getElementById('pkt').textContent.includes('Serie ×1,5'), true, 'Anzeige'); const sum = T.serie.summe; T.crash(); gleich([T.msg().includes('Serie vorbei: 3 Landungen'), T.serie.n, best.kite.serie], [true, 0, sum], 'Sturz');
+  T.menu(); best.kite.xp = 27999; T.play(); T.lernen(5); const wart = () => { for (let i = 0; i < 200; i++) { T.hud(0.1); if (T.msg().includes('Prüfung für Level 6')) return true; } return false; }; gleich(wart(), true, 'Prüfung gemeldet'); T.play(); gleich(wart(), true, 'beim nächsten Mal erinnert'); gleich(T.buch.stand().pruefung?.lv, 6, 'Prüfung im Trickbuch');
+  T.tagesfahrt({ key: 'x', saat: 1, cfg: { sport: 'kite', spot: 'reschensee', wind: 18 }, tricks: ['b', 'l'], aufgaben: [{ art: 'bojen', v: 9, text: 'x' }] }); const r = [1, 2, 3].map(() => land(['b'])[0]); gleich(r, [390, 390, 390], 'Tagesfahrt zählt voll'); gleich(T.serie.n, 0, 'Tagesfahrt ohne Serie'); T.menu();
+  T.R.render = malen; T.alle = true; delete best.kite; return aus;
+}"""
 # Level je Sportart: Sperre, Aufstieg, Plätze, getrennte Erfahrung und Punkte fürs Fahren
 ANDERELEVEL = """sport => {
   const run = n => { for (let i = 0; i < n; i++) T.advance(1 / 60); }, o = {}, tip = () => document.getElementById('tip').textContent, L = T.TRICKS[sport], xp = () => T.best[sport].xp; T.R.render = () => {};
@@ -611,7 +627,7 @@ ANDERELEVEL = """sport => {
   const los = () => { T.play(); run(422); T.inp.btn = false; T.inp.ax = 0; }, hoch = () => { T.P.load = 0; T.launch(8.4); run(4); }, runter = () => { for (let i = 0; i < 700 && T.P.air; i++) run(1); return T.msg(); };
   los(); o.alt = T.buch.stand().l; const zu = L.find(t => t.lv === 2) || L.find(t => t.lv > 2), auf = L.find(t => t.lv === 1); hoch(); T.choose(zu.id); o.sperre = tip().includes('Level ' + zu.lv); o.ohne = !runter().startsWith(zu.n); los(); hoch(); const x0 = xp(); T.choose(auf.id); o.mit = runter().startsWith(auf.n) && xp() > x0; o.kite = T.best.kite.xp === 77;
   T.best[sport].xp = 1499.5; los(); T.lernen(3); for (let i = 0; i < 120; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } }
-  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best[sport].xp = x; const F = L.filter(T.buch.frei), S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; }); o.alle = L.length;
+  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best[sport].xp = x; delete T.best[sport].lv; const F = L.filter(T.buch.frei), S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; }); o.alle = L.length;
   o.neu = o.stufen.map((s, i) => L.filter(t => t.lv === i + 1).length); T.best[sport].xp = 0; T.best[sport].wahl = [L.at(-1).id]; o.leer = T.slots().length; delete T.best[sport].wahl;
   T.best[sport] = { xp: 0 }; los(); T.hud(0.1); const x1 = xp(); for (let i = 0; i < 600; i++) { run(1); if (i % 6 === 5) T.hud(0.1); } T.inp.btn = false; T.inp.ax = 0; o.fahren = Math.round(xp() - x1);
   T.alle = true; delete T.best[sport]; delete T.best.kite; return o;
@@ -623,7 +639,7 @@ STUFEN = """() => {
   o.alt = T.buch.stand().l + ' ' + ids(); /* alte Rekordpunkte zählen als Vorsprung */
   hoch(); T.choose('b'); o.sperre = tip(); T.keys.Space = 1; run(8); T.keys.Space = 0; o.loopSperre = tip(); o.ohne = runter(); hoch(); T.choose('tg'); o.mit = runter();
   T.best.kite.xp = 1499; T.lernen(2); o.nicht = !T.msg().includes('Level'); for (let i = 0; i < 90; i++) { run(6); T.hud(0.1); if (T.msg().includes('Level')) { o.auf = T.msg(); break; } } hoch(); T.choose('b'); o.frei = runter();
-  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; const F = T.TRICKS.kite.filter(t => T.buch.frei(t) && t.id !== 'l') /* der hat einen eigenen Knopf */, S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
+  o.stufen = [0, 1500, 4500, 9500, 17000, 28000, 43000, 63000, 90000, 125000, 170000, 230000].map(x => { T.best.kite.xp = x; delete T.best.kite.lv; const F = T.TRICKS.kite.filter(t => T.buch.frei(t) && t.id !== 'l') /* der hat einen eigenen Knopf */, S = T.slots(); return [T.buch.stand().l, F.length, S.length, S.every(T.buch.frei) && new Set(S).size === S.length && F.slice(-2).every(t => S.includes(t))]; });
   /* Ein abgebrochener Double Loop hängt dem nächsten Sprung keine Runde an, gesperrte Tricks lassen das Menü nicht leer */
   T.play(); hoch(); T.best.kite.alles = true; T.choose('ll'); run(20); T.P.K.loop = 0; o.rest = [T.P.ln]; runter(); hoch(); o.rest.push(T.P.ln, T.P.lq, T.P.ld); runter(); T.best.kite = { xp: 0, wahl: ['ha', 'mb'] }; o.leer = ids();
   /* Tempo: eine Minute springen und immer etwas anderes zeigen */
@@ -1275,6 +1291,8 @@ def main():
             for a in range(von, min(bis, page.evaluate("T.TRICKS.kite.length")), 6): # in kleinen Stücken, damit kein Aufruf zu lange dauert
                 r = page.evaluate(ALLETRICKS, [a, min(a + 6, bis)]); n += r["n"]; bad += r["bad"]
             print(f"Tricks {von + 1} bis {von + n} im Spiel gelandet" if not bad else f"Tricks: {bad}"); errors += [f"Trick {b}" for b in bad]
+        if ARGS.teil in (None, "meistern"):
+            r = page.evaluate(MEISTERN); errors += [f"Meistern, {x}" for x in r]; print("Meistern:", r or "in Ordnung")
         if ARGS.teil in (None, "stufen2"):
             r = page.evaluate(STUFEN); print("Level:", r); S = r["stufen"]
             gut = {"alt": r["alt"] == "1 tg,g", "sperre": "Level 2" in r["sperre"], "loopSperre": "Level 4" in r["loopSperre"], "ohne": "Backroll" not in r["ohne"] and "Kiteloop" not in r["ohne"], "mit": "Tail Grab" in r["mit"], "nicht": r["nicht"], "auf": "Backroll" in r.get("auf", "") and "Level 2" in r["auf"], "frei": "Backroll" in r["frei"],
