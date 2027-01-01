@@ -99,23 +99,24 @@ export class Water {
         float fo=clamp(max(max(max(thick,ne*(.55+.4*fr)),max(shor,wind)),bf),0.,1.);
         vec3 N=normalize(vN-vec3(fs.x,0.,fs.y)+vec3(dn.x,0.,dn.y)*(1.+.7*fm.r-.4*fo)); if(!gl_FrontFacing) N=-N;
         float n0v=dot(N,V), nv=min(1.,.5*(n0v+sqrt(n0v*n0v+.035))); N=normalize(N+V*(nv-n0v)); /* abgewandte Hänge verdeckt in echt der Kamm davor, weich begrenzt statt abgeschnitten */ float sg=mix(.12,.03,near)*ro, F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); // raues Wasser spiegelt flach weniger als glattes
+        F=mix(F,max(F,.74),smoothstep(22.,120.,dist)*(1.-fo)); /* fern spiegelt das Wasser den Himmel, wie auf einem Foto */
         // Kleine Wellen verwischen die Spiegelung. Fern sieht man nur die Hänge, die einem zugewandt sind: Sie spiegeln höheren, dunkleren Himmel
         vec3 R=reflect(-V,N); float re0=.012+ro*.17; R.y=sqrt(R.y*R.y+re0*re0)+ro*.04*(1.-near); /* weich gespiegelt, sonst zieht der Horizont eine dunkle Linie um jede kleine Welle */ R=normalize(R); vec3 refl=textureLod(uRef,kup(R),1.5+ro+1.5*(1.-near)).rgb;
         // Fahrer, Brett, Kite und Bojen spiegeln sich aus einem eigenen Bild von unterhalb der Wasserfläche. Eine geneigte Welle verschiebt das Spiegelbild, als stünde das Gespiegelte drei Meter hinter ihr
         if(uNah>.5&&dist<400.){ vec3 Rs=reflect(-V,N); vec4 pq=uPm*vec4(vP+(Rs-reflect(-V,vec3(0.,1.,0.)))*3.,1.); vec4 pr=textureLod(uPr,pq.xy/pq.w,ro*1.6); refl=mix(refl,pr.rgb,pr.a*step(0.,pq.w)*smoothstep(400.,250.,dist)*(1.-.35*ro)); }
         vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.15,.055,near)*(.7+.4*ro), r2=mix(rg*rg,.05+.15*min(ro,1.3),1.-near), gd=nh*nh*(r2*r2-1.)+1.; /* fern sind die kleinen Wellen feiner als ein Bildpunkt: Ihre Neigungen streuen die Sonne zu einer breiten Bahn, je rauer das Wasser, desto breiter */
         float gl=mix(1.,.35+3.2*smoothstep(.60,.80,f3.b+1.6*nk.x+.9*n0.y),.75*mid); // Glitzern: einzelne Splitter statt einer Fläche
-        vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*3.4*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
+        vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*5.2*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
         // Wasserkörper: Tiefe, Grund und Licht, das durch die Kämme scheint
-        float dk=1.-exp(-vD*.55); vec3 body=mix(uShal,uDeep,dk);
+        float dk=1.-exp(-vD*.72); vec3 body=mix(uShal,uDeep,dk)*vec3(.70,.86,1.10); body=mix(body,uDeep*vec3(.85,.95,1.05),dk*.32); /* tieferes Meer, die Mulden dunkler */
         float caus=0., lo=log2(max(dist*dist*.0016/max(V.y,.05),.5)); /* Stufe von Hand: In Verzweigungen kennt die Grafikkarte sie nicht */ 
         #ifndef SCHLICHT
         if(vD<6.&&dist<90.){ vec2 cq=p*.13+n1*.12; float ca=textureLod(uFt,cq+uT*.011,lo).g*textureLod(uFt,cq.yx*1.23-uT*.013,lo).g; caus=pow(clamp(ca*1.9,0.,1.),2.)*exp(-vD*.5)*smoothstep(.05,.5,vD)*smoothstep(90.,50.,dist); }
         #endif
         vec3 tr=exp(-vD*vec3(1.75,1.05,1.2)); body=uSand*(.72+1.6*caus)*tr+body*(1.-tr); body*=1.-.22*vG;
         float up=clamp(hC/uHs*.9+.35,0.,1.3)+clamp(vF.w*.45,0.,.35), /* Brandungswelle */ back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
-        float lit=.5+.5*max(dot(N,uSun),0.), slope=min(1.-N.y*N.y,mix(1.,.10,smoothstep(1.,2.2,vF.w))); /* hohe Brandungswellen sind dicker, sie leuchten nicht bis unten durch */
-        float wa=clamp(vF.w*.34,0.,.62); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
+        float lit=.38+.62*max(dot(N,uSun),0.), slope=min(1.-N.y*N.y,mix(1.,.10,smoothstep(1.,2.2,vF.w))); /* hohe Brandungswellen sind dicker, sie leuchten nicht bis unten durch */
+        float wa=clamp(vF.w*.34,0.,.62); vec3 sss=uShal*(wa*wa*(.62+1.7*slope+2.1*back*uSunC)+up*up*(vec3(.12)+2.7*back*tilt*uSunC*min(1.,uHs*1.6)+1.7*slope*min(1.,uHs))+.26*pow(nv,3.)*up+vF.y*.62)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a); /* Kämme leuchten durch, wenn die Sonne dahinter steht */
         float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
         vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd*(1.-.11*boe); /* in der Böe liegt das Wasser dunkler, der Wind zeichnet sich ab */
         // Was unter Wasser liegt (Foil, Brett, Beine, Bojen), scheint gebrochen und vom Wasser gefärbt durch, je tiefer, desto schwächer
@@ -130,10 +131,10 @@ export class Water {
         #ifndef SCHLICHT
         if(fo>.03&&dist<60.) re=clamp((h-(textureLod(uFt,p*.117+n1*.05+uSun.xz*.006,lo).r*.52+textureLod(uFt,rc*p*.31+n1*.09+n0*.03+rc*uSun.xz*.012,lo+1.4).r*.40+f3.b*.12))*2.6*near,-.5,.5);
         #endif
-        vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.93,.96,.98)*uAmb*mix(1.,.62+.62*f1.a,smoothstep(.3,.9,fr)*.7)*.98*(.42+.42*max(dot(Nf,uSun),0.)+re*.55*uShadow+.16*f3.b*near+.13*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.35)*(1.-.30*sh);
-        c=mix(c,fc*mix(1.,cd,.8),fo*mix(.62,.95,thick));
+        vec3 Nf=normalize(N+vec3(n1.x+n0.x,0.,n1.y+n0.y)*1.1); vec3 fc=vec3(.96,.97,.98)*uAmb*mix(1.,.58+.64*f1.a,smoothstep(.3,.9,fr)*.75)*(.40+.46*max(dot(Nf,uSun),0.)+re*.62*uShadow+.18*f3.b*near+.16*thick)*mix(vec3(1.),uSunC/max(uSunC.r,.01),.38)*(1.-.32*sh);
+        c=mix(c,fc*mix(1.,cd,.8),fo*mix(.68,.97,thick)); /* Schaum bleibt gebrochen, die dichten Stellen weiß */
         c*=1.-.10*vG*exp(-dist*.002); c+=vec3(.55,.6,.62)*rk*uAmb;
-        vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog,1.3)); c=mix(c,hz,fg);
+        vec3 hz=sky(normalize(vec3(-V.x,.012,-V.z))); float fg=1.-exp(-pow(dist*uFog*1.18,1.22)); c=mix(c,hz,fg); /* die Ferne liegt im Dunst */
         gl_FragColor=vec4(c,smoothstep(-.01,.025,vD)*max(mix(.5,1.,smoothstep(.0,.5,vD)),max(fo,F)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -202,7 +203,7 @@ export class Water {
   spawn(x, z, vx, vz, r, v, life) { if (this.parts.length < 260) this.parts.push({ x, z, vx, vz, r, v, life, t: 0 }); }
   tick(dt) {
     { const p = this.u.uPl.value, l = this.pl ||= p.clone(), v = dt > 0 ? Math.hypot(p.x - l.x, p.z - l.z) / dt : 0; l.copy(p); this.bv = (this.bv || 0) + (Math.min(1, v / 9) - (this.bv || 0)) * Math.min(1, dt * 6); this.u.uBv.value = this.bv; } // Tempo des Bretts durchs Wasser, 1 bei 9 m/s
-    this.acc = (this.acc || 0) + dt * 75; const f = Math.floor(this.acc); this.acc -= f; const w = this.wake;
+    this.acc = (this.acc || 0) + dt * 36; const f = Math.floor(this.acc); this.acc -= f; const w = this.wake; /* die Schaumspur hinter dem Brett bleibt länger liegen */
     if (f) for (let i = 0; i < w.length; i++) if (w[i]) w[i] = w[i] > f ? w[i] - f : 0;
     this.parts = this.parts.filter(p => (p.t += dt) < p.life);
     for (const p of this.parts) { p.x += p.vx * dt; p.z += p.vz * dt; p.r += dt * 0.35; this.dab(p.x, p.z, p.r, p.v * (1 - p.t / p.life)); }
