@@ -417,7 +417,8 @@ Das Zeichen des Spiels ist ein Segel über einer Welle, gebaut wie die anderen P
 | `js/loops.js` | Kiteloop, Heliloop und Downloop: Bahn und Zug des Kites |
 | `js/takt.js` | Fester Rechenschritt von 1/60 s und Zwischenbilder |
 | `js/foil.js` | Hydrofoil: Auftrieb, Widerstand und Abriss |
-| `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Halt der Finne |
+| `js/aero.js` | Ziehende Böen und Winddreher, Anstellwinkel des Kites, Powerzone, Halt der Finne |
+| `js/leinenband.js` | Kiteleinen als Bänder, die sich zur Kamera drehen |
 | `js/qualitaet.js` | Vier Grafikstufen und die Automatik dazu |
 | `js/tageslauf.js` | Stand der Sonne und Farben im Lauf eines Tages |
 | `js/wetter.js` | Wechselhaftes Wetter: Himmel, Regen, Böenfront und Winddreher aus einer Uhr |
@@ -562,7 +563,9 @@ Die Physik rechnet immer in Schritten von 1/60 s, egal wie schnell der Bildschir
 
 ### Wind
 
-Zum Wind aus `js/wind.js` kommen große Böen und Winddreher (`js/aero.js`). Sie ziehen als Muster mit 80 % des Windtempos über das Revier. Der Kite 20 m in Lee steht darum in anderem Wind als der Fahrer, bis zu gut 20 %. Hinter Land pendelt die Richtung um gut 10 Grad, auf offenem Wasser um 3.
+Zum Wind aus `js/wind.js` kommen große Böen und Winddreher (`js/aero.js`). Sie ziehen als Muster mit 80 % des Windtempos über das Revier. Der Kite 20 m in Lee steht darum in anderem Wind als der Fahrer, bis zu gut 20 %. Hinter Land pendelt die Richtung um gut 10 Grad, auf offenem Wasser um 3. Beim Kiten sind die Böen etwas kräftiger, und auf dem Wasser sieht man sie als dunklere, rauere Flecken.
+
+In Fahrt zieht der Kite in der Powerzone stärker als am Fensterrand (`powerzone` in `js/aero.js`). Hoch im Zenit und weit draußen bleibt weniger Zug, tief in Lee mehr. Im Sprung und beim Laden gilt das nicht, dort führt das Spiel den Kite. Vor dem Angleiten sitzt das Brett tiefer und die Kante hält weniger, im Gleiten trägt die Kante den seitlichen Zug. Die Leinen zeichnet `js/leinenband.js` als schmale Bänder.
 
 ### Foil
 

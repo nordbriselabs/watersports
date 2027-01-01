@@ -16,6 +16,11 @@ export function kiteBeiwert(C, dA, o = {}) {
 }
 // Anströmwinkel aus Zugrichtung (v, m/s) und Querströmung (w)
 export const anstroemung = (v, w) => Math.atan2(v, Math.max(w, 0.5));
+// Powerzone: lee 0 am Fensterrand bis 1 tief in Lee, hoch = k.y (1 im Zenit). Am Rand und hoch oben zieht der Kite weniger, tief in Lee und unten mehr.
+export function powerzone(lee, hoch) {
+  const fenster = sstep(-0.04, 0.58, lee), tief = 1 - clamp(hoch, 0.08, 1);
+  return 0.86 + 0.24 * fenster * (0.38 + 0.62 * tief);
+}
 // ---------- Finne und Foilmast ----------
 // Seitlich steht das Brett nie still: Damit die Finne den Druck des Segels hält, muss sie ein paar Grad schräg durchs Wasser laufen (Abdrift).
 // Liefert die Dämpfung je s, aus a / finne folgt das seitliche Tempo. Ihr Halt wächst mit der Fahrt, im Stand rutscht das Brett weg

@@ -7,7 +7,7 @@ import { BAHN, BAHN_KITE, LAEUFE, WERT, ZONEN, gelbWert, haelt, hoeher, schwung,
 import { beruehrt, weiche, vorfahrt } from '../js/verkehr.js';
 import { bahn, beginn, fallzeit, tiefgang, zaeh } from '../js/relaunch.js';
 import { Foil, FLUEGEL, ca, cw, winkel, WASSER } from '../js/foil.js';
-import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, CAMAX } from '../js/aero.js';
+import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, powerzone, CAMAX } from '../js/aero.js';
 import { H, Takt, Zwischen } from '../js/takt.js';
 import { wetter, wetterlicht, RUNDE, ZU, REGEN, NACH } from '../js/wetter.js';
 import { fahrbar, kurve, lauf, mitte, richtung, tempo, TRIMM, HMIN } from '../js/wellenritt.js';
@@ -151,6 +151,7 @@ for (const U of [6.2, 9.3, 12.9, 17]) { // Große Böen: im Mittel unverändert,
   // Eine Böe trifft einen fliegenden Kite: Der Zug steigt sofort stärker als mit dem Quadrat des Windes, dann holt der Kite auf
   const E = 4.5, tau = 0.22, A = 10; let v = 3, w = E * v, T0 = 0, spitze = 0, ende = 0; const zug = () => 0.5 * 1.22 * A * kiteBeiwert(C, anstroemung(v, w) - anstroemung(1, E)).C * (v * v + w * w); T0 = zug(); v *= 1.3; for (let i = 0; i < 180; i++) { spitze = Math.max(spitze, zug()); w += (E * v - w) * (1 - Math.exp(-1 / 60 / tau)); ende = zug(); }
   ok('Kite: Böe von 30 %', Math.abs(ende / T0 - 1.69) < 0.02 && spitze / T0 > 1.4 && spitze < ende * 1.15, `Zug ${T0.toFixed(0)} N, steigt sofort auf ${spitze.toFixed(0)} N, eingependelt ${ende.toFixed(0)} N`);
+  const rand = powerzone(0.02, 0.92), fenster = powerzone(0.35, 0.78), zone = powerzone(0.72, 0.28); ok('Kite: Powerzone zieht stärker als der Fensterrand', rand < fenster && fenster < zone && rand > 0.84 && zone < 1.12 && zone > 1.02, `Rand ${rand.toFixed(2)}, Fahrt ${fenster.toFixed(2)}, tief ${zone.toFixed(2)}`);
 }
 
 // ---------- Foil ----------

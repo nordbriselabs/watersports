@@ -58,7 +58,7 @@ export class Water {
       vec3 tropfen(vec2 p,float t){ vec3 o=vec3(0.); for(int i=0;i<2;i++){ vec2 q=p*(i==0?2.6:4.3)+float(i)*19.7, c=floor(q); float r1=rh(c), r2=rh(c+71.3), a=fract(t*(1.3+.6*r1)+r2*9.); if(r2>.25+.75*uRg) continue; /* bei wenig Regen bleiben Zellen leer */
         vec2 d=fract(q)-.5-(vec2(r1,r2)-.5)*.42; float l=length(d), x=(l-.03-a*.25)*34., w=(1.-a)*(1.-a); o.xy-=d/max(l,1e-3)*sin(2.*x)*exp(-x*x)*w; o.z+=smoothstep(.045,.0,l)*smoothstep(.16,.0,a); } return o; }
       varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
-      void main(){ float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW))*(1.+.3*uRg); /* Regen nimmt dem Wasser den Glanz */ /* im Windschatten ist das Wasser glatt */
+      void main(){ float boe=smoothstep(.36,.80,vG); float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW))*(1.+.3*uRg)*(1.+.34*boe); /* Regen nimmt dem Wasser den Glanz; Böen kräuseln als dunkle Flecken (Katzenpfoten) */ /* im Windschatten ist das Wasser glatt */
         vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
@@ -76,7 +76,7 @@ export class Water {
         vec2 n0=ra*(texture2D(uNt,q*ra*.37-vec2(uT*.21,0.)).xy-.5), n1=rb*(texture2D(uNt,q*rb*.127-vec2(uT*.12,0.)).xy-.5), n2=texture2D(uNt,q*.036-vec2(uT*.066,0.)).xy-.5, n3=ra*(texture2D(uNt,q*ra*.0097-vec2(uT*.034,0.)).xy-.5);
         nk=wm*nk; n0=wm*n0; n1=wm*n1; n2=wm*n2; n3=wm*n3;
         // Kräuseln sammeln sich in Flecken, dazwischen bleibt es blanker
-        float fl=.62+.75*vG+.9*(n2.x+n3.x);
+        float fl=.58+.95*vG+.22*boe+.9*(n2.x+n3.x);
         vec2 dn=((nk*.85+n0*1.1)*near*fl+n1*1.6*mix(1.,fl,.5)*mid+n2*1.35+n3*.6)*ro;
         float rk=0.; if(uRg>.01&&dist<42.){ vec3 rt=tropfen(vQ,uT)*smoothstep(42.,24.,dist); dn+=rt.xy*.6; rk=rt.z; }
         // Brett: Abstand zur Kante, Bugwelle und Kontaktschatten
@@ -117,7 +117,7 @@ export class Water {
         float lit=.5+.5*max(dot(N,uSun),0.), slope=min(1.-N.y*N.y,mix(1.,.10,smoothstep(1.,2.2,vF.w))); /* hohe Brandungswellen sind dicker, sie leuchten nicht bis unten durch */
         float wa=clamp(vF.w*.34,0.,.62); vec3 sss=uShal*(wa*wa*(.55+1.5*slope+1.6*back*uSunC)+up*up*(vec3(.10)+2.2*back*tilt*uSunC*min(1.,uHs*1.6)+1.5*slope*min(1.,uHs))+.22*pow(nv,3.)*up+vF.y*.55)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a);
         float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
-        vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd;
+        vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd*(1.-.11*boe); /* in der Böe liegt das Wasser dunkler, der Wind zeichnet sich ab */
         // Was unter Wasser liegt (Foil, Brett, Beine, Bojen), scheint gebrochen und vom Wasser gefärbt durch, je tiefer, desto schwächer
         if(uNah>.5&&dist<60.){ vec2 sc=gl_FragCoord.xy*uRes.xy, ru=sc+N.xz*.018; float zw=perspectiveDepthToViewZ(gl_FragCoord.z,uRes.z,uRes.w), pa=zw-perspectiveDepthToViewZ(texture2D(uUd,ru).x,uRes.z,uRes.w); vec4 uo=texture2D(uUw,ru);
           if(uo.a<.5||pa<0.){ ru=sc; uo=texture2D(uUw,ru); pa=zw-perspectiveDepthToViewZ(texture2D(uUd,ru).x,uRes.z,uRes.w); }
