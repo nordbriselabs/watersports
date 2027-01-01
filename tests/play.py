@@ -779,11 +779,21 @@ MAASVLAKTE = """() => { const malen = T.R.render, o = {}, M = T.meer, W = T.wave
 
 SHADER = """async ([wind, spot]) => {
   const THREE = await import('three'), { WAVE_GLSL } = await import('./js/waves.js'); Object.assign(T.cfg, { sport: 'kite', spot, wind, light: 'tag' }); T.play(); for (let i = 0; i < 300; i++) T.advance(1 / 60);
-  const n = 32, rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), sc = new THREE.Scene(), px = new Float32Array(n * n * 4), o = {}; let err = 0;
-  const frag = `${WAVE_GLSL} varying vec2 v; void main(){ vec2 p=v*200.-vec2(100.,200.); vec3 o,G; vec2 D; chop(p,0.,o,D,G); gl_FragColor=vec4(o.x,D,swell(p).x); }`;
-  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: T.waves.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: frag })));
-  T.R.setRenderTarget(rt); T.R.render(sc, new THREE.Camera()); T.R.readRenderTargetPixels(rt, 0, 0, n, n, px); T.R.setRenderTarget(null);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 200 - 100, z = (j + 0.5) / n * 200 - 200, k = (j * n + i) * 4; T.waves.raw(x, z, o); err = Math.max(err, Math.abs(px[k] - o.h), Math.abs(px[k + 1] - o.X), Math.abs(px[k + 2] - o.Z), Math.abs(px[k + 3] - T.waves.swell(x, z).h)); }
+  T.water.sim(T.R, T.waves.t); const n = 32, rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), sc = new THREE.Scene(), px = new Float32Array(n * n * 4), o = {}; let err = 0;
+  if (T.waves.fftOn) {
+    const g = T.water.gpu, N = g.N, maps = g.kaskaden.map(k => { const a = new Float32Array(N * N * 4); T.R.readRenderTargetPixels(k.disp, 0, 0, N, N, a); return a; });
+    const probe = (a, L, x, z) => { const u = ((x / L) % 1 + 1) % 1 * N, v = ((z / L) % 1 + 1) % 1 * N, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, i1 = (i + 1) % N, j1 = (j + 1) % N; const at = (ii, jj, c) => a[(jj * N + ii) * 4 + c]; return [0, 1, 2].map(c => (at(i, j, c) * (1 - fx) + at(i1, j, c) * fx) * (1 - fz) + (at(i, j1, c) * (1 - fx) + at(i1, j1, c) * fx) * fz); };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) / n * 200 - 100, z = (j + 0.5) / n * 200 - 200; let h = 0, X = 0, Z = 0;
+      g.kaskaden.forEach((k, c) => { const s = probe(maps[c], k.L, x, z); X += s[0]; h += s[1]; Z += s[2]; });
+      T.waves.cpu.sample(x, z, o); err = Math.max(err, Math.abs(h - o.h), Math.abs(X - o.X), Math.abs(Z - o.Z));
+    }
+  } else {
+    const frag = `${WAVE_GLSL} varying vec2 v; void main(){ vec2 p=v*200.-vec2(100.,200.); vec3 o,G; vec2 D; chop(p,0.,o,D,G); gl_FragColor=vec4(o.x,D,swell(p).x); }`;
+    sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: T.waves.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: frag })));
+    T.R.setRenderTarget(rt); T.R.render(sc, new THREE.Camera()); T.R.readRenderTargetPixels(rt, 0, 0, n, n, px); T.R.setRenderTarget(null);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 200 - 100, z = (j + 0.5) / n * 200 - 200, k = (j * n + i) * 4; T.waves.raw(x, z, o); err = Math.max(err, Math.abs(px[k] - o.h), Math.abs(px[k + 1] - o.X), Math.abs(px[k + 2] - o.Z), Math.abs(px[k + 3] - T.waves.swell(x, z).h)); }
+  }
   return +(err * 1000).toFixed(1);
 }"""
 

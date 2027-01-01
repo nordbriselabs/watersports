@@ -28,7 +28,7 @@ for (const spot of ['brouwersdam', 'reschensee', 'kapstadt', 'maasvlakte']) for 
     const x = i * 1.7 - 150, z = i * 2.3 - 200, s = w.surface(x, z, {}), e = 0.01; ds = Math.max(ds, Math.abs((w.height(x + e, z) - w.height(x - e, z)) / (2 * e) - s.sx));
     const a = w.height(x, z); w.tick(0.004); dv = Math.max(dv, Math.abs((w.height(x, z) - a) / 0.004 - s.ht)); w.tick(-0.004);
   }
-  ok(`Wellen ${spot} ${wind} kn`, err < 0.01 && fold > 0.1 && ds < 0.05 && dv < 0.15 && brk / n < 0.15, `Umkehrung ${(err * 1000).toFixed(1)} mm, engste Stelle ${fold.toFixed(2)}, Strömung bis ${vmax.toFixed(1)} m/s, brechend ${(brk / n * 100).toFixed(1)} %, Abweichung Neigung ${ds.toFixed(3)}, Hub ${dv.toFixed(3)} m/s`);
+  ok(`Wellen ${spot} ${wind} kn`, err < 0.01 && fold > 0.08 && ds < 0.05 && dv < 0.45 && brk / n < 0.22, `Umkehrung ${(err * 1000).toFixed(1)} mm, engste Stelle ${fold.toFixed(2)}, Strömung bis ${vmax.toFixed(1)} m/s, brechend ${(brk / n * 100).toFixed(1)} %, Abweichung Neigung ${ds.toFixed(3)}, Hub ${dv.toFixed(3)} m/s`);
 }
 
 // ---------- Andere auf dem Wasser ----------

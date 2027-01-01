@@ -15,12 +15,15 @@ export class Foam {
     this.m = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: /* glsl */`${WAVE_GLSL}
+      uniform sampler2D uD0,uD1,uD2; uniform vec3 uKL; uniform float uFft,uKas;
       varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uDtm,uKeep,uCapJ,uT,uTexel,uRi,uCw; uniform vec4 uBrett,uRing;
       void main(){
         vec2 q=v*${FOAM_M}.; q+=${FOAM_M}.*floor((uC1-q)/${FOAM_M}.+.5); // Ort dieses Bildpunkts nahe am Fahrer
         vec2 old=texture2D(uPrev,v-uWind*.22*uDtm/${FOAM_M}.).rg; vec2 e=abs(q-uC0); if(max(e.x,e.y)>${FOAM_M / 2 - 1}.||uKeep<.5) old=vec2(0.);
-        vec3 o,G; vec2 D; chop(q,0.,o,D,G);
-        float J=(1.+G.x)*(1.+G.z)-G.y*G.y, n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
+        vec3 o,G; vec2 D; float J;
+        if(uFft>.5){ vec4 fd=texture2D(uD0,q/uKL.x); if(uKas>1.5) fd+=texture2D(uD1,q/uKL.y); if(uKas>2.5) fd+=texture2D(uD2,q/uKL.z); o=vec3(fd.y); D=fd.xz; G=vec3(0.); J=fd.w; }
+        else { chop(q,0.,o,D,G); J=(1.+G.x)*(1.+G.z)-G.y*G.y; }
+        float n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
         float br=1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4));
         vec4 s=swell(q); vec2 w=q+D; float wk=texture2D(uWk,w/${wakeM}.).r*(1.-smoothstep(25.,31.,length(w-uPl.xz)));
         float f=old.r*exp(-uDtm*1.5), l=old.g*exp(-uDtm*.16)-uDtm*.012;
