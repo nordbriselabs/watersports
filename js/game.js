@@ -77,7 +77,7 @@ const auto = new Automatik(phone), glanz = new Glanz(), nach = new Nach(); let b
 function qualitaet() {
   const n = grafik(), q = STUFE[n]; R.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio || 1, q.aufl) * (STUFE[cfg.grafik] ? 1 : auto.teil))); resize(); if (n === bildStufe) return; bildStufe = n;
   water.fein(q.netz, q.schaum, q.ringe); water.nahFein(q.nah || 0); water.spare(!q.spiegel); water.schlicht(!!q.schlicht); water.u.uFe.value = q.fern ? 1 : 0; water.u.uSsr.value = q.ssr ? 1 : 0; waves.setFft(!!q.fft, q.fftN || 64, q.fftK || 2); spray.menge(q.gischt); if (!q.glanz) glanz.weg(); nach.weg();
-  const s = sky.sun.shadow; if (s.mapSize.x !== q.schatten) { s.mapSize.set(q.schatten, q.schatten); s.map?.dispose(); s.map = null; } sky.fern.castShadow = !!q.kaskade; sky.fern.intensity = q.kaskade ? 0.28 : 0;
+  const s = sky.sun.shadow; if (s.mapSize.x !== q.schatten) { s.mapSize.set(q.schatten, q.schatten); s.map?.dispose(); s.map = null; } sky.fern.castShadow = !!q.kaskade; sky.fern.intensity = q.kaskade ? 0.34 : 0; sky.bake.uniforms.schritte.value = q.wolken || 18; if (sky.L) { sky.malen(); sky.umgebung(); }
 }
 qualitaet();
 // Leinen und Boje

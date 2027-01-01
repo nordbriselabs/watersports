@@ -55,9 +55,9 @@ export class Sky {
     this.u = { uSky: { value: this.hemi.texture }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() } };
     this.bake = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
-      uniforms: { zen: { value: new THREE.Vector3() }, hor: { value: new THREE.Vector3() }, sunC: { value: new THREE.Vector3() }, sun: this.u.uSun, glow: { value: 0 }, cover: { value: 0 }, full: { value: 0 }, cu: { value: 0 }, hell: { value: 1 } },
+      uniforms: { zen: { value: new THREE.Vector3() }, hor: { value: new THREE.Vector3() }, sunC: { value: new THREE.Vector3() }, sun: this.u.uSun, glow: { value: 0 }, cover: { value: 0 }, full: { value: 0 }, cu: { value: 0 }, hell: { value: 1 }, schritte: { value: 38 }, turb: { value: 2.2 } },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: /* glsl */`varying vec2 v; uniform vec3 zen,hor,sunC,sun; uniform float glow,cover,full,cu,hell;
+      fragmentShader: /* glsl */`varying vec2 v; uniform vec3 zen,hor,sunC,sun; uniform float glow,cover,full,cu,hell,schritte,turb;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fb(vec2 p){float s=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<7;i++){s+=a*n(p);p=m*p+3.1;a*=.5;}return s;}
@@ -71,13 +71,16 @@ export class Sky {
         vec3 e; if(full>.5){ float el=(v.y-.5)*3.14159265, az=(v.x-.5)*6.2831853; e=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az)); }
         else { ${ZURUECK} e=d; } vec3 d=e; float y=max(d.y,0.);
         float mu=dot(d,sun), sd=max(mu,0.), phaseR=.75*(1.+mu*mu), gM=.76, phaseM=1.5*((1.-gM*gM)/pow(max(1.+gM*gM-2.*gM*mu,.02),1.5));
-        float zenA=acos(clamp(y,0.,1.)), opt=1./(y+.15*pow(max(93.885-degrees(zenA),1.),-1.253)); /* Preetham: optische Weglänge */
-        vec3 betaR=vec3(.0058,.0135,.0331), betaM=vec3(.004); /* Rayleigh und Mie, je Wellenlänge */
-        vec3 ext=exp(-(betaR*opt*8.2+betaM*opt*1.6));
-        vec3 zen2=mix(zen,zen*vec3(.62,.82,1.28),smoothstep(.04,.22,zen.b-zen.r));
-        vec3 ray=mix(hor,zen2,1.-exp(-opt*.18)); ray*=.48+.52*phaseR;
-        vec3 c=ray+sunC*phaseM*.09*glow*smoothstep(-.04,.06,sun.y)*exp(-opt*.08)+sunC*(pow(sd,8.)*.12+pow(sd,64.)*.34+pow(sd,420.)*.7)*glow;
-        c=mix(c,hor*1.18,exp(-y*7.2)*.86); /* Dunst am Horizont, dieselbe Luft wie im Nebel */
+        float zenA=acos(clamp(y,0.,1.)), opt=1./(y+.15*pow(max(93.885-degrees(zenA),1.),-1.253)); /* optische Weglänge nach Preetham */
+        float sunA=acos(clamp(sun.y,-1.,1.)), optS=1./(max(sun.y,0.)+.15*pow(max(93.885-degrees(sunA),1.),-1.253));
+        vec3 betaR=vec3(.0058,.0135,.0331), betaM=vec3(.004)*turb; /* Rayleigh und Mie */
+        vec3 ext=exp(-(betaR*opt*8.4+betaM*opt*1.8)), extS=exp(-(betaR*optS*8.4+betaM*optS*1.8));
+        vec3 insc=(betaR*phaseR+betaM*phaseM)*opt*1.15; /* Einfachstreuung entlang des Blicks */
+        vec3 c=insc*extS*vec3(1.35,1.22,1.12)+zen*ext*.55;
+        c+=sunC*extS*phaseM*.045*glow*smoothstep(-.05,.08,sun.y);
+        float horiz=exp(-y*6.4); c=mix(c, mix(hor, sunC, .22*glow)* (0.55+0.7*extS.r), horiz*.92); /* Horizontglut, wenn die Sonne tief steht */
+        float limb=smoothstep(.9993,.99996,mu); c+=sunC*extS*limb*(18.+8.*pow(sd,2.))*smoothstep(-.02,.01,sun.y); /* Sonnenscheibe mit Randabdunklung über den Hof */
+        c+=sunC*pow(sd,1800.)*4.*extS*smoothstep(-.01,.02,sun.y);
         vec2 p=d.xz/(y+.13)*.95; vec2 w=vec2(fb(p*.7+4.),fb(p*.7+9.)); float q=fb(p+w*1.1);
         float den=smoothstep(cover,cover+.26,q)*smoothstep(.01,.16,y);
         float q2=fb(p+w*1.1+normalize(sun.xz+1e-3)*.16); float lit=clamp(.62+(q-q2)*3.4,0.,1.);
@@ -85,8 +88,8 @@ export class Sky {
         c=mix(c,mix(cl,hor,exp(-y*7.)*.75),den*.92);
         if(cu>0.&&y>.02){ // Schicht zwischen 1 und 1,3 Einheiten Höhe, von vorn nach hinten durchlaufen, mit zwei Blicken zur Sonne
           float T=1.,h0=1./(y+.025); vec3 L=vec3(0.); vec2 dir=d.xz*h0; vec3 lo=mix(mix(zen,hor,.7),vec3(dot(hor,vec3(.33))),.45), hi=mix(vec3(1.),sunC,.6)*1.62*hell; vec3 sl=vec3(normalize(sun.xz+1e-3)*max(length(sun.xz),.35),max(sun.y,.18)); float jit=h(gl_FragCoord.xy*.137)*.8, dk=1.; if(hell<1.){ vec2 q=dir*.8+17.; dk=n(q*.8+5.)*.55+n(q*2.3+n(q*1.7)*1.5)*.3+n(q*5.7)*.15; dk=mix(1.,mix(1.32,.50,smoothstep(.22,.72,dk)),smoothstep(1.,.8,hell)); /* zieht es zu, kommt das Muster allmählich */ } /* geschlossene Decke: dicke Stellen sind von unten dunkel */
-          for(int i=0;i<38;i++){ float k=(float(i)+jit)/38.; vec2 q=dir*(1.+.3*k)*.8+17.; float s=cum(q,k,true); if(s>0.){ float o=1.-exp(-s*mix(6.,2.2,smoothstep(.12,.6,y))), a1=max(cum(q+sl.xy*.045,k+sl.z*.15,true),0.), a2=max(cum(q+sl.xy*.13,k+sl.z*.42,false),0.), li=exp(-2.2*a1-1.5*a2);
-            vec3 cc=lo*dk*(.60+.60*k+.26*exp(-s*5.))+hi*li*(.34+.66*k)*(1.-.35*exp(-s*9.)); cc+=sunC*pow(sd,12.)*.6*exp(-s*5.); L+=T*o*cc; T*=1.-o; } if(T<.02) break; }
+          int nS=int(schritte); for(int i=0;i<48;i++){ if(i>=nS) break; float k=(float(i)+jit)/float(nS); vec2 q=dir*(1.+.3*k)*.8+17.; float s=cum(q,k,schritte>20.); if(s>0.){ float o=1.-exp(-s*mix(6.4,2.4,smoothstep(.12,.6,y))), a1=max(cum(q+sl.xy*.045,k+sl.z*.15,schritte>20.),0.), a2=max(cum(q+sl.xy*.13,k+sl.z*.42,false),0.), li=exp(-2.4*a1-1.6*a2);
+            vec3 cc=lo*dk*(.55+.62*k+.28*exp(-s*5.))+hi*li*(.30+.70*k)*(1.-.38*exp(-s*9.)); cc+=sunC*extS*pow(sd,10.)*.7*exp(-s*5.); L+=T*o*cc; T*=1.-o; } if(T<.02) break; }
           float hz=exp(-y*9.); L=mix(L,hor*(1.-T),hz*.8); T=mix(T,1.,smoothstep(.07,.02,y)); c=c*T+L*(1.-smoothstep(.07,.02,y)); den=max(den,1.-T); }
         float ci=smoothstep(.45,.8,fb(vec2(p.x*.5+p.y*.2,p.y*2.2)*.8+20.))*.28*smoothstep(.1,.4,y); c=mix(c,vec3(1.)*max(hor.r,.7),ci*(1.-den));
         if(d.y<0.) c=mix(hor,vec3(.05,.13,.17),smoothstep(0.,-.12,d.y));
@@ -98,16 +101,17 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: SKY_FN + `varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n);float s=dot(n,uSun);
-        float a=max(s,0.), fr=texture2D(uSky,kup(uSun)).a; c+=(.004+.996*fr*fr)*uSunC*step(.5,uSunC.r)*(smoothstep(.99990,.99998,s)*22.+pow(a,9000.)*2.2+pow(a,700.)*.55+pow(a,64.)*.16)*smoothstep(-.02,.0,n.y); /* scharfe Sonnenscheibe mit Hof */ c=mix(c,c*vec3(1.04,.98,.92),smoothstep(.15,.0,n.y)*.35); gl_FragColor=vec4(c,1.);
+        float a=max(s,0.), fr=texture2D(uSky,kup(uSun)).a; float mu=clamp(s,0.,1.), limb=.42+.58*sqrt(max(0.,1.-pow(1.-smoothstep(.9994,.99998,s),2.)));
+        c+=(.004+.996*fr*fr)*uSunC*step(.5,uSunC.r)*(smoothstep(.99988,.99997,s)*26.*limb+pow(a,7000.)*2.4+pow(a,420.)*.62+pow(a,48.)*.18)*smoothstep(-.02,.0,n.y); /* Sonnenscheibe, Rand dunkler, Hof */ c=mix(c,c*vec3(1.05,.97,.90),smoothstep(.18,.0,n.y)*.42); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     }));
     this.dome.renderOrder = -10; this.dome.frustumCulled = false; scene.add(this.dome);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 60 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.02;
+    Object.assign(this.sun.shadow.camera, { left: -8, right: 8, top: 10, bottom: -6, near: 1, far: 70 }); this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.015; this.sun.shadow.radius = 2.2;
     this.fern = new THREE.DirectionalLight(0xffffff, 0.0); this.fern.castShadow = false; this.fern.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.fern.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); this.fern.shadow.bias = -0.0006; this.fern.shadow.normalBias = 0.04;
+    Object.assign(this.fern.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 180 }); this.fern.shadow.bias = -0.0004; this.fern.shadow.normalBias = 0.03; this.fern.shadow.radius = 3.5;
     scene.add(this.sun, this.sun.target, this.fern, this.fern.target);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.fill); // Streulicht: oben vom Himmel, unten vom Wasser zurückgeworfen
     this.pm = new THREE.PMREMGenerator(renderer); this.uhr = BEGINN; this.wuhr = ANFANG;
@@ -130,9 +134,9 @@ export class Sky {
     this.u.uSunC.value.setRGB(...L.sun).multiplyScalar(L.si / 3.6);
     b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.hell.value = L.hell || 1; b.cu.value = L.cu ? L.cu + 0.05 * storm : 0; b.cover.value = L.cu ? 0.72 : L.cover - 0.13 * storm; lamps(L.el < 0.2 ? 1.5 * ss(0.2, 0.14, L.el) : L.si < 1.2 ? 0.5 : 0); landU.uSd.value.copy(this.u.uSun.value); { const k = L === this.lauf ? ss(0.5, 3.2, L.si) : L.si < 2 ? 0 : 1; landU.uSs.value = 0.15 + 0.4 * k; landU.uCs.value = 0.12 + (0.38 + 0.15 * storm) * k; }
     const F = L.hor; this.scene.environmentIntensity = L.env; this.fill.color.setRGB(...F); this.fill.groundColor.setRGB(F[0] * 0.42, F[1] * 0.55, F[2] * 0.52); this.fill.intensity = 0.24 + 0.1 * L.si;
-    { const am = 1 / Math.max(0.12, Math.sin(Math.max(L.el, 0.02))), warm = Math.min(1, (am - 1) / 10); this.sun.color.setRGB(L.sun[0], L.sun[1] * (1 - 0.12 * warm), L.sun[2] * (1 - 0.28 * warm)); }
-    this.sun.intensity = L.si; this.fern.color.copy(this.sun.color); this.r.toneMappingExposure = L.exp;
-    const f = this.scene.fog ||= new THREE.FogExp2(0, 0); f.color.setRGB(F[0] * 0.96, F[1] * 0.98, Math.min(1, F[2] * 1.04)).multiplyScalar(0.93); f.density = L.fog || 0.00028;
+    { const el = Math.max(L.el, -0.02), am = 1 / Math.max(0.08, Math.sin(Math.max(el, 0.02))), warm = Math.min(1, (am - 1) / 8); const tr = Math.exp(-0.18 * am); this.sun.color.setRGB(L.sun[0] * (0.72 + 0.28 * tr), L.sun[1] * (0.55 + 0.45 * tr) * (1 - 0.08 * warm), L.sun[2] * (0.35 + 0.65 * tr) * (1 - 0.22 * warm)); this.u.uSunC.value.copy(this.sun.color).multiplyScalar(0.85 + 0.15 * tr); }
+    this.sun.intensity = L.si * (0.72 + 0.28 * Math.max(0, Math.sin(Math.max(L.el, 0)))); this.fern.color.copy(this.sun.color); this.r.toneMappingExposure = L.exp * 1.04;
+    const f = this.scene.fog ||= new THREE.FogExp2(0, 0); f.color.setRGB(F[0] * 0.98, F[1] * 1.0, Math.min(1.05, F[2] * 1.06)); f.density = (L.fog || 0.00028) * (1.15 + 0.35 * Math.max(0, 0.25 - L.el));
   }
   // Himmel in Streifen malen, damit kein einzelner Auftrag die Grafikkarte am Handy zu lange belegt. von, bis: Streifen, n: so viele sind es
   malen(von = 0, bis = 4, n = 4) {
