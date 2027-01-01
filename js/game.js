@@ -22,6 +22,7 @@ import { BARL, Rider, YM, buildCraft, poseRider, stellBar } from './rider.js';
 import { KITE } from './kites.js';
 import { BoardBody, HULLS } from './board.js';
 import { loadBody } from './body.js';
+import { loadFigur } from './figur.js';
 import { Ragdoll } from './ragdoll.js';
 import { Foil, FLUEGEL } from './foil.js';
 import { Automatik, STUFE } from './qualitaet.js';
@@ -60,7 +61,7 @@ const save = () => speichern(eigen);
 // ---------- Szene ----------
 // Lädt das gewählte Revier nicht, etwa ohne Netz, geht es auf dem ersten weiter, das der Browser schon kennt
 async function ersatz(fehler) { for (const k of Object.keys(REAL)) if (await loadSpot(k).then(() => true, () => false)) { cfg.spot = k; return; } throw fehler; }
-await Promise.all([loadBody(), ...(location.hash === '#test' ? Object.keys(REAL) : [cfg.spot]).map(k => loadSpot(k).catch(ersatz))]);
+await Promise.all([loadBody(), loadFigur(), ...(location.hash === '#test' ? Object.keys(REAL) : [cfg.spot]).map(k => loadSpot(k).catch(ersatz))]);
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const phone = matchMedia('(pointer:coarse)').matches; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));

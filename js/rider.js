@@ -6,6 +6,7 @@ import { canvas, bake } from './world.js';
 import { buildKite } from './kites.js';
 import * as FOIL from './foil.js';
 import { Body } from './body.js';
+import { Figur, loadFigur } from './figur.js';
 import { Schwung, Feder, rau } from './schwung.js';
 import { clamp, damp, lerp, sstep as rampe } from './mathe.js';
 import { V } from './vektor.js';
@@ -26,7 +27,7 @@ const shadow = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = c.receive
 
 export class Rider {
   constructor() {
-    this.body = new Body(); this.g = this.body.g; this.sw = new Schwung(); this.fp = new Feder(14, 0.66); this.fc = new Feder(14, 0.6); this.zu = { L: 0, R: 0 }; this.p = {}; for (const k of ['pel', 'che', 'fL', 'fR', 'hL', 'hR', 'ax', 'look', 'kn', 'el']) this.p[k] = V(0, 1, 0);
+    this.body = new Body(); this.g = this.body.g; this.figur = new Figur(this.body); this.sw = new Schwung(); this.fp = new Feder(14, 0.66); this.fc = new Feder(14, 0.6); this.zu = { L: 0, R: 0 }; this.p = {}; for (const k of ['pel', 'che', 'fL', 'fR', 'hL', 'hR', 'ax', 'look', 'kn', 'el']) this.p[k] = V(0, 1, 0);
     this.first = true;
   }
   // T: Zielpose. ax = Schulterachse (rechts nach links), look = Blickrichtung, kn = Knierichtung, el = Ellbogenrichtung. grip: Griffachse je Hand
@@ -34,7 +35,7 @@ export class Rider {
   pose(T, dt, fast = 14, slow = 10, grip = {}, o = {}) {
     const k = this.first ? 1 : 1 - Math.exp(-dt * slow), kh = this.first ? 1 : 1 - Math.exp(-dt * fast), p = this.p;
     for (const n in T) { if (n[0] === 'h' && n.length === 2) { const s = n[1]; this.zu[s] = grip[s] ? this.zu[s] + dt : 0; p[n].lerp(T[n], this.first ? 1 : Math.max(kh, clamp((this.zu[s] - 0.1) / 0.2, 0, 1))); } else if (this.first || n !== 'pel' && n !== 'che') p[n].lerp(T[n], k); }
-    for (const [n, f] of [['pel', this.fp], ['che', this.fc]]) { if (this.first) f.ruhe(p[n]); else { f.w = slow * 1.5; f.step(null, Math.min(dt, 0.1), T[n]); p[n].copy(f.x); } } this.first = false; this.body.solve(p, grip, o, dt);
+    for (const [n, f] of [['pel', this.fp], ['che', this.fc]]) { if (this.first) f.ruhe(p[n]); else { f.w = slow * 1.5; f.step(null, Math.min(dt, 0.1), T[n]); p[n].copy(f.x); } } this.first = false; this.body.solve(p, grip, o, dt); this.figur.follow();
   }
   // Vorn und hinten tauschen, während der Fahrer stehen bleibt: Die gemerkte Haltung dreht im Raum des Boards um 180 Grad
   kehrt() { const um = v => { v.x = -v.x; v.z = -v.z; }; for (const k in this.p) um(this.p[k]); for (const f of [this.fp, this.fc]) { um(f.x); um(f.v); } const { hookAt, frei } = this.body; for (const v of [hookAt, frei?.haken, frei?.schulter]) if (v) um(v); this.sw.kehrt(um); }
@@ -43,23 +44,23 @@ export class Rider {
     const p = this.p, d = n => doll.p[n].x, mid = (a, b) => V().addVectors(d(a), d(b)).multiplyScalar(0.5), o = { free: true, fist: 0.35 }; p.pel.copy(mid('hipL', 'hipR')); p.che.copy(mid('shoL', 'shoR')); p.ax.subVectors(d('shoL'), d('shoR'));
     const up = V().subVectors(p.che, p.pel), f = V().crossVectors(p.ax, up).normalize(); p.look.copy(f).addScaledVector(up.normalize(), 0.15); p.kn.copy(f); p.el.copy(f).negate();
     for (const s of 'LR') { p['f' + s].copy(d('f' + s)); p['h' + s].copy(d('h' + s)); o['kn' + s] = V().subVectors(d('kn' + s), mid('hip' + s, 'f' + s)).addScaledVector(f, 0.06); o['el' + s] = V().subVectors(d('el' + s), mid('sho' + s, 'h' + s)).addScaledVector(f, -0.06); }
-    this.body.solve(p, {}, o, dt); this.first = true;
+    this.body.solve(p, {}, o, dt); this.figur.follow(); this.first = true;
   }
 }
 
 // ---------- Boards ----------
 // deco malt das Deck, unten die Unterseite (von unten gelesen richtig herum, vorn ist oben). kan: Kanäle als Bump, Liste aus [Mitte, Breite, von, bis]
 function board(L, W, T, nose, tail, rocker, col, deco, unten, kan) {
-  const n = 72, m = 20, p = [], uv = [], ix = [];
+  const n = 96, m = 28, p = [], uv = [], ix = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n, z = (t - 0.5) * L, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), t > 0.5 ? nose : tail)), 0.55), w = W / 2 * e, y = rocker * (Math.pow(Math.max(0, t - 0.45) / 0.55, 2.6) + 0.3 * Math.pow(Math.max(0, 0.4 - t) / 0.4, 2)), th = T * (0.35 + 0.65 * Math.pow(e, 0.6));
-    for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.push(w * Math.sign(c) * Math.pow(Math.abs(c), 0.55), y + th / 2 * Math.sign(s) * Math.pow(Math.abs(s), 0.75), z); uv.push((c + 1) / 2, s >= 0 ? 0.5 + t / 2 : t / 2); }
+    for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), rail = Math.pow(Math.abs(c), 0.42), konkav = s < 0 ? -0.006 * (1 - c * c) * e : 0; p.push(w * Math.sign(c) * rail, y + th / 2 * Math.sign(s) * Math.pow(Math.abs(s), 0.62) + konkav, z); uv.push((c + 1) / 2, s >= 0 ? 0.5 + t / 2 : t / 2); }
   }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; ix.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
   const tx = canvas(128, 1024, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); deco(c, w, h / 2); c.setTransform(w / 256, 0, 0, 1, 0, h / 2); c.fillStyle = '#e8f4f3'; c.fillRect(0, 0, 256, h / 2); unten?.(c, 256, h / 2); });
   const bump = kan && canvas(128, 512, (c, w, h) => { c.fillStyle = '#888'; c.fillRect(0, 0, w, h); for (const [x, b, a, e] of kan) { const l = c.createLinearGradient((x - b / 2) * w, 0, (x + b / 2) * w, 0); l.addColorStop(0, '#888'); l.addColorStop(0.16, '#222'); l.addColorStop(0.84, '#222'); l.addColorStop(1, '#888'); c.fillStyle = l; c.fillRect((x - b / 2) * w, h / 2 * (1 + a), b * w, h / 2 * (e - a)); } });
-  /* etwas Eigenlicht: Das Wasser darunter wirft Licht zurück, sonst säuft die Unterseite im Gegenlicht ab */ const mt = new THREE.MeshPhysicalMaterial({ map: tx, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12, side: THREE.DoubleSide, bumpMap: bump || null, bumpScale: 2.5 }); mt.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  /* etwas Eigenlicht: Das Wasser darunter wirft Licht zurück, sonst säuft die Unterseite im Gegenlicht ab */ const mt = new THREE.MeshPhysicalMaterial({ map: tx, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide, bumpMap: bump || null, bumpScale: 3.2 }); mt.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix); float un=clamp(-wn.y*1.2+.15,0.,1.);
   #if NUM_DIR_LIGHTS > 0
     reflectedLight.indirectDiffuse+=material.diffuseColor*directionalLights[0].color*vec3(.05,.075,.08)*un;
@@ -67,7 +68,7 @@ function board(L, W, T, nose, tail, rocker, col, deco, unten, kan) {
   }`); }; mt.customProgramCacheKey = () => 'brett'; return new THREE.Mesh(g, mt);
 }
 const pad = (w, l, z, y, c = 0x20262c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, l), std(c, 0.95)); m.position.set(0, y, z); return m; };
-const fin = (h, c, z, x = 0, col = 0x14181c) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-c * 0.5, -h * 0.7, -c * 1.2, -h); s.quadraticCurveTo(-c * 0.75, -h * 0.4, -c, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false }), std(col, 0.3)); m.rotation.y = -Math.PI / 2; m.position.set(x, -0.03, z); return m; };
+const fin = (h, c, z, x = 0, col = 0x14181c) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-c * 0.5, -h * 0.7, -c * 1.2, -h); s.quadraticCurveTo(-c * 0.75, -h * 0.4, -c, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.28, clearcoat: 0.6 })); m.rotation.y = -Math.PI / 2; m.position.set(x, -0.03, z); return m; };
 // Malhilfen für die Unterseiten. band: schräger Streifen über die ganze Breite, wort: Schriftzug längs
 const band = (c, w, h, f, a, b, k = 0) => { c.fillStyle = f; c.beginPath(); c.moveTo(0, h * a); c.lineTo(w, h * (a + k)); c.lineTo(w, h * (b + k)); c.lineTo(0, h * b); c.fill(); };
 const wort = (c, w, h, t, y, f, g = 0.5, st = 1) => { c.save(); c.translate(w / 2, h * y); c.rotate(-Math.PI / 2); c.scale(st, 1); c.fillStyle = f; c.font = `italic 900 ${Math.round(w * g)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 0); c.restore(); };
@@ -129,7 +130,7 @@ export function buildCraft(sport, opt = {}) {
       g.add(board(1.4, 0.42, 0.03, 5, 5, 0.03, F[0], (c, w, h) => { c.fillStyle = F[1]; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(0, h * 0.4); c.fill(); c.fillStyle = '#e8f4f3'; c.beginPath(); c.moveTo(w, h); c.lineTo(0, h); c.lineTo(w, h * 0.6); c.fill(); }, (c, w, h) => { /* helle Mitte, zwei kräftige Spitzen, Schrauben der Bindung */
         band(c, w, h, F[1], -0.1, 0.26, 0.12); band(c, w, h, '#f6b83c', 0.275, 0.3, 0.12); band(c, w, h, F[2], 0.62, 1.1, 0.12); band(c, w, h, '#f6b83c', 0.58, 0.605, 0.12); wort(c, w, h, 'LUV', 0.19, '#fff', 0.44, 0.66); wort(c, w, h, 'LEE', 0.83, '#fff', 0.44, 0.66); c.fillStyle = '#5d666b'; for (const y of [0.29, 0.325, 0.675, 0.71]) for (const x of [0.36, 0.64]) { c.beginPath(); c.ellipse(w * x, h * y, 6, 3.6, 0, 0, 7); c.fill(); } }, [[0.17, 0.13, 0.08, 0.92], [0.34, 0.13, 0.08, 0.92], [0.66, 0.13, 0.08, 0.92], [0.83, 0.13, 0.08, 0.92]]), twinFin(0.57, 0.115), twinFin(-0.57, 0.115), twinFin(0.57, -0.115), twinFin(-0.57, -0.115)); o.deck = 0.025;
       { // Bindung: Pads und Schlaufen in einem Netz. Die Zehen zeigen nach -x (dreht sich der Fahrer um, dreht poseRider das Brett mit), die Füße stehen 15° nach außen gedreht, der Knöchel über der Brettmitte: Pad und Band liegen deshalb zu den Zehen hin versetzt
-        const N = netz(); for (const e of [-1, 1]) { const w = Math.atan2(-1, e * 0.26), l = Math.hypot(1, 0.26), dx = -1 / l, dz = e * 0.26 / l; standpad(N, dx * 0.035, 0.014, e * 0.27 + dz * 0.035, w, 0.29, 0.16); schlaufe(N, dx * 0.055, 0.027, e * 0.27 + dz * 0.055, w, 0.06, 0.066); } g.add(N.mesh(std(0xffffff, 0.9, { vertexColors: true }))); }
+        const N = netz(); for (const e of [-1, 1]) { const w = Math.atan2(-1, e * 0.26), l = Math.hypot(1, 0.26), dx = -1 / l, dz = e * 0.26 / l; standpad(N, dx * 0.035, 0.014, e * 0.27 + dz * 0.035, w, 0.29, 0.16); schlaufe(N, dx * 0.055, 0.027, e * 0.27 + dz * 0.055, w, 0.06, 0.066); N.teil(0x8d969d, () => N.haut(1, 4, (u, j) => [dx * 0.055 + (j < 2 ? -1 : 1) * 0.012, 0.078 + u * 0.01, e * 0.27 + dz * 0.055 + (j === 0 || j === 3 ? -1 : 1) * 0.016])); } g.add(N.mesh(std(0xffffff, 0.72, { vertexColors: true }))); }
     }
     o.bar = buildBar(); g.add(o.bar); o.kite = spielKite(opt.kite, opt.A);
   } else {
