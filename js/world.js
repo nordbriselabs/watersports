@@ -70,8 +70,11 @@ export class Sky {
       void main(){
         vec3 e; if(full>.5){ float el=(v.y-.5)*3.14159265, az=(v.x-.5)*6.2831853; e=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az)); }
         else { ${ZURUECK} e=d; } vec3 d=e; float y=max(d.y,0.);
-        vec3 c=mix(hor,zen,1.-exp(-y*3.6)); float sd=max(dot(d,sun),0.);
-        c+=sunC*(pow(sd,6.)*.16+pow(sd,48.)*.35+pow(sd,400.)*.8)*glow; c=mix(c,hor*1.04,exp(-y*16.)*.55);
+        float mu=dot(d,sun), sd=max(mu,0.), phaseR=.75*(1.+mu*mu), gM=.76, phaseM=1.5*((1.-gM*gM)/pow(max(1.+gM*gM-2.*gM*mu,.02),1.5));
+        vec3 zen2=mix(zen,zen*vec3(.70,.86,1.22),smoothstep(.04,.22,zen.b-zen.r)); /* nur der klare Himmel wird oben tiefblau, Nebel und Regen bleiben grau */
+        vec3 ray=mix(hor,zen2,1.-exp(-y*1.7)); ray*=.50+.50*phaseR; /* Rayleigh: oben tiefblau, zum Horizont heller */
+        vec3 c=ray+sunC*phaseM*.07*glow*smoothstep(-.04,.06,sun.y)+sunC*(pow(sd,8.)*.12+pow(sd,64.)*.34+pow(sd,420.)*.7)*glow; /* Mie: warmer Hof um die Sonne */
+        c=mix(c,hor*1.16,exp(-y*8.5)*.82); /* Dunst am Horizont, wie auf einem Foto */
         vec2 p=d.xz/(y+.13)*.95; vec2 w=vec2(fb(p*.7+4.),fb(p*.7+9.)); float q=fb(p+w*1.1);
         float den=smoothstep(cover,cover+.26,q)*smoothstep(.01,.16,y);
         float q2=fb(p+w*1.1+normalize(sun.xz+1e-3)*.16); float lit=clamp(.62+(q-q2)*3.4,0.,1.);

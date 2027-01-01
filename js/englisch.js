@@ -406,6 +406,8 @@ export const ENGLISCH = {
   // ---------- Das ist neu ----------
   'Das ist neu': 'What’s new',
   'Seit deinem letzten Besuch:': 'Since your last visit:',
+  'Das Bild wirkt echter: Der Himmel ist oben tiefer blau und am Horizont dunstig, das Wasser spiegelt ihn in der Ferne und die Kämme leuchten durch.': 'The picture looks more real: the sky is a deeper blue overhead and hazy at the horizon, distant water mirrors it, and the crests glow through.',
+  'Schaum und die Spur hinter dem Brett bleiben länger liegen. Das Tuch vom Kite lässt die Sonne durch, ab der Stufe Mittel stimmt das Bild die Farben wie ein Foto.': 'Foam and the trail behind the board stay longer. The kite cloth lets the sun through, and from the Medium setting the picture grades its colours like a photo.',
   'Kiten: Der Kite zieht in der Powerzone stärker als am Fensterrand. Böen siehst du als dunkle Flecken auf dem Wasser, die Leinen sind kräftiger, und die Kante wirft mehr Gischt.': 'Kiting: The kite pulls harder in the power zone than at the edge of the wind window. Gusts show as dark patches on the water, the lines are stronger, and the edge throws more spray.',
   'Kiten: Vor dem Angleiten sitzt das Brett tiefer und rutscht leichter. Mit Kante hält es besser. Steht der Kite beim Absprung hoch, trägt er dich im Sprung weiter.': 'Kiting: Before planing, the board sits deeper and slips more easily. On edge it holds better. If the kite is high at takeoff, it carries you farther through the jump.',
   'Das Spiel gibt es jetzt auch auf Englisch. Umschalten kannst du im Menü oben rechts.': 'The game is now available in English too. You can switch at the top right of the menu.',

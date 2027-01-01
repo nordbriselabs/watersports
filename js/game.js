@@ -28,6 +28,7 @@ import { Automatik, STUFE } from './qualitaet.js';
 import { Glanz } from './glanz.js';
 import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, LINE, MASS, powerzone, RHO } from './aero.js';
 import { baueLeinenBand, fuelleLeinenBand } from './leinenband.js';
+import { Bild } from './bild.js';
 import { ausFenster, beginneDownloop, beginneLoop, fliegeDownloop, fliegeLoop, insFenster, LOOPLAUF, loopR } from './loops.js';
 import { H, Takt, Zwischen } from './takt.js';
 import { TRICKS, Tricks, rate, trick, stufe, spanne, STUFEN, LANDUNG } from './tricks.js';
@@ -72,7 +73,7 @@ const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(sp
 const meer = new Meer(scene, (x, y, z, vx, vy, vz, s, l, nebel) => (nebel ? spray.nebel(x, y, z, vx, vy, vz, s, l, 0.42) : puff(x, y, z, vx, vy, vz, s, l)), (x, z, r) => water.spawn(x, z, rr(0.8), rr(0.8), r, 0.9, 3));
 const TIER = { suedkaper: txt('Da bläst er: ein Südkaper! Halte Abstand'), buckelwal: txt('Ein Buckelwal! Gleich springt er vielleicht'), hai: txt('Hai! Die Finne kreist um dich, bleib auf dem Board'), delfin: txt('Delfine! Sie reiten neben dir mit'), robbe: txt('Eine Robbe schaut dir nach'), seehund: txt('Seehunde auf der Sandbank! Halte Abstand, sonst flüchten sie ins Wasser') };
 // Qualitätsstufe (js/qualitaet.js): die gewählte oder die der Automatik
-const auto = new Automatik(phone), glanz = new Glanz(); let bildStufe = null; const grafik = () => STUFE[cfg.grafik] ? cfg.grafik : auto.stufe;
+const auto = new Automatik(phone), glanz = new Glanz(), bild = new Bild(); let bildStufe = null; const grafik = () => STUFE[cfg.grafik] ? cfg.grafik : auto.stufe;
 function qualitaet() {
   const n = grafik(), q = STUFE[n]; R.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio || 1, q.aufl) * (STUFE[cfg.grafik] ? 1 : auto.teil))); resize(); if (n === bildStufe) return; bildStufe = n;
   water.fein(q.netz, q.schaum, q.ringe); water.spare(!q.spiegel); water.schlicht(!!q.schlicht); water.u.uFe.value = q.fern ? 1 : 0; spray.menge(q.gischt); if (!q.glanz) glanz.weg();
@@ -879,7 +880,7 @@ function draw(dt) {
   for (const o of land.userData.live || []) { if (o.userData.spin) o.rotation.z += dt * o.userData.spin; else if (o.userData.gier) { const a = Math.atan2(-W.z, W.x); o.rotation.y = o.userData.da ? o.rotation.y + clamp(wrap(a - o.rotation.y), -0.06 * dt, 0.06 * dt) : a; o.userData.da = true; } /* die Gondel folgt dem Wind langsam */ else if (o.userData.weht) o.rotation.y = Math.atan2(-W.z, W.x) - o.parent.rotation.y; else { o.position.y = waves.height(o.position.x, o.position.z); o.rotation.z = 0.12 * Math.sin(time * 1.4 + o.position.x); } }
   if (mode === 'play' && !fly && !(dead > 0) && bucht() !== inBucht && (inBucht || SPOTS[spotKey].bucht.z + 60 < P.z)) { inBucht = !inBucht; if (inBucht) tip(txt`${SPOTS[spotKey].bucht.n}: glattes, stehtiefes Wasser für Freestyle`, 4); }
   life.step(dt, P, W, time); land.userData.fern?.userData.tuch(fernweh, sky.L, scene.fog); { const a = meer.step(dt, time, P, (x, z) => waves.height(x, z)); if (a && mode === 'play' && !fly && !(dead > 0)) tip(TIER[a.art], 4); for (const t of meer.alle) if (t.knall) { t.knall = false; const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < 260) snd.splash(clamp(1.1 - d / 260, 0.1, 1)); } if (mode === 'play' && !fly && !(dead > 0) && meer.rammt(P)) { P.vx *= -0.3; P.vz *= -0.3; crash(txt('Gegen den Wal')); } } const u0 = water.u; sail(dt); if (mates.length) kE.copy(quer); /* kiteSim liest kE, bevor es ihn neu setzt. Darauf ist die Steuerung des Kites abgestimmt */ landU.uLt.value = time; water.reflect(R, scene, P.x, P.z, [pivot, rider.g, spray, lines, band, buoy, pfeil, rain, life.g, meer.g, ...(land.userData.fern ? [land.userData.fern] : []), ...(craft.kite ? [craft.kite.g] : [])], needRef); needRef = false; water.nah(R, scene, cam, [pivot, rider.g, band, buoy, pfeil, life.g, ...(craft.kite ? [craft.kite.g] : [])], [sky.sun, sky.fill], waves.height(P.x, P.z)); { const m = sky.sun.shadow.map; u0.uSm.value = m ? m.texture : null; u0.uSo.value = m ? 1 : 0; craft.bd.updateWorldMatrix(true, false); u0.uBd.value.copy(craft.bd.matrixWorld).invert(); u0.uBs.value.set(...(dead ? [0, 0, 0] : craft.size)); }
-  if (!craft.kite) band.visible = false; R.render(scene, cam); if (STUFE[bildStufe].glanz) glanz.nach(R);
+  if (!craft.kite) band.visible = false; R.render(scene, cam); if (STUFE[bildStufe].glanz) glanz.nach(R); if (STUFE[bildStufe].bild) bild.nach(R);
 }
 // Trick-Menü: erscheint beim Aufladen und in der Luft. Was nicht mehr passt, wird blass
 const tm = $('tm'); let tmS = '', tmL = '';

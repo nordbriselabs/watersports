@@ -4,6 +4,7 @@
 import { txt } from './sprache.js';
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 18, was: ['Das Bild wirkt echter: Der Himmel ist oben tiefer blau und am Horizont dunstig, das Wasser spiegelt ihn in der Ferne und die Kämme leuchten durch.', 'Schaum und die Spur hinter dem Brett bleiben länger liegen. Das Tuch vom Kite lässt die Sonne durch, ab der Stufe Mittel stimmt das Bild die Farben wie ein Foto.'] },
   { nr: 17, was: ['Kiten: Der Kite zieht in der Powerzone stärker als am Fensterrand. Böen siehst du als dunkle Flecken auf dem Wasser, die Leinen sind kräftiger, und die Kante wirft mehr Gischt.', 'Kiten: Vor dem Angleiten sitzt das Brett tiefer und rutscht leichter. Mit Kante hält es besser. Steht der Kite beim Absprung hoch, trägt er dich im Sprung weiter.'] },
   { nr: 16, was: ['Das Spiel gibt es jetzt auch auf Englisch. Umschalten kannst du im Menü oben rechts.'] },
   { nr: 15, was: ['Waveboard: Der Turn auf der Zehenkante zieht jetzt richtig zum Wellenkamm hoch. Das Board zeigt die Wand hinauf statt nur an ihr entlang und ist schneller oben. Ein Snap zählt, wenn du oben an der Lippe scharf abdrehst, ein Floater nur noch, wenn du dort geradeaus fährst.'] },
