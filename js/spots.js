@@ -1,5 +1,6 @@
 // Echte Reviere: Höhen, Bodenfarben, Wald, Gebäude und Straßen aus Vermessung, Luftbild und Karte (tools/build_spots.py), dazu Wind, Start und Wahrzeichen.
 // x zeigt nach Osten, z nach Süden (beim Brouwersdam gedreht: die Nordsee liegt bei -z). 0 ist der Wasserspiegel.
+import { txt } from './sprache.js';
 import * as THREE from 'three';
 import { noise, fbm, ss, rnd, mat, mesh, scatter, landU, bake } from './world.js';
 import { rauigkeit } from './wind.js';
@@ -146,7 +147,7 @@ function kran(farbe, hoch) {
 // near: Kanten des Nahbereichs, versatz: seine Mitte, wenn sie nicht im Nullpunkt liegt, fein: Mitte des 512 m großen Startplatzes (beides wie in tools/build_spots.py), licht: Helligkeit des Luftbilds
 export const REAL = {
   lauterbourg: {
-    hint: 'Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.',
+    hint: txt('Baggersee im Elsass bei Karlsruhe, Südwest weht frei über den See. Gestartet wird an der Landzunge mit der Vereinsflagge. In echt ist Kiten hier laut Spotführern nur im Schulungsbetrieb erlaubt.'),
     name: 'Lauterbourg', real: true, see: 450, hub: 0.72, /* Sprunghöhe: Bäume ringsum, böiger Wind */ baum: 15, /* Seeweg bis zur vollen Welle, Höhe des Waldes */ wind: -0.7, near: [4000, 4000], fein: [470, -190], unit: 0.02, licht: 0.95, calm: true, water: { deep: [0.006, 0.052, 0.062], shal: [0.045, 0.185, 0.165], sand: [0.46, 0.42, 0.31] },
     bounds: [-900, -1000, 1800, 1950], lim: [-800, 720, -880, 860], start: [365, -215], view: [511, -141], shore: [480, -170, 1.57], /* Strandstart: Suchfeld auf der Zunge und was dort im Weg steht [x, z, Radius] */ strand: { feld: [492, 524, -214, -132], hoch: [[511, -141, 3], [494.5, -153, 5.5], [504.5, -193], [505.5, -178], [497, -172], [508, -150], [507, -163], [506, -214]], /* Fahne, Schild und Leute sollen nicht direkt vor der Kamera stehen */ stör: [[511, -141, 1.6], [494.5, -153, 1.7], [499, -196, 3.2], [500, -181, 3.2], [502, -165, 3.2], [504.5, -193, 0.5], [505.5, -178, 0.5], [497, -172, 0.5], [508, -150, 0.5], [507, -163, 0.5], [506, -214, 0.5], ...[0, 1, 2, 3].map(i => [505 + (i % 2) * 2, -200 + i * 14, 1]), ...Array.from({ length: 13 }, (_, i) => [520.5 + (i < 5 ? 0 : -1.5) + i * 0.15, -238 + i * 5.6, 2.6]), ...Array.from({ length: 11 }, (_, i) => [491.6, -216 + i * 3.2, 1.6])] }, mesh: [300, 1150, 6300, 1150, 6300],
     h(x, z) { return at('lauterbourg', x, z); }, bilder: () => bilder('lauterbourg'),
@@ -177,7 +178,7 @@ export const REAL = {
     kirche: [731, -1340],
   },
   epplesee: {
-    hint: 'Baggersee bei Rheinstetten, südlich von Karlsruhe. Südwest weht frei über den See zur Wiese am Ostufer, dort geht es ins Wasser. Im Süden arbeitet der Schwimmbagger, der Badestrand hinter den gelben Bojen ist tabu.',
+    hint: txt('Baggersee bei Rheinstetten, südlich von Karlsruhe. Südwest weht frei über den See zur Wiese am Ostufer, dort geht es ins Wasser. Im Süden arbeitet der Schwimmbagger, der Badestrand hinter den gelben Bojen ist tabu.'),
     name: 'Epplesee', real: true, see: 400, hub: 0.7, baum: 15, wind: -0.785, near: [3000, 3000], fein: [330, -130], unit: 0.02, licht: 1, calm: true, water: { deep: [0.010, 0.056, 0.044], shal: [0.060, 0.175, 0.125], sand: [0.50, 0.42, 0.30] },
     bounds: [-700, -700, 1400, 1400], lim: [-620, 620, -620, 620], start: [280, -108], view: [420, -125], shore: [345, -112, 1.57], mesh: [300, 1100, 6300, 1100, 6300],
     foiler: [{ n: 11, mitte: [215, -120], r: 105 }, { n: 15, mitte: [10, -110], r: 260 }], kiter: 2, /* andere auf dem Wasser, die meisten vor der Wiese */ tabu: (x, z) => x < -45 && z > 5 || x < -100 && z < -120, /* Bagger mit Förderband, Badezone */
@@ -209,7 +210,7 @@ export const REAL = {
   },
   // Plobsheim hat kein Luftbild: Umrisse aus der Karte, Farben gemalt, Höhen geschätzt (tools/build_plobsheim.py)
   plobsheim: {
-    hint: 'Bassin de Compensation am Rhein, südlich von Straßburg. Bei Nordost geht es vom Damm aus los: Du stehst oben bei der Kitefun-Flagge, der Kite liegt unten auf der Wiese. Danach über die Betonböschung ins Wasser. In echt nichts für Anfänger, bei Westwind ist Kiten dort laut Spotführern verboten.',
+    hint: txt('Bassin de Compensation am Rhein, südlich von Straßburg. Bei Nordost geht es vom Damm aus los: Du stehst oben bei der Kitefun-Flagge, der Kite liegt unten auf der Wiese. Danach über die Betonböschung ins Wasser. In echt nichts für Anfänger, bei Westwind ist Kiten dort laut Spotführern verboten.'),
     name: 'Plobsheim', real: true, see: 1100, hub: 0.86, baum: 16, wind: 2.356, near: [4900, 4900], fein: [0, -160], unit: 0.02, licht: 1, calm: true, water: { deep: [0.012, 0.060, 0.058], shal: [0.060, 0.165, 0.135], sand: [0.30, 0.31, 0.25] },
     bounds: [-700, -1500, 2000, 2900], lim: [-200, 1120, -1350, 1300], start: [190, -170], view: [4.2, -133], shore: [60, -160, -1.57], mesh: [340, 1150, 6300, 1350, 6100],
     foiler: [{ n: 4, mitte: [250, -430], r: 130 }, { n: 3, mitte: [450, -170], r: 120 }, { n: 4, mitte: [200, 110], r: 140, art: 'wind' }, { n: 3, mitte: [400, -640], r: 150, art: 'wind' }], kiter: 7, tabu: () => false, /* andere auf dem Wasser: Wingfoiler, Windsurfer und Kiter */
@@ -239,7 +240,7 @@ export const REAL = {
     liegt: [[1, -207, 0.4], [4, -232, 1.9], [9, -258, 1.1]], leute: [[12.5, -154, 1.2], [8.5, -141.5, 0.4], [14, -176, 1.7], [-4, -192, 0.6], [5, -222, 2.4], [18, -238, 1.3]], zeug: [[13.5, -160], [14.5, -168], [17.5, -226], [6, -243]],
   },
   brouwersdam: {
-    hint: 'Zeeland, Nordseeseite des Damms: breiter Strand, flache Sandbank, kleine Wellen. Westsüdwest weht am Strand entlang.',
+    hint: txt('Zeeland, Nordseeseite des Damms: breiter Strand, flache Sandbank, kleine Wellen. Westsüdwest weht am Strand entlang.'),
     name: 'Brouwersdam', real: true, see: 1300, baum: 8, dreh: -42.6 * Math.PI / 180, /* so weit ist die Karte gegen Norden gedreht */ wave: 0.72, wind: 0.15, near: [3600, 3600], fein: [-330, 110], unit: 0.02, licht: 0.95, water: { deep: [0.024, 0.056, 0.050], shal: [0.075, 0.165, 0.125], sand: [0.40, 0.34, 0.24] },
     bounds: [-1250, -1150, 2500, 1650], lim: [-1080, 1080, -1080, 440], start: [-150, -170], shore: [-150, -45, 0], mesh: [300, 1100, 6500, 1100, 6500],
     h(x, z) { const h = at('brouwersdam', x, z); return h > 1.8 && z > 0 && z < 460 ? h + 0.35 * (fbm(x / 9, z / 9) - 0.45) * ss(1.8, 2.6, h) : h; }, bilder: () => bilder('brouwersdam'),
@@ -254,11 +255,11 @@ export const REAL = {
     },
   },
   maasvlakte: {
-    hint: 'Rotterdams Hafenstrand, zwei Spots in einem: Am Weststrand rollt die Nordseewelle. Fahr nach Süden um die Sandspitze herum, dahinter liegt die Slufterbucht mit glattem, stehtiefem Wasser für Freestyle. Auf den Sandbänken ruhen Seehunde, halte Abstand. In echt gelten hier Schutzzonen.',
+    hint: txt('Rotterdams Hafenstrand, zwei Spots in einem: Am Weststrand rollt die Nordseewelle. Fahr nach Süden um die Sandspitze herum, dahinter liegt die Slufterbucht mit glattem, stehtiefem Wasser für Freestyle. Auf den Sandbänken ruhen Seehunde, halte Abstand. In echt gelten hier Schutzzonen.'),
     name: 'Maasvlakte, Slufter', real: true, see: 1200, baum: 7, dreh: -104.7 * Math.PI / 180, wave: 0.8, /* Welle wie in Kapstadt: Höhe je Windstärke, Tempo, Abstand, Brechzone */ welle: { H: { 12: 0.8, 18: 1.4, 25: 2.1, 33: 2.8 }, c: 6.6, L: 64, bz: -140, wf: 4.8, wb: 9 }, wind: 1.04, near: [4800, 4800], versatz: [-300, 1200], fein: [-250, 0], unit: 0.02, licht: 0.92, water: { deep: [0.024, 0.058, 0.052], shal: [0.080, 0.165, 0.125], sand: [0.42, 0.36, 0.25] },
     bounds: [-2750, -1300, 4200, 3900], lim: [-2600, 1250, -1150, 2350], start: [-350, -260], view: [-632, 781], shore: [-350, -30, 0], mesh: [380, 1900, 5800, 1900, 5800],
     kiter: 12, profis: 2, tiere: { seehund: 17, robbe: 2 }, /* Bänke wie BANK in tools/build_spots.py: Mitte, Halbmesser, Zahl der Seehunde */ baenke: [[-1255, 590, 60, 8], [-1330, 635, 50, 5], [-2400, 440, 40, 4]],
-    /* Slufterbucht: Name für den Hinweis, ab welchem z sie beginnt, Mitte der Freestyler und ihre Zahl */ bucht: { n: 'Slufterbucht', z: 130, platz: [-1750, 900], kiter: 6 },
+    /* Slufterbucht: Name für den Hinweis, ab welchem z sie beginnt, Mitte der Freestyler und ihre Zahl */ bucht: { n: txt('Slufterbucht'), z: 130, platz: [-1750, 900], kiter: 6 },
     ruhe: (x, z) => 1 - 0.8 * ss(-60, 260, z) * (0.6 + 0.4 * ss(-2600, -2000, x)), // Sandspitze und Bänke halten die Wellen aus der Bucht
     h(x, z) { return z > 30 && z < 330 && x > -420 ? dunes(at('maasvlakte', x, z), x, z, 0.9, 3) : at('maasvlakte', x, z); }, bilder: () => bilder('maasvlakte'),
     deco(g, S) {
@@ -292,8 +293,8 @@ export const REAL = {
     },
   },
   kapstadt: {
-    hint: 'Kite Beach in Blouberg, die Heimat der Big-Air-Profis: Der Südost, hier „Cape Doctor“ genannt, weht am Strand entlang, dazu rollt Dünung vom Atlantik herein. Gegenüber stehen Tafelberg und Robben Island. Weiter draußen leben Delfine, Robben, Haie und Wale.',
-    name: 'Kapstadt, Kite Beach', real: true, see: 1100, hub: 0.95, baum: 6, dreh: -113 * Math.PI / 180, ort: [-33.8283, 18.47911], horizont: true, quer: Math.PI / 2, sonne: [-1.2, 2.48, -1.68], wave: 1, /* Dünung: Höhe je Windstärke, Tempo, Abstand der Kämme, wo sie bricht. Sie kommt von weit her und ist auch bei wenig Wind da */ welle: { H: { 12: 1.7, 18: 2.2, 25: 2.8, 33: 3.3 }, c: 7.4, L: 78, bz: { 12: -145, 18: -165, 25: -185, 33: -200 }, wf: 5.8, wb: 12 }, wind: 0.1, near: [5200, 5600], fein: [0, -40], unit: 0.04, licht: 0.8, water: { deep: [0.011, 0.062, 0.078], shal: [0.06, 0.19, 0.17], sand: [0.50, 0.45, 0.35] },
+    hint: txt('Kite Beach in Blouberg, die Heimat der Big-Air-Profis: Der Südost, hier „Cape Doctor“ genannt, weht am Strand entlang, dazu rollt Dünung vom Atlantik herein. Gegenüber stehen Tafelberg und Robben Island. Weiter draußen leben Delfine, Robben, Haie und Wale.'),
+    name: txt('Kapstadt, Kite Beach'), real: true, see: 1100, hub: 0.95, baum: 6, dreh: -113 * Math.PI / 180, ort: [-33.8283, 18.47911], horizont: true, quer: Math.PI / 2, sonne: [-1.2, 2.48, -1.68], wave: 1, /* Dünung: Höhe je Windstärke, Tempo, Abstand der Kämme, wo sie bricht. Sie kommt von weit her und ist auch bei wenig Wind da */ welle: { H: { 12: 1.7, 18: 2.2, 25: 2.8, 33: 3.3 }, c: 7.4, L: 78, bz: { 12: -145, 18: -165, 25: -185, 33: -200 }, wf: 5.8, wb: 12 }, wind: 0.1, near: [5200, 5600], fein: [0, -40], unit: 0.04, licht: 0.8, water: { deep: [0.011, 0.062, 0.078], shal: [0.06, 0.19, 0.17], sand: [0.50, 0.45, 0.35] },
     bounds: [-1500, -2750, 3000, 3100], lim: [-1350, 1350, -2600, 180], start: [0, -240], view: [62, 34], shore: [0, -75, 0], mesh: [340, 1350, 6500, 1700, 6200],
     kiter: 16, profis: 6, tiere: { delfin: 5, robbe: 3, hai: 3, suedkaper: 2, buckelwal: 1 },
     h(x, z) { return dunes(at('kapstadt', x, z), x, z, 1.7, 3.1); }, bilder: () => bilder('kapstadt'),
@@ -321,8 +322,8 @@ export const REAL = {
     },
   },
   reschensee: {
-    hint: 'Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.',
-    name: 'Reschensee', real: true, see: 900, hub: 0.84, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.030, 0.092, 0.088], shal: [0.075, 0.205, 0.180], sand: [0.33, 0.33, 0.28] },
+    hint: txt('Vinschgau, 1498 m hoch: konstanter Südwind durchs Tal. Der Kirchturm von Alt-Graun steht im Becken hinter dem Damm.'),
+    name: txt('Reschensee'), real: true, see: 900, hub: 0.84, baum: 20, wind: -1.82, near: [3000, 4600], fein: [370, -230], unit: 0.05, licht: 1.2, calm: true, alp: 1, water: { deep: [0.030, 0.092, 0.088], shal: [0.075, 0.205, 0.180], sand: [0.33, 0.33, 0.28] },
     bounds: [-1450, -2250, 2900, 4500], lim: [-1500, 1000, -2350, 2350], start: [-40, -190], view: [349, -302], shore: [268, -70, 1.57], mesh: [340, 1350, 5600, 2000, 5000],
     h(x, z) { return at('reschensee', x, z); }, bilder: () => bilder('reschensee'),
     deco(g, S) {
@@ -339,7 +340,7 @@ export const REAL = {
     tower: [349, -302], becken: [256, 432, -432, -145],
   },
   ellenbogen: {
-    hint: 'Königshafen bei Hochwasser: spiegelglatt und fast überall stehtief, eingestiegen wird am Nordstrand der Bucht vor den Dünen. Rechts steht der Leuchtturm List-Ost.',
+    hint: txt('Königshafen bei Hochwasser: spiegelglatt und fast überall stehtief, eingestiegen wird am Nordstrand der Bucht vor den Dünen. Rechts steht der Leuchtturm List-Ost.'),
     name: 'Sylt, Ellenbogen', real: true, see: 900, baum: 6, wind: -0.12, near: [5000, 5000], fein: [120, -200], unit: 0.02, licht: 1, calm: true, water: { deep: [0.016, 0.058, 0.056], shal: [0.070, 0.180, 0.145], sand: [0.42, 0.36, 0.26] },
     bounds: [-1500, -1500, 3000, 3000], lim: [-1450, 1450, -1450, 1450], start: [-60, -130], shore: [-33, -207, 2.6], mesh: [300, 1250, 6300, 1250, 6300],
     h(x, z) { return dunes(at('ellenbogen', x, z), x, z, 7, 1.9); }, bilder: () => bilder('ellenbogen'),
@@ -353,7 +354,7 @@ export const REAL = {
     },
   },
   gold: {
-    hint: 'Orther Reede: großes, flaches Stehrevier mit Südwestwind. Im Südosten steht die Fehmarnsundbrücke.',
+    hint: txt('Orther Reede: großes, flaches Stehrevier mit Südwestwind. Im Südosten steht die Fehmarnsundbrücke.'),
     name: 'Fehmarn, Gold', real: true, see: 900, baum: 11, wind: -0.62, near: [4400, 4400], fein: [330, -200], unit: 0.02, licht: 1.1, calm: true, water: { deep: [0.008, 0.052, 0.066], shal: [0.055, 0.195, 0.175], sand: [0.44, 0.40, 0.29] },
     bounds: [-1350, -1350, 2700, 2700], lim: [-1300, 1300, -1300, 1300], start: [190, -110], view: [1425, 2127], shore: [215, -110, 1.57], mesh: [300, 1150, 6400, 1150, 6400],
     h(x, z) { const h = at('gold', x, z); return h > 0.8 ? h + 0.5 * (fbm(x / 60, z / 60) - 0.45) : h; }, bilder: () => bilder('gold'),

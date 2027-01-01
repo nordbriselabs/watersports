@@ -1,4 +1,5 @@
 // Erfahrung, Level und Rekorde: welche Tricks und Techniken freigeschaltet sind und welche sechs im Menü in der Luft liegen
+import { txt } from './sprache.js';
 import { best, cfg, direkt, kf } from './einstellungen.js';
 import { stufe, trick, TRICKS, TURNS, TURNS_D, TURNS_F, TURNS_S, TURNS_W } from './tricks.js';
 
@@ -10,7 +11,7 @@ export function fortschritt(lage, { alles, flach, tip, save }) {
   const mein = () => best[cfg.sport] ||= {}, xp = () => mein().xp ??= Math.min(mein().punkte || 0, 28000);
   const freestyle = () => cfg.sport === 'kite' && cfg.board === 'freestyle' && flach();
   const auswahl = () => TRICKS[liste()], liste = () => lage.P?.air > 0 && lage.P.tk ? lage.P.tk.sport /* ein laufender Sprung behält seine Tricks, auch wenn er in die Brandung treibt */ : kf() ? 'kfoil' : direkt() ? 'direct' : freestyle() ? 'kfree' : cfg.sport, wahlK = () => ({ kfoil: 'wahlF', direct: 'wahlD', kfree: 'wahlS' })[liste()] || 'wahl', techniken = () => cfg.sport === 'wing' ? TURNS_W : cfg.sport === 'wind' ? TURNS_S : kf() ? TURNS_F : direkt() ? TURNS_D : TURNS; // Das Directional hat eigene Tricks und Wenden, die Erfahrung zählt fürs Kiten gemeinsam
-  const frei = t => !t.lv || (lage.fahrt ? lage.fahrt.tag.tricks.includes(t.id) : frei4all || !!mein().alles || t.lv <= stufe(xp())), nachLevel = id => { const t = trick(liste(), id); tip(`${t.n} gibt es ab Level ${t.lv}`, 1.8); };
+  const frei = t => !t.lv || (lage.fahrt ? lage.fahrt.tag.tricks.includes(t.id) : frei4all || !!mein().alles || t.lv <= stufe(xp())), nachLevel = id => { const t = trick(liste(), id); tip(txt`${t.n} gibt es ab Level ${t.lv}`, 1.8); };
   function lernen(n) { if (frei4all || lage.mode !== 'play') return; const a = stufe(xp()); mein().xp += n; if (stufe(xp()) > a) { lvNeu = a + 1; save(); } }
   const sprungLevel = () => lage.fahrt ? 6 : stufe(xp()); // so hoch springt er. In der Tagesfahrt haben alle dasselbe Können
   // Sechs Plätze passen ins Menü in der Luft. Ohne eigene Wahl im Trickbuch: die zwei neuesten Tricks, dazu die Klassiker. Der einfache Kiteloop hat seinen eigenen Knopf

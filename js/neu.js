@@ -1,8 +1,10 @@
 // „Das ist neu“: Wer das Spiel schon kennt und nach einem Update wiederkommt, liest einmal kurz, was sich geändert hat.
 // Der Browser merkt sich die Nummer des letzten gelesenen Eintrags (luv-neu). Wer zum ersten Mal spielt, bekommt nichts gezeigt.
 // Neue Einträge kommen oben dazu, mit der nächsten Nummer. Kurze Sätze für Spieler, keine Technik
+import { txt } from './sprache.js';
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 16, was: ['Das Spiel gibt es jetzt auch auf Englisch. Umschalten kannst du im Menü oben rechts.'] },
   { nr: 15, was: ['Waveboard: Der Turn auf der Zehenkante zieht jetzt richtig zum Wellenkamm hoch. Das Board zeigt die Wand hinauf statt nur an ihr entlang und ist schneller oben. Ein Snap zählt, wenn du oben an der Lippe scharf abdrehst, ein Floater nur noch, wenn du dort geradeaus fährst.'] },
   { nr: 14, was: ['Waveboard: Die Turns sind viel kräftiger. Das Board dreht schneller, legt sich stark auf die Kante und wirft einen Fächer aus Gischt. Lenk im Wellental hoch, bleib dran bis zur Lippe und dreh dort scharf ab: So nutzt du die ganze Wand.'] },
   { nr: 13, was: ['Kapstadt: Die Wellen brechen jetzt am ganzen Strand und weiter draußen, die großen zuerst. Jede reißt an mehreren Stellen auf, dazwischen bleibt Platz zum Abreiten. Das Weißwasser rollt bis kurz vor den Strand, so siehst du die Brandung auch vom Ufer aus.', 'Auch am Brouwersdam und auf der Maasvlakte brechen die Wellen jetzt am ganzen Strand.'] },
@@ -27,5 +29,5 @@ export const gelesen = (gesehen, kennt) => gesehen === null ? (kennt ? 0 : STAND
 export function zeigeNeu() {
   let alt = STAND; try { alt = gelesen(localStorage.getItem('luv-neu'), !!(localStorage.getItem('luv-cfg') || localStorage.getItem('luv-best'))); localStorage.setItem('luv-neu', STAND); } catch { return false; }
   const zeilen = neues(alt); if (!zeilen.length) return false;
-  const los = () => { if (document.getElementById('intro') || !document.getElementById('blatt').hidden) return setTimeout(los, 300); /* erst nach dem Intro, und nie über einem anderen Blatt */ zeigeBlatt({ titel: 'Das ist neu', unter: 'Seit deinem letzten Besuch:', schritte: zeilen, knoepfe: [['Weiter', schliesse]], esc: schliesse, sperre: 400 }); }; los(); return true;
+  const los = () => { if (document.getElementById('intro') || !document.getElementById('blatt').hidden) return setTimeout(los, 300); /* erst nach dem Intro, und nie über einem anderen Blatt */ zeigeBlatt({ titel: txt('Das ist neu'), unter: txt('Seit deinem letzten Besuch:'), schritte: zeilen.map(z => txt(z)), knoepfe: [[txt('Weiter'), schliesse]], esc: schliesse, sperre: 400 }); }; los(); return true;
 }

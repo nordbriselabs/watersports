@@ -52,6 +52,12 @@ Der Menüknopf und Esc halten das Spiel an, statt die Fahrt zu beenden: „Weite
 
 Wer das Spiel schon gespielt hat und nach einem Update wiederkommt, sieht nach dem Intro einmal ein Blatt „Das ist neu“ mit den Neuerungen seit seinem letzten Besuch. Wer zum ersten Mal spielt, sieht nichts. Die Einträge stehen als kurze Sätze in `NEU` in `js/neu.js`: Für jedes Update kommt oben einer mit der nächsten Nummer dazu, sonst bleibt das Blatt aus. Der Browser merkt sich die Nummer des letzten gelesenen Eintrags (`luv-neu` im localStorage). Den Test startet `--teil neu`.
 
+### Sprache
+
+Das Spiel gibt es auf Deutsch und Englisch. Es richtet sich nach der Sprache des Browsers: Deutsch bei deutschen Browsern, sonst Englisch. Im Menü oben rechts schaltet man um, der Browser merkt sich die Wahl (`luv-sprache` im localStorage).
+
+Im Code stehen weiter die deutschen Texte, eingefasst in `txt('…')` oder mit Werten als ``txt`Noch ${n} …` `` (`js/sprache.js`). Die Übersetzung dazu steht in `js/englisch.js`. Wer einen Text ändert oder ergänzt, trägt ihn dort nach, sonst erscheint er auch im englischen Spiel deutsch. Namen und Beschreibungen der Tricks und die Einträge in `NEU` brauchen kein `txt`, nur die Übersetzung. `node tests/sprache.mjs` findet, was fehlt, `--teil sprache` schaltet im Browser hin und her.
+
 ### Tagesfahrt
 
 Jeden Tag gibt es eine Fahrt, die für alle gleich ist: Sportart, Revier, Wind, Wetter, Material, Bojen und drei Aufgaben hängen nur am Datum. Zwei Minuten, jede geschaffte Aufgabe bringt 500 Punkte zu denen für Bojen, Sprünge und Tricks. Läuft die Zeit im Sprung ab, zählt er noch. Danach zeigt ein Blatt das Ergebnis und den eigenen Rekord des Tages. „Teilen“ gibt einen Text für die Vereinsgruppe weiter, der Link darin (`#tag` an der Adresse) öffnet die Tagesfahrt direkt. Böen und Wellen sind bei jeder Fahrt etwas anders.

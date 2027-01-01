@@ -211,3 +211,14 @@ def installieren(b, serve, errors):
         g.click("#wi"); soll(f"Anleitung im Bild {w}x{h}", g.evaluate("[...document.querySelectorAll('#blatt h1, #blatt li, #blatt button')].map(e => e.getBoundingClientRect()).every(q => q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight)")); g.click("#blatt button")
     # Danach fährt es sich normal: Esc hält an, statt eine alte Anleitung zu schließen
     g.click("#go"); g.wait_for_function("document.getElementById('menu').hidden"); g.evaluate("T.play()"); g.keyboard.press("Escape"); soll("Pause geht noch", g.inner_text("#blatt h1"), "Pause"); g.context.close(); print("Installieren geprüft")
+
+
+def sprache(b, serve, errors):
+    """Ein englischer Browser startet auf Englisch, der Knopf im Menü schaltet um, und die Wahl bleibt."""
+    def soll(was, ist, wert=True):
+        if ist != wert: errors.append(f"Sprache, {was}: {ist} statt {wert}")
+    page = oeffne(b, serve, errors, "Sprache", locale="en-US"); titel = lambda: page.inner_text("#wt"); soll("englischer Browser", titel(), "What do you ride?"); soll("feste Texte", page.inner_text("#wq"), "Credits")
+    page.evaluate("Object.assign(T.cfg, { sport: 'kite', spot: 'gold', wind: 18, start: 'wasser' }), T.play(), T.hud(1)"); soll("Meldung", "18 knots of wind" in page.evaluate("T.msg()")); soll("Knopf", page.inner_text("#act"), "Jump"); page.evaluate("T.menu()")
+    for knopf, neu in (("Deutsch", "Was fährst du?"), ("English", "What do you ride?")):
+        soll("Knopf heißt", page.inner_text("#wl"), knopf); page.click("#wl"); page.wait_for_function("t => window.T && document.getElementById('wt').textContent === t", arg=neu, timeout=120_000)
+    page.context.close(); page = oeffne(b, serve, errors, "Sprache", locale="de-AT"); soll("deutscher Browser", page.inner_text("#wt"), "Was fährst du?"); page.context.close(); print("Sprache geprüft")

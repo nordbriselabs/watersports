@@ -1,4 +1,5 @@
 // Die anderen auf dem Wasser: Kiter setzen und fahren lassen, Sprünge der Profis, Vorfahrt ansagen, Zusammenstoß. Wingfoiler und Windsurfer fahren in js/foiler.js, die Regeln stehen in js/verkehr.js
+import { txt } from './sprache.js';
 import * as THREE from 'three';
 import { SPOTS, bake } from './world.js';
 import { person } from './spots.js';
@@ -28,8 +29,8 @@ export function andereFahrer(lage, { scene, cam, water, waves, phone, leinenStof
   // Big Air der Profis: Höhe je Windstärke in m. Dazu ein Trick, solange er fliegt: Kiteloop (megaloop), Rolle, Doppelrolle oder Board abnehmen. q: wie weit der Sprung ist, 0 bis 1
   const PROFI = { 12: 7, 18: 15, 25: 23, 33: 30 }, FALL = 5.2; let gestaunt = 0;
   function profiSprung(m) { const { P } = lage, h = PROFI[cfg.wind] * (0.6 + 0.4 * Math.random()); m.vy = Math.sqrt(2 * FALL * h); m.sp = { t: 0, T: 2 * m.vy / FALL, h, art: cfg.wind < 18 ? 'rolle' : ['loop', 'loop', 'doppel', 'board', 'rolle'][Math.floor(Math.random() * 5)], s: Math.random() < 0.5 ? -1 : 1 }; if (Math.hypot(m.g.position.x - P.x, m.g.position.z - P.z) < 170) splash(m.g.position.x, m.g.position.y, m.g.position.z, 14, 4); }
-  function profiLandung(m) { const { P, mode, time, tipT } = lage, g = m.g.position, d = Math.hypot(g.x - P.x, g.z - P.z), s = m.sp; m.sp = null; if (d < 170) splash(g.x, g.y, g.z, 26, 4.5); if (s.h > 10 && d < 260) { jubel(); if (d < 150 && tipT < 0 && time - gestaunt > 25 && mode === 'play' && !P.air) { gestaunt = time; tip(`${{ loop: 'Megaloop', doppel: 'Doppelrolle', board: 'Board-off', rolle: 'Rolle' }[s.art]} vom Profi: ${Math.round(s.h)} m hoch`, 3); } } }
-  const alleAnderen = () => [...mates, ...foiler.dabei], artVon = f => mates.includes(f) ? 'Kiter' : f.art === 'wind' ? 'Windsurfer' : 'Wingfoiler';
+  function profiLandung(m) { const { P, mode, time, tipT } = lage, g = m.g.position, d = Math.hypot(g.x - P.x, g.z - P.z), s = m.sp; m.sp = null; if (d < 170) splash(g.x, g.y, g.z, 26, 4.5); if (s.h > 10 && d < 260) { jubel(); if (d < 150 && tipT < 0 && time - gestaunt > 25 && mode === 'play' && !P.air) { gestaunt = time; tip(txt`${{ loop: 'Megaloop', doppel: txt('Doppelrolle'), board: 'Board-off', rolle: txt('Rolle') }[s.art]} vom Profi: ${Math.round(s.h)} m hoch`, 3); } } }
+  const alleAnderen = () => [...mates, ...foiler.dabei], artVon = f => mates.includes(f) ? txt('Kiter') : f.art === 'wind' ? txt('Windsurfer') : txt('Wingfoiler');
   // 45-Grad-Regel: Passieren sich zwei Kiter, fliegt der in Luv den Kite hoch und der in Lee tief. Liefert 1, wenn der Spieler in Luv ist, -1 in Lee und 0, wenn die beiden sich nicht nahe kommen
   const passiert = m => { const { P, wdir } = lage, dx = m.g.position.x - P.x, dz = m.g.position.z - P.z, lee = dx * wdir.x + dz * wdir.z, q = dx * wdir.z - dz * wdir.x, vq = (m.vx - P.vx) * wdir.z - (m.vz - P.vz) * wdir.x; return Math.abs(lee) < LINE + 4 && Math.abs(q) < 12 + 1.5 * Math.max(0, -vq * Math.sign(q)) ? Math.sign(lee) : 0; };
   function sail(dt) {
@@ -52,12 +53,12 @@ export function andereFahrer(lage, { scene, cam, water, waves, phone, leinenStof
       const g = f.g.position, nah = beruehrt(f, g.x, g.y, g.z, P); if (nah && mode === 'play' && !fly && !(dead > 0) && !P.ss && st.t > 3 && P.u > 2 && !f.ruhe && Math.hypot(P.vx - f.vx, P.vz - f.vz) > 1.5) P.stoss = f; }
   }
   // Muss der Spieler ausweichen, sagt das Spiel wem und warum. Ein gelber Pfeil zeigt auf ihn, vom Bildrand aus, wenn er nicht zu sehen ist. Hat der Spieler Vorfahrt, erfährt er das je Regel einmal pro Fahrt
-  const vf = { f: null, text: '', nah: 99, kennt: {} }, WARUM = { bug: 'hat den Wind von rechts', luv: 'fährt in Lee' }, DARUM = { bug: 'Wind von rechts', luv: 'Du fährst in Lee', hol: 'Er überholt dich' };
+  const vf = { f: null, text: '', nah: 99, kennt: {} }, WARUM = { bug: txt('hat den Wind von rechts'), luv: txt('fährt in Lee') }, DARUM = { bug: txt('Wind von rechts'), luv: txt('Du fährst in Lee'), hol: txt('Er überholt dich') };
   function vorfahrtSagen() {
     const { P, dead, tipT } = lage;
     let f = null, ich = null; for (const o of alleAnderen()) if (o.rolle) { if (o.rolle.ich) { if (o.rolle.regel && !vf.kennt[o.rolle.regel]) ich = o; } else if (!f || o.rolle.t < f.rolle.t) f = o; }
-    if (f) { if (vf.f !== f) { const wo = ['links', 'voraus', 'rechts'][zeigeAuf(pfeil, f.g.position, cam) + 1], r = f.rolle.regel; vf.text = `Ausweichen! ${r === 'hol' ? `Du überholst den ${artVon(f)} ${wo}` : `${artVon(f)} ${wo} ${WARUM[r]}`}`; if (!P.wv) tip(vf.text, 2.5); /* auf der Welle reicht der Pfeil */ vf.nah = 99; } vf.nah = Math.min(vf.nah, Math.hypot(f.g.position.x - P.x, f.g.position.z - P.z)); }
-    else if (vf.f) { if (vf.nah < 4 && !P.air && !(dead > 0)) tip(`Das war knapp. Der ${artVon(vf.f)} hatte Vorfahrt`, 3); else tipAus(vf.text); } /* vorbei */ else if (ich && tipT < 0) { const r = ich.rolle.regel; vf.kennt[r] = true; tip(`Du hast Vorfahrt: ${DARUM[r]}. Halte Kurs`, 3); }
+    if (f) { if (vf.f !== f) { const wo = [txt('links'), txt('voraus'), txt('rechts')][zeigeAuf(pfeil, f.g.position, cam) + 1], r = f.rolle.regel; vf.text = txt`Ausweichen! ${r === 'hol' ? txt`Du überholst den ${artVon(f)} ${wo}` : txt`${artVon(f)} ${wo} ${WARUM[r]}`}`; if (!P.wv) tip(vf.text, 2.5); /* auf der Welle reicht der Pfeil */ vf.nah = 99; } vf.nah = Math.min(vf.nah, Math.hypot(f.g.position.x - P.x, f.g.position.z - P.z)); }
+    else if (vf.f) { if (vf.nah < 4 && !P.air && !(dead > 0)) tip(txt`Das war knapp. Der ${artVon(vf.f)} hatte Vorfahrt`, 3); else tipAus(vf.text); } /* vorbei */ else if (ich && tipT < 0) { const r = ich.rolle.regel; vf.kennt[r] = true; tip(txt`Du hast Vorfahrt: ${DARUM[r]}. Halte Kurs`, 3); }
     vf.f = f; pfeil.visible = !!f; if (f) zeigeAuf(pfeil, f.g.position, cam);
   }
   const abseits = (x, z) => { const { wdir } = lage; for (const f of alleAnderen()) if (f.um > 0) { const g = f.g.position, a = x - g.x - wdir.x * 2, b = z - g.z - wdir.z * 2, l = Math.hypot(a, b) || 1; if (Math.hypot(x - g.x, z - g.z) < 5) return [g.x + a / l * 5, g.z + b / l * 5]; } return [x, z]; }; // Neustart nicht auf dem, der noch im Wasser liegt, und eher in Luv, denn nach Lee liegt sein Kite oder Wing
@@ -65,7 +66,7 @@ export function andereFahrer(lage, { scene, cam, water, waves, phone, leinenStof
   function zusammenstoss(f) {
     const { P } = lage;
     const vx = P.vx, vz = P.vz, g = f.g.position; umwerfen(f, vx - f.vx, vz - f.vz, f.g.rotation.y); splash(g.x, g.y, g.z, 40, 4); let bx = vx * 0.65 + f.vx * 0.25, bz = vz * 0.65 + f.vz * 0.25; const k = Math.max(1, 2.5 / Math.max(0.01, Math.hypot(bx, bz)));
-    if (P.air) { P.vx = bx; P.vz = bz; } else { P.bre = 1; P.bv = [bx * k, bz * k]; } crash('Zusammenstoß'); const r = f.rolle; f.rolle = null; tip(!r || !r.regel ? `Das war ein ${artVon(f)}. In letzter Sekunde kann keiner mehr ausweichen` : r.ich ? 'Du hattest Vorfahrt. Halte dann Kurs, damit der andere ausweichen kann' : `Der ${artVon(f)} hatte Vorfahrt: ${{ bug: 'Wind von rechts geht vor', luv: 'Lee geht vor Luv', hol: 'Wer überholt, weicht aus' }[r.regel]}`, 4);
+    if (P.air) { P.vx = bx; P.vz = bz; } else { P.bre = 1; P.bv = [bx * k, bz * k]; } crash(txt('Zusammenstoß')); const r = f.rolle; f.rolle = null; tip(!r || !r.regel ? txt`Das war ein ${artVon(f)}. In letzter Sekunde kann keiner mehr ausweichen` : r.ich ? txt('Du hattest Vorfahrt. Halte dann Kurs, damit der andere ausweichen kann') : txt`Der ${artVon(f)} hatte Vorfahrt: ${{ bug: txt('Wind von rechts geht vor'), luv: txt('Lee geht vor Luv'), hol: txt('Wer überholt, weicht aus') }[r.regel]}`, 4);
   }
   return { mates, foiler, vf, pfeil, quer, crew, sail, alleAnderen, profiSprung, abseits, zusammenstoss };
 }
