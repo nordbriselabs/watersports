@@ -22,6 +22,7 @@ export class Nach {
       void main(){ vec3 c=texture2D(t,v).rgb; if(ao>.5) c*=texture2D(tA,v).r; if(gl>.5) c+=texture2D(tB,v).rgb*.55;
         c=aces(c*exp*.70); if(grad>.5){ float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.12); c=(c-.46)*1.14+.46; float r=length((v-.5)*vec2(1.12,1.)); c*=mix(.82,1.,smoothstep(1.05,.32,r)); }
         gl_FragColor=vec4(srgb(clamp(c,0.,1.)),1.); }`, { t: { value: null }, tA: { value: null }, tB: { value: null }, ao: { value: 0 }, gl: { value: 0 }, exp: { value: 1 }, grad: { value: 0 } });
+    this.kopie = mat(`uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,v); }`, { t: { value: null } });
     this.fxaa = mat(`uniform sampler2D t; uniform vec2 px; void main(){
         vec3 m=texture2D(t,v).rgb, n=texture2D(t,v+vec2(0.,px.y)).rgb, s=texture2D(t,v-vec2(0.,px.y)).rgb, e=texture2D(t,v+vec2(px.x,0.)).rgb, w=texture2D(t,v-vec2(px.x,0.)).rgb;
         vec3 L=vec3(.299,.587,.114); float lm=dot(m,L), ln=dot(n,L), ls=dot(s,L), le=dot(e,L), lw=dot(w,L);
@@ -55,5 +56,11 @@ export class Nach {
     if (q.fxaa) { this.male(R, this.bild, this.ldr); this.fxaa.uniforms.t.value = this.ldr.texture; this.fxaa.uniforms.px.value.set(1 / this.w, 1 / this.h); this.male(R, this.fxaa, null); }
     else this.male(R, this.bild, null);
     R.autoClear = ac; R.setRenderTarget(null);
+  }
+  // Das lineare Bild und die Kamera für die Spiegelung im nächsten Bild
+  merken(R, cam) {
+    if (!this.hdr) return; if (!this.vorZ || this.vorZ.width !== this.hdr.width) { this.vorZ?.dispose(); this.vorZ = new THREE.WebGLRenderTarget(this.hdr.width, this.hdr.height, { type: THREE.HalfFloatType, depthBuffer: false }); }
+    this.kopie.uniforms.t.value = this.hdr.texture; this.male(R, this.kopie, this.vorZ); R.setRenderTarget(null);
+    this.vor = this.vorZ.texture; this.vorM ||= new THREE.Matrix4(); this.vorM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   }
 }

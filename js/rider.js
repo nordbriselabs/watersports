@@ -50,7 +50,7 @@ export class Rider {
 // ---------- Boards ----------
 // deco malt das Deck, unten die Unterseite (von unten gelesen richtig herum, vorn ist oben). kan: Kanäle als Bump, Liste aus [Mitte, Breite, von, bis]
 function board(L, W, T, nose, tail, rocker, col, deco, unten, kan) {
-  const n = 40, m = 12, p = [], uv = [], ix = [];
+  const n = 72, m = 20, p = [], uv = [], ix = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n, z = (t - 0.5) * L, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), t > 0.5 ? nose : tail)), 0.55), w = W / 2 * e, y = rocker * (Math.pow(Math.max(0, t - 0.45) / 0.55, 2.6) + 0.3 * Math.pow(Math.max(0, 0.4 - t) / 0.4, 2)), th = T * (0.35 + 0.65 * Math.pow(e, 0.6));
     for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); p.push(w * Math.sign(c) * Math.pow(Math.abs(c), 0.55), y + th / 2 * Math.sign(s) * Math.pow(Math.abs(s), 0.75), z); uv.push((c + 1) / 2, s >= 0 ? 0.5 + t / 2 : t / 2); }

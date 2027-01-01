@@ -14,7 +14,7 @@ export class Water {
     this.u = {
       ...waves.u, ...sky.u, uC: { value: new THREE.Vector2() }, uPl: { value: new THREE.Vector3() }, uT: { value: 0 }, uNt: { value: kraus(sky.r) }, uFt: { value: schaum(sky.r) }, uWk: { value: this.wt },
       uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() }, uSand: { value: new THREE.Color() },
-      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uRuh: { value: 0 }, /* 1: Wo Sandbänke die Wellen abhalten, ist auch die Oberfläche glatt */ uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uBr: { value: 0 }, /* 1: Hier brechen Wellen vor dem Strand */ uRg: { value: 0 },
+      uWind: { value: new THREE.Vector2(1, 0) }, uRough: { value: 1 }, uRuh: { value: 0 }, /* 1: Wo Sandbänke die Wellen abhalten, ist auch die Oberfläche glatt */ uFog: { value: 0.00028 }, uAmb: { value: 1 }, uCap: { value: 0 }, uRef: { value: null }, uShadow: { value: 1 }, uSm: { value: null }, uSx: { value: sky.sun.shadow.matrix }, uSo: { value: 0 }, uSm2: { value: null }, uSx2: { value: sky.fern ? sky.fern.shadow.matrix : new THREE.Matrix4() }, uSo2: { value: 0 }, uBd: { value: new THREE.Matrix4() }, uBs: { value: new THREE.Vector3() }, uFm: { value: null }, uBv: { value: 0 }, uDk: { value: 0.18 * g }, uPr: { value: null }, uPm: { value: new THREE.Matrix4() }, uUw: { value: null }, uUd: { value: null }, uRes: { value: new THREE.Vector4(1, 1, 0.25, 9000) }, uNz: landU.uNz, uLt: landU.uLt, uCs: landU.uCs, uSw: landU.uSw, uNah: { value: 0 }, uFe: { value: 1 }, uRi: { value: 1 }, uTx: { value: 1 / foamSize }, uBr: { value: 0 }, /* 1: Hier brechen Wellen vor dem Strand */ uRg: { value: 0 }, uNahR: { value: 0 }, uSz: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([8, 24, 32, 255]), 1, 1); t.needsUpdate = true; return t; })() }, uSzM: { value: new THREE.Matrix4() }, uSsr: { value: 0 },
     };
     this.foam = new Foam(this.u, foamSize, WAKE_M);
     this.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -43,7 +43,7 @@ export class Water {
       fragmentShader: /* glsl */`${SKY_FN}
       ${SHORE_GLSL}
       ${CLOUD}
-      uniform sampler2D uRef; uniform float uHs,uBr; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uRough,uFog,uAmb,uCap,uShadow,uSo,uBv,uDk; uniform sampler2D uSm; uniform mat4 uSx; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
+      uniform sampler2D uRef; uniform float uHs,uBr; uniform vec4 uGu; uniform sampler2D uNt,uFt,uFm; uniform vec3 uDeep,uShal,uSand,uPl; uniform vec2 uWind,uC; uniform mat4 uBd; uniform vec3 uBs; uniform float uT,uRough,uFog,uAmb,uCap,uShadow,uSo,uSo2,uBv,uDk,uNahR,uSsr; uniform sampler2D uSm,uSm2,uSz; uniform mat4 uSx,uSx2,uSzM; uniform vec4 uW[${N}]; uniform float uP[${N}]; uniform sampler2D uPr,uUw,uUd; uniform mat4 uPm; uniform vec4 uRes; uniform float uNah,uFe,uRi,uTx,uRg;
       #include <packing>
       // Schatten von Fahrer, Segel und Brett auf dem Wasser, vier weiche Proben
       float shade(vec3 p){ vec4 s=uSx*vec4(p,1.); vec2 e=abs(s.xy-.5); if(uSo<.5||max(e.x,e.y)>.49||s.z>1.) return 0.; float z=s.z-.004,o=0.; 
@@ -58,7 +58,11 @@ export class Water {
       vec3 tropfen(vec2 p,float t){ vec3 o=vec3(0.); for(int i=0;i<2;i++){ vec2 q=p*(i==0?2.6:4.3)+float(i)*19.7, c=floor(q); float r1=rh(c), r2=rh(c+71.3), a=fract(t*(1.3+.6*r1)+r2*9.); if(r2>.25+.75*uRg) continue; /* bei wenig Regen bleiben Zellen leer */
         vec2 d=fract(q)-.5-(vec2(r1,r2)-.5)*.42; float l=length(d), x=(l-.03-a*.25)*34., w=(1.-a)*(1.-a); o.xy-=d/max(l,1e-3)*sin(2.*x)*exp(-x*x)*w; o.z+=smoothstep(.045,.0,l)*smoothstep(.16,.0,a); } return o; }
       varying vec3 vP,vN; varying vec4 vF; varying vec2 vQ; varying float vG,vW,vE,vS;
-      void main(){ float boe=smoothstep(.36,.80,vG); float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW))*(1.+.3*uRg)*(1.+.34*boe); /* Regen nimmt dem Wasser den Glanz; Böen kräuseln als dunkle Flecken (Katzenpfoten) */ /* im Windschatten ist das Wasser glatt */
+      void main(){
+        #ifndef NAH
+        if(uNahR>.5&&length(vP.xz-uC)<uNahR*.94) discard; /* das feine Netz um den Fahrer zeichnet diese Fläche */
+        #endif
+        float boe=smoothstep(.36,.80,vG); float ro=uRough*mix(.22,1.,smoothstep(.35,.92,vW))*(1.+.3*uRg)*(1.+.34*boe); /* Regen nimmt dem Wasser den Glanz; Böen kräuseln als dunkle Flecken (Katzenpfoten) */ /* im Windschatten ist das Wasser glatt */
         vec3 bl=(uBd*vec4(vP,1.)).xyz; float bz=abs(bl.z)*2./uBs.x; if(uBs.x>0.&&bz<1.&&bl.y>-.02&&bl.y<uBs.z&&abs(bl.x)*2.<uBs.y*.94*pow(1.-pow(bz,2.6),.55)) discard; // unter und auf dem Brett liegt kein Wasser
         vec2 ob=abs((vP.xz-uDb.xy)/uDb.zw-.5); float d0=-ground(vP.xz); if(max(ob.x,ob.y)>.5) d0=max(d0,2.5); float vD=vP.y+d0; /* jenseits der Tiefenkarte verdeckt das Land selbst */ if(vD<-.02) discard;
         vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
@@ -104,6 +108,7 @@ export class Water {
         vec3 R=reflect(-V,N); float re0=.012+ro*.17; R.y=sqrt(R.y*R.y+re0*re0)+ro*.04*(1.-near); /* weich gespiegelt, sonst zieht der Horizont eine dunkle Linie um jede kleine Welle */ R=normalize(R); vec3 refl=textureLod(uRef,kup(R),1.5+ro+1.5*(1.-near)).rgb;
         // Fahrer, Brett, Kite und Bojen spiegeln sich aus einem eigenen Bild von unterhalb der Wasserfläche. Eine geneigte Welle verschiebt das Spiegelbild, als stünde das Gespiegelte drei Meter hinter ihr
         if(uNah>.5&&dist<400.){ vec3 Rs=reflect(-V,N); vec4 pq=uPm*vec4(vP+(Rs-reflect(-V,vec3(0.,1.,0.)))*3.,1.); vec4 pr=textureLod(uPr,pq.xy/pq.w,ro*1.6); refl=mix(refl,pr.rgb,pr.a*step(0.,pq.w)*smoothstep(400.,250.,dist)*(1.-.35*ro)); }
+        if(uSsr>.5&&dist<180.){ vec3 Rw=reflect(-V,N); vec4 cl=uSzM*vec4(vP+Rw*14.,1.); vec2 su=cl.xy/cl.w*.5+.5; float inn=step(0.,cl.w)*smoothstep(0.,.04,su.x)*smoothstep(1.,.96,su.x)*smoothstep(0.,.04,su.y)*smoothstep(1.,.96,su.y); if(inn>.01){ vec3 sc=textureLod(uSz,su,1.2+ro).rgb; refl=mix(refl,sc,inn*.55*smoothstep(180.,40.,dist)); } } /* Spiegelung aus dem vorigen Bild, Ufer und Himmel */
         vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.), rg=mix(.15,.055,near)*(.7+.4*ro), r2=mix(rg*rg,.05+.15*min(ro,1.3),1.-near), gd=nh*nh*(r2*r2-1.)+1.; /* fern sind die kleinen Wellen feiner als ein Bildpunkt: Ihre Neigungen streuen die Sonne zu einer breiten Bahn, je rauer das Wasser, desto breiter */
         float gl=mix(1.,.35+3.2*smoothstep(.60,.80,f3.b+1.6*nk.x+.9*n0.y),.75*mid); // Glitzern: einzelne Splitter statt einer Fläche
         vec3 spec=uSunC*min(r2*r2/(3.1416*gd*gd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*5.2*gl*smoothstep(-.02,.08,uSun.y)*smoothstep(.5,.9,uShadow); /* hinter geschlossenen Wolken glitzert nichts */
@@ -117,7 +122,7 @@ export class Water {
         float up=clamp(hC/uHs*.9+.35,0.,1.3)+clamp(vF.w*.45,0.,.35), /* Brandungswelle */ back=pow(max(dot(-V,normalize(vec3(uSun.x,.08,uSun.z))),0.),3.), tilt=pow(clamp(.5-.5*dot(uSun,N),0.,1.),1.5);
         float lit=.38+.62*max(dot(N,uSun),0.), slope=min(1.-N.y*N.y,mix(1.,.10,smoothstep(1.,2.2,vF.w))); /* hohe Brandungswellen sind dicker, sie leuchten nicht bis unten durch */
         float wa=clamp(vF.w*.34,0.,.62); vec3 sss=uShal*(wa*wa*(.62+1.7*slope+2.1*back*uSunC)+up*up*(vec3(.12)+2.7*back*tilt*uSunC*min(1.,uHs*1.6)+1.7*slope*min(1.,uHs))+.26*pow(nv,3.)*up+vF.y*.62)+(uShal*.8+vec3(.03,.06,.06))*(fm.r*.75+fm.g*.30)*(.6+.5*f1.a); /* Kämme leuchten durch, wenn die Sonne dahinter steht */
-        float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
+        float sh=(dist>45.?0.:shade(vP+vec3(dn.x,0.,dn.y)*.22))*uShadow*mix(.4,1.,smoothstep(.1,.45,uSun.y)); if(uSo2>.5&&dist<90.){ vec4 s2=uSx2*vec4(vP,1.); vec2 e2=abs(s2.xy-.5); if(max(e2.x,e2.y)<.48&&s2.z<1.) sh=max(sh,step(unpackRGBAToDepth(texture2D(uSm2,s2.xy)),s2.z-.003)*uShadow*.55); } float cl=uCs>0.?clamp((cloudSh(vP.xz)-1.+uCs)/uCs,0.,1.):1., cd=1.-.55*uCs*(1.-cl); /* Wolkenschatten ziehen übers Wasser wie über das Land: Dort fehlt die Sonne, der Himmel spiegelt sich weiter */
         vec3 un=(body*lit+sss)*uAmb*(1.-.62*sh)*cd*(1.-.11*boe); /* in der Böe liegt das Wasser dunkler, der Wind zeichnet sich ab */
         // Was unter Wasser liegt (Foil, Brett, Beine, Bojen), scheint gebrochen und vom Wasser gefärbt durch, je tiefer, desto schwächer
         if(uNah>.5&&dist<60.){ vec2 sc=gl_FragCoord.xy*uRes.xy, ru=sc+N.xz*.018; float zw=perspectiveDepthToViewZ(gl_FragCoord.z,uRes.z,uRes.w), pa=zw-perspectiveDepthToViewZ(texture2D(uUd,ru).x,uRes.z,uRes.w); vec4 uo=texture2D(uUw,ru);
@@ -141,6 +146,7 @@ export class Water {
       }`, transparent: true,
     }));
     this.m.frustumCulled = false; this.m.renderOrder = 1; scene.add(this.m); this.parts = [];
+    const nahMat = this.m.material.clone(); nahMat.uniforms = this.u; nahMat.defines = { NAH: '' }; nahMat.needsUpdate = true; this.nahM = new THREE.Mesh(this.nahNetz(96), nahMat); this.nahM.frustumCulled = false; this.nahM.renderOrder = 2; this.nahM.visible = false; scene.add(this.nahM);
   }
   netz(seg) {
     // Netz: in der Mitte ein feines Quadrat, außen Ringe, die vom Quadrat zum Kreis werden und mit der Entfernung wachsen.
@@ -156,16 +162,27 @@ export class Water {
     for (let j = 0; j < M; j++) for (let i = 0; i < S; i++) { const a = at(j, i), b = at(j, i + 1), c = at(j + 1, i), e = at(j + 1, i + 1); tri(a, c, b); tri(b, c, e); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1)); return geo;
   }
+  // Feines Netz um den Fahrer. Dieselbe Wellenformel wie die Physik, nur dichter, damit die Kämme als Fläche stehen
+  nahNetz(n, s = 0.08) {
+    const h = n * s / 2, p = [], ix = []; this.nahR = h;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) p.push((i / n * 2 - 1) * h, 0, (j / n * 2 - 1) * h);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+  }
+  nahFein(n) {
+    this.nahM.visible = n > 0; this.u.uNahR.value = n > 0 ? this.nahR : 0; if (!n || this.nahM.geometry.userData.n === n) return;
+    const alt = this.nahM.geometry, s = n > 240 ? 0.11 : n > 140 ? 0.12 : 0.16; this.nahM.geometry = this.nahNetz(n, s); this.nahM.geometry.userData.n = n; alt.dispose(); this.u.uNahR.value = this.nahR;
+  }
   // Umgebung als Würfel aufnehmen, damit sich Berge, Dünen und Bäume im Wasser spiegeln (eine Seite pro Bild)
   reflect(R, scene, x, z, hide, all) {
     if (!this.cube) { this.cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); this.cc = new THREE.CubeCamera(0.5, 9000, this.cube); this.cc.coordinateSystem = R.coordinateSystem; this.cc.updateCoordinateSystem(); this.face = 6;
       // Der Würfel wird danach auf dieselbe Kuppel umgezeichnet wie der Himmel: ein einfaches Bild statt sechs Seiten mit Nähten
       const o = this.kt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.cube.texture } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v; uniform samplerCube t; void main(){ ${ZURUECK} gl_FragColor=vec4(textureLod(t,d,0.).rgb,1.); }` })); q.frustumCulled = false; this.ks = new THREE.Scene(); this.ks.add(q); this.kc = new THREE.Camera(); this.u.uRef.value = o.texture;  this.rx = 1e9; }
     if (all) this.face = 0; else if (this.face > 5) { if (!this.neu && Math.hypot(x - this.rx, z - this.rz) < 45) return; this.neu = false; this.face = 0; } if (this.face === 0) { this.rx = x; this.rz = z; }
-    const vis = hide.map(o => o.visible), sh = R.shadowMap.autoUpdate; hide.forEach(o => { o.visible = false; }); this.m.visible = false; R.shadowMap.autoUpdate = false; this.cc.position.set(this.rx, 1.6, this.rz); this.cc.updateMatrixWorld(true); const dome = scene.children.find(o => o.renderOrder === -10), dp = dome.position.clone(); dome.position.copy(this.cc.position);
+    const vis = hide.map(o => o.visible), nahAn = this.nahM.visible, sh = R.shadowMap.autoUpdate; hide.forEach(o => { o.visible = false; }); this.m.visible = false; this.nahM.visible = false; R.shadowMap.autoUpdate = false; this.cc.position.set(this.rx, 1.6, this.rz); this.cc.updateMatrixWorld(true); const dome = scene.children.find(o => o.renderOrder === -10), dp = dome.position.clone(); dome.position.copy(this.cc.position);
     do { R.setRenderTarget(this.cube, this.face); R.render(scene, this.cc.children[this.face]); this.face++; } while (all && this.face < 6);
     if (this.face === 6) { R.setRenderTarget(this.kt); R.render(this.ks, this.kc); }
-    R.setRenderTarget(null); dome.position.copy(dp); hide.forEach((o, i) => { o.visible = vis[i]; }); this.m.visible = true; R.shadowMap.autoUpdate = sh;
+    R.setRenderTarget(null); dome.position.copy(dp); hide.forEach((o, i) => { o.visible = vis[i]; }); this.m.visible = true; this.nahM.visible = nahAn; R.shadowMap.autoUpdate = sh;
   }
   // Zwei kleine Bilder nur mit dem, was sich bewegt (objs): einmal von unter der Wasserfläche gespiegelt, einmal normal mit Tiefe für alles, was eingetaucht ist.
   // y0: Höhe des Wassers beim Fahrer, dort liegt der Spiegel. lights: Lampen, die auch in diesen Bildern leuchten
