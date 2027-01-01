@@ -3,10 +3,10 @@
 // spiegel: Fahrer und Kite spiegeln sich, Foil und Beine scheinen durchs Wasser, fern: ferne Wellen je Bildpunkt, ringe: Bugwellen und Ringe laufen übers Wasser, glanz: Sonne und Glitzern überstrahlen, bild: Farbstimmung und Randabfall, ssao: Fugen dunkler, fxaa: Kanten glätten, schlicht: Wasser ohne feinste Kräusel, Lichtnetz am Grund und Schaumrelief
 import { txt } from './sprache.js';
 export const STUFE = {
-  niedrig: { n: txt('Niedrig'), d: txt('Für ältere Handys und schwache Rechner'), aufl: 1, netz: 240, schaum: 256, schatten: 512, gischt: 500, spiegel: false, fern: false, ringe: false, glanz: false, bild: false, ssao: false, fxaa: false, schlicht: true },
-  mittel: { n: txt('Mittel'), d: txt('Für die meisten Handys'), aufl: 2, netz: 240, schaum: 256, schatten: 1024, gischt: 1000, spiegel: false, fern: false, ringe: true, glanz: false, bild: true, ssao: false, fxaa: true },
-  hoch: { n: txt('Hoch'), d: txt('Für Laptops und Rechner'), aufl: 2, netz: 480, schaum: 512, schatten: 1024, gischt: 1500, spiegel: true, fern: true, ringe: true, glanz: true, bild: true, ssao: true, fxaa: true },
-  ultra: { n: 'Ultra', d: txt('Für starke Grafikkarten'), aufl: 3, netz: 640, schaum: 1024, schatten: 2048, gischt: 2600, spiegel: true, fern: true, ringe: true, glanz: true, bild: true, ssao: true, fxaa: true },
+  niedrig: { n: txt('Niedrig'), d: txt('Für ältere Handys und schwache Rechner'), aufl: 1, netz: 240, schaum: 256, schatten: 512, gischt: 500, spiegel: false, fern: false, ringe: false, glanz: false, bild: false, ssao: false, fxaa: false, nah: 0, kaskade: false, ssr: false, schlicht: true },
+  mittel: { n: txt('Mittel'), d: txt('Für die meisten Handys'), aufl: 2, netz: 240, schaum: 256, schatten: 1024, gischt: 1000, spiegel: false, fern: false, ringe: true, glanz: false, bild: true, ssao: false, fxaa: true, nah: 120, kaskade: false, ssr: false },
+  hoch: { n: txt('Hoch'), d: txt('Für Laptops und Rechner'), aufl: 2, netz: 480, schaum: 512, schatten: 1024, gischt: 1500, spiegel: true, fern: true, ringe: true, glanz: true, bild: true, ssao: true, fxaa: true, nah: 280, kaskade: true, ssr: true },
+  ultra: { n: 'Ultra', d: txt('Für starke Grafikkarten'), aufl: 3, netz: 640, schaum: 1024, schatten: 2048, gischt: 2600, spiegel: true, fern: true, ringe: true, glanz: true, bild: true, ssao: true, fxaa: true, nah: 360, kaskade: true, ssr: true },
 };
 const REIHE = Object.keys(STUFE), LANGSAM = 0.024, FLOTT = 0.0185, FENSTER = 90; // Sekunden je Bild, Bilder je Messung
 // Automatik: misst die Bildzeit und geht eine Stufe tiefer, wenn es ruckelt, danach mit der Auflösung herunter. Läuft es lange flüssig, versucht sie es wieder höher.

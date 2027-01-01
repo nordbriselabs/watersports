@@ -406,6 +406,8 @@ export const ENGLISCH = {
   // ---------- Das ist neu ----------
   'Das ist neu': 'What’s new',
   'Seit deinem letzten Besuch:': 'Since your last visit:',
+  'Um den Fahrer liegt das Wasser auf einem feineren Netz, und kürzere Wellen laufen mit. Das Brett bleibt auf derselben Fläche wie bisher.': 'Around the rider the water sits on a finer mesh, and shorter waves run with it. The board stays on the same surface as before.',
+  'Ab Hoch spiegelt das Wasser das Bild davor, und ein zweiter Schatten fällt weiter hinaus. Niedrig bleibt beim bisherigen Netz.': 'From High the water mirrors the previous frame, and a second shadow falls farther out. Low keeps the previous mesh.',
   'Das Bild ist neu aufgebaut: Die Szene bleibt hell, bis die Tonkurve sie zeigt, die Sonne überstrahlt, und ab Hoch liegen die Fugen dunkler.': 'The picture is rebuilt: the scene stays bright until the tone curve shows it, the sun blooms, and from High the creases sit darker.',
   'Das Wasser kräuselt feiner, steile Kämme schäumen, nasses Deck und Neopren glänzen. Niedrig lässt die schweren Schritte weg.': 'The water ripples more finely, steep crests foam, and a wet deck and wetsuit shine. Low skips the heavy steps.',
   'Das Bild wirkt echter: Der Himmel ist oben tiefer blau und am Horizont dunstig, das Wasser spiegelt ihn in der Ferne und die Kämme leuchten durch.': 'The picture looks more real: the sky is a deeper blue overhead and hazy at the horizon, distant water mirrors it, and the crests glow through.',

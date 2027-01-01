@@ -71,10 +71,13 @@ export class Sky {
         vec3 e; if(full>.5){ float el=(v.y-.5)*3.14159265, az=(v.x-.5)*6.2831853; e=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az)); }
         else { ${ZURUECK} e=d; } vec3 d=e; float y=max(d.y,0.);
         float mu=dot(d,sun), sd=max(mu,0.), phaseR=.75*(1.+mu*mu), gM=.76, phaseM=1.5*((1.-gM*gM)/pow(max(1.+gM*gM-2.*gM*mu,.02),1.5));
-        vec3 zen2=mix(zen,zen*vec3(.70,.86,1.22),smoothstep(.04,.22,zen.b-zen.r)); /* nur der klare Himmel wird oben tiefblau, Nebel und Regen bleiben grau */
-        vec3 ray=mix(hor,zen2,1.-exp(-y*1.7)); ray*=.50+.50*phaseR; /* Rayleigh: oben tiefblau, zum Horizont heller */
-        vec3 c=ray+sunC*phaseM*.07*glow*smoothstep(-.04,.06,sun.y)+sunC*(pow(sd,8.)*.12+pow(sd,64.)*.34+pow(sd,420.)*.7)*glow; /* Mie: warmer Hof um die Sonne */
-        c=mix(c,hor*1.16,exp(-y*8.5)*.82); /* Dunst am Horizont, wie auf einem Foto */
+        float zenA=acos(clamp(y,0.,1.)), opt=1./(y+.15*pow(max(93.885-degrees(zenA),1.),-1.253)); /* Preetham: optische Weglänge */
+        vec3 betaR=vec3(.0058,.0135,.0331), betaM=vec3(.004); /* Rayleigh und Mie, je Wellenlänge */
+        vec3 ext=exp(-(betaR*opt*8.2+betaM*opt*1.6));
+        vec3 zen2=mix(zen,zen*vec3(.62,.82,1.28),smoothstep(.04,.22,zen.b-zen.r));
+        vec3 ray=mix(hor,zen2,1.-exp(-opt*.18)); ray*=.48+.52*phaseR;
+        vec3 c=ray+sunC*phaseM*.09*glow*smoothstep(-.04,.06,sun.y)*exp(-opt*.08)+sunC*(pow(sd,8.)*.12+pow(sd,64.)*.34+pow(sd,420.)*.7)*glow;
+        c=mix(c,hor*1.18,exp(-y*7.2)*.86); /* Dunst am Horizont, dieselbe Luft wie im Nebel */
         vec2 p=d.xz/(y+.13)*.95; vec2 w=vec2(fb(p*.7+4.),fb(p*.7+9.)); float q=fb(p+w*1.1);
         float den=smoothstep(cover,cover+.26,q)*smoothstep(.01,.16,y);
         float q2=fb(p+w*1.1+normalize(sun.xz+1e-3)*.16); float lit=clamp(.62+(q-q2)*3.4,0.,1.);
@@ -103,7 +106,9 @@ export class Sky {
     this.dome.renderOrder = -10; this.dome.frustumCulled = false; scene.add(this.dome);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 60 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.02;
-    scene.add(this.sun, this.sun.target);
+    this.fern = new THREE.DirectionalLight(0xffffff, 0.0); this.fern.castShadow = false; this.fern.shadow.mapSize.set(1024, 1024);
+    Object.assign(this.fern.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); this.fern.shadow.bias = -0.0006; this.fern.shadow.normalBias = 0.04;
+    scene.add(this.sun, this.sun.target, this.fern, this.fern.target);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.fill); // Streulicht: oben vom Himmel, unten vom Wasser zurückgeworfen
     this.pm = new THREE.PMREMGenerator(renderer); this.uhr = BEGINN; this.wuhr = ANFANG;
     // Blätter und Gras blenden ihre Kanten über die Deckkraft weich. Die darf nicht im fertigen Bild stehen bleiben, sonst scheint die Seite dahinter durch und ferne Bäume bekommen dunkle Punkte
@@ -125,8 +130,9 @@ export class Sky {
     this.u.uSunC.value.setRGB(...L.sun).multiplyScalar(L.si / 3.6);
     b.zen.value.set(...L.zen); b.hor.value.set(...L.hor); b.sunC.value.set(...L.sun); b.glow.value = L.glow; b.hell.value = L.hell || 1; b.cu.value = L.cu ? L.cu + 0.05 * storm : 0; b.cover.value = L.cu ? 0.72 : L.cover - 0.13 * storm; lamps(L.el < 0.2 ? 1.5 * ss(0.2, 0.14, L.el) : L.si < 1.2 ? 0.5 : 0); landU.uSd.value.copy(this.u.uSun.value); { const k = L === this.lauf ? ss(0.5, 3.2, L.si) : L.si < 2 ? 0 : 1; landU.uSs.value = 0.15 + 0.4 * k; landU.uCs.value = 0.12 + (0.38 + 0.15 * storm) * k; }
     const F = L.hor; this.scene.environmentIntensity = L.env; this.fill.color.setRGB(...F); this.fill.groundColor.setRGB(F[0] * 0.42, F[1] * 0.55, F[2] * 0.52); this.fill.intensity = 0.24 + 0.1 * L.si;
-    this.sun.color.setRGB(...L.sun); this.sun.intensity = L.si; this.r.toneMappingExposure = L.exp;
-    const f = this.scene.fog ||= new THREE.FogExp2(0, 0); f.color.setRGB(...F).multiplyScalar(0.93); f.density = L.fog || 0.00028;
+    { const am = 1 / Math.max(0.12, Math.sin(Math.max(L.el, 0.02))), warm = Math.min(1, (am - 1) / 10); this.sun.color.setRGB(L.sun[0], L.sun[1] * (1 - 0.12 * warm), L.sun[2] * (1 - 0.28 * warm)); }
+    this.sun.intensity = L.si; this.fern.color.copy(this.sun.color); this.r.toneMappingExposure = L.exp;
+    const f = this.scene.fog ||= new THREE.FogExp2(0, 0); f.color.setRGB(F[0] * 0.96, F[1] * 0.98, Math.min(1, F[2] * 1.04)).multiplyScalar(0.93); f.density = L.fog || 0.00028;
   }
   // Himmel in Streifen malen, damit kein einzelner Auftrag die Grafikkarte am Handy zu lange belegt. von, bis: Streifen, n: so viele sind es
   malen(von = 0, bis = 4, n = 4) {
@@ -143,7 +149,7 @@ export class Sky {
     if (this.L !== this.lauf || !this.lauf) return false; if (this.wx) this.wuhr += dt; else this.uhr += dt; this.rechne(); this.farben(); this.acc = Math.min(4, (this.acc || 0) + dt * 32); for (; this.acc >= 1; this.acc--) { this.str = ((this.str || 0) + 1) % 64; this.malen(this.str, this.str + 1, 64); }
     this.ut = (this.ut || 0) + dt; if (this.ut < 6) return false; this.ut = 0; this.umgebung(); return true;
   }
-  follow(p, cam) { this.dome.position.copy(cam); this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.u.uSun.value, 30); }
+  follow(p, cam) { this.dome.position.copy(cam); this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.u.uSun.value, 30); this.fern.target.position.copy(p); this.fern.position.copy(p).addScaledVector(this.u.uSun.value, 70); }
 }
 
 // ---------- Landschaften ----------
