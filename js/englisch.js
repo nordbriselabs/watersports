@@ -406,6 +406,8 @@ export const ENGLISCH = {
   // ---------- Das ist neu ----------
   'Das ist neu': 'What’s new',
   'Seit deinem letzten Besuch:': 'Since your last visit:',
+  'Das Bild ist neu aufgebaut: Die Szene bleibt hell, bis die Tonkurve sie zeigt, die Sonne überstrahlt, und ab Hoch liegen die Fugen dunkler.': 'The picture is rebuilt: the scene stays bright until the tone curve shows it, the sun blooms, and from High the creases sit darker.',
+  'Das Wasser kräuselt feiner, steile Kämme schäumen, nasses Deck und Neopren glänzen. Niedrig lässt die schweren Schritte weg.': 'The water ripples more finely, steep crests foam, and a wet deck and wetsuit shine. Low skips the heavy steps.',
   'Das Bild wirkt echter: Der Himmel ist oben tiefer blau und am Horizont dunstig, das Wasser spiegelt ihn in der Ferne und die Kämme leuchten durch.': 'The picture looks more real: the sky is a deeper blue overhead and hazy at the horizon, distant water mirrors it, and the crests glow through.',
   'Schaum und die Spur hinter dem Brett bleiben länger liegen. Das Tuch vom Kite lässt die Sonne durch, ab der Stufe Mittel stimmt das Bild die Farben wie ein Foto.': 'Foam and the trail behind the board stay longer. The kite cloth lets the sun through, and from the Medium setting the picture grades its colours like a photo.',
   'Kiten: Der Kite zieht in der Powerzone stärker als am Fensterrand. Böen siehst du als dunkle Flecken auf dem Wasser, die Leinen sind kräftiger, und die Kante wirft mehr Gischt.': 'Kiting: The kite pulls harder in the power zone than at the edge of the wind window. Gusts show as dark patches on the water, the lines are stronger, and the edge throws more spray.',

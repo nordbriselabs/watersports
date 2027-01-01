@@ -77,7 +77,7 @@ export class Water {
         nk=wm*nk; n0=wm*n0; n1=wm*n1; n2=wm*n2; n3=wm*n3;
         // Kräuseln sammeln sich in Flecken, dazwischen bleibt es blanker
         float fl=.58+.95*vG+.22*boe+.9*(n2.x+n3.x);
-        vec2 dn=((nk*.85+n0*1.1)*near*fl+n1*1.6*mix(1.,fl,.5)*mid+n2*1.35+n3*.6)*ro;
+        vec2 dn=((nk*1.35+n0*1.7)*near*fl+n1*2.1*mix(1.,fl,.5)*mid+n2*1.7+n3*.85)*ro; /* feinere Kräusel, die das Licht brechen */
         float rk=0.; if(uRg>.01&&dist<42.){ vec3 rt=tropfen(vQ,uT)*smoothstep(42.,24.,dist); dn+=rt.xy*.6; rk=rt.z; }
         // Brett: Abstand zur Kante, Bugwelle und Kontaktschatten
         float bd=9.; if(uBs.x>0.&&dist<30.){ vec2 hb=uBs.yx*.5,bq=abs(bl.xz)-hb+hb.x*.96; bd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-hb.x*.96; bd=max(bd,0.)+max(bl.y-uBs.z,0.)*1.5+max(-bl.y-.12,0.)*3.; }
@@ -96,7 +96,7 @@ export class Water {
         // Ufer: Schaum auf den auslaufenden Wellen, Saum an der Wasserlinie, dazwischen dünnes Netz
         float ws=swash(vQ,d0), sk=smoothstep(.02,.16,uSh.x), wash=max(smoothstep(.62,.95,ws)*smoothstep(-.02,.08,d0)*smoothstep(mix(1.1,.5,uBr),mix(.35,.15,uBr),d0)*mix(1.,.75,uBr) /* wo Wellen brechen, liegt am Ufer nur ein schmaler Saum */, smoothstep(.07,.0,vD)*(.35+.65*ws)); wash=max(wash,.42*smoothstep(.6,.05,d0))*sk; float shor=smoothstep(1.0-wash*.86-.05,1.0-wash*.86+.10,h)*step(.01,wash);
         float bf=exp(-bd*bd*260.)*step(bd,8.)*smoothstep(.1,.5,uBv)*smoothstep(.55,.85,h+.25*uBv)*.8; // Wasser quillt an der Brettkante weiß auf
-        float fo=clamp(max(max(max(thick,ne*(.55+.4*fr)),max(shor,wind)),bf),0.,1.);
+        float steil=smoothstep(.28,.62,length(vN.xz)), fo=clamp(max(max(max(max(thick,ne*(.55+.4*fr)),max(shor,wind)),bf),steil*smoothstep(.35,.8,hC/max(uHs,.2))*uCap),0.,1.); /* steile Kämme schäumen, sobald der Wind reicht */
         vec3 N=normalize(vN-vec3(fs.x,0.,fs.y)+vec3(dn.x,0.,dn.y)*(1.+.7*fm.r-.4*fo)); if(!gl_FrontFacing) N=-N;
         float n0v=dot(N,V), nv=min(1.,.5*(n0v+sqrt(n0v*n0v+.035))); N=normalize(N+V*(nv-n0v)); /* abgewandte Hänge verdeckt in echt der Kamm davor, weich begrenzt statt abgeschnitten */ float sg=mix(.12,.03,near)*ro, F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); // raues Wasser spiegelt flach weniger als glattes
         F=mix(F,max(F,.74),smoothstep(22.,120.,dist)*(1.-fo)); /* fern spiegelt das Wasser den Himmel, wie auf einem Foto */

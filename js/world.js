@@ -95,7 +95,7 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: SKY_FN + `varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=sky(n);float s=dot(n,uSun);
-        float a=max(s,0.), fr=texture2D(uSky,kup(uSun)).a; c+=(.004+.996*fr*fr)*uSunC*step(.5,uSunC.r)*(smoothstep(.99984,.99997,s)*14.+pow(a,9000.)*1.6+pow(a,900.)*.35+pow(a,90.)*.1)*smoothstep(-.02,.0,n.y); /* Scheibe mit Hof */gl_FragColor=vec4(c,1.);
+        float a=max(s,0.), fr=texture2D(uSky,kup(uSun)).a; c+=(.004+.996*fr*fr)*uSunC*step(.5,uSunC.r)*(smoothstep(.99990,.99998,s)*22.+pow(a,9000.)*2.2+pow(a,700.)*.55+pow(a,64.)*.16)*smoothstep(-.02,.0,n.y); /* scharfe Sonnenscheibe mit Hof */ c=mix(c,c*vec3(1.04,.98,.92),smoothstep(.15,.0,n.y)*.35); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
