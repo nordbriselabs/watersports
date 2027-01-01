@@ -1,5 +1,6 @@
 // Tagesfahrt: zwei Minuten, an einem Tag für alle gleich. Sportart, Revier, Wind, Wetter, Bojenkurs, Aufgaben und Tricks folgen allein aus dem Datum,
 // deshalb braucht es keinen Server. Diese Datei kennt weder Bild noch Physik, js/game.js meldet Bojen, Landungen, Tricks und Zeit (tests/tagesfahrt.mjs)
+import { EN, LOKAL, txt } from './sprache.js';
 import { TRICKS, trick } from './tricks.js';
 export const DAUER = 120, BONUS = 500, NACHSPIEL = 10; // Sekunden, Punkte je Aufgabe, so lange darf ein Sprung nach Ablauf noch dauern
 const WOCHE = ['kite', 'wing', 'kite', 'wind', 'kite', 'wing', 'kite']; // ab Sonntag. Kitefun ist ein Kiteverein
@@ -15,7 +16,7 @@ const LEISTE = { kite: ['g', 'b', 'f', 'o', 'd', 'bl'], wing: ['h', 'g', 's', 'r
 const GEFRAGT = { kite: ['g', 'b', 'f', 'o', 'l', 'bg', 'tg'], wing: ['h', 'g', 's', 'of', 'tg'], wind: ['h', 'of', 't', 's'] };
 const DAZU = { kite: ['hoehe', 'tempo', 'spruenge', 'tricks'], wing: ['hoehe', 'tempo', 'spruenge', 'tricks'], wind: ['hoehe', 'tempo', 'spruenge', 'tricks'] };
 const WETTER = ['tag', 'tag', 'tag', 'abend', 'abend', 'grau', 'regen'];
-const zahl = v => v.toLocaleString('de-DE');
+const zahl = v => v.toLocaleString(LOKAL);
 
 // Zufall mit fester Saat: gleiche Saat, gleiche Folge (mulberry32)
 const wuerfel = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -24,10 +25,10 @@ export function tagVon(d = new Date()) {
   const [y, m, t] = [d.getFullYear(), d.getMonth() + 1, d.getDate()], z = n => String(n).padStart(2, '0'), saat = y * 10000 + m * 100 + t, w = wuerfel(saat), aus = a => a[Math.floor(w() * a.length)];
   const nr = Math.round(Date.UTC(y, m - 1, t) / 864e5), tag = d.getDay(), woche = (nr - tag + 4) / 7, sport = WOCHE[tag], je = WOCHE.filter(s => s === sport).length, folge = woche * je + WOCHE.slice(0, tag).filter(s => s === sport).length; // jede Sportart geht ihre Reviere der Reihe nach durch
   const [spot, wind, bojen, hoehe, tempo] = ORTE[sport][folge % ORTE[sport].length], art = aus(DAZU[sport]), id = aus(GEFRAGT[sport]), kombi = sport === 'kite' && w() < 0.2, name = trick(sport, id).n;
-  const DAZUTEXT = { hoehe: [hoehe, `${zahl(hoehe)} m hoch springen`, `${zahl(hoehe)} m hoch`], tempo: [tempo, `${tempo} km/h fahren`, `${tempo} km/h`], spruenge: [3, '3 Sprünge über 1 m landen', 'Sprünge'], tricks: [3, '3 verschiedene Tricks zeigen', 'Tricks'] }[art];
+  const DAZUTEXT = { hoehe: [hoehe, txt`${zahl(hoehe)} m hoch springen`, txt`${zahl(hoehe)} m hoch`], tempo: [tempo, txt`${tempo} km/h fahren`, `${tempo} km/h`], spruenge: [3, txt('3 Sprünge über 1 m landen'), txt('Sprünge')], tricks: [3, txt('3 verschiedene Tricks zeigen'), 'Tricks'] }[art];
   return {
-    key: `${y}-${z(m)}-${z(t)}`, name: d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), kurz: `${t}.${m}.`, saat, cfg: { sport, spot, wind, dir: null, light: aus(WETTER), size: 'passt', start: 'wasser', kite: 'freeride', board: 'twintip' },
-    aufgaben: [{ art: 'bojen', v: bojen, text: `${bojen} Bojen anfahren`, kurz: 'Bojen' }, { art, v: DAZUTEXT[0], text: DAZUTEXT[1], kurz: DAZUTEXT[2] }, kombi ? { art: 'kombi', text: 'Zwei Tricks in einem Sprung', kurz: 'Zwei Tricks' } : { art: 'trick', id, text: `„${name}“ ${id === 'l' ? 'im Sprung fliegen' : 'landen'}`, kurz: name }],
+    key: `${y}-${z(m)}-${z(t)}`, name: d.toLocaleDateString(LOKAL, { weekday: 'long', day: 'numeric', month: 'long' }), kurz: EN ? d.toLocaleDateString(LOKAL, { month: 'short', day: 'numeric' }) : `${t}.${m}.`, saat, cfg: { sport, spot, wind, dir: null, light: aus(WETTER), size: 'passt', start: 'wasser', kite: 'freeride', board: 'twintip' },
+    aufgaben: [{ art: 'bojen', v: bojen, text: txt`${bojen} Bojen anfahren`, kurz: txt('Bojen') }, { art, v: DAZUTEXT[0], text: DAZUTEXT[1], kurz: DAZUTEXT[2] }, kombi ? { art: 'kombi', text: txt('Zwei Tricks in einem Sprung'), kurz: txt('Zwei Tricks') } : { art: 'trick', id, text: txt`„${name}“ ${id === 'l' ? txt('im Sprung fliegen') : txt('landen')}`, kurz: name }],
     tricks: [...[...new Set([...(kombi || id === 'l' ? [] : [id]), ...LEISTE[sport]])].slice(0, 6), ...(sport === 'kite' ? ['l'] : [])],
   };
 }
@@ -56,4 +57,4 @@ export function rekord(key) { let o = null; try { o = JSON.parse(localStorage.ge
 export function merke(key, punkte, geschafft) {
   const a = rekord(key), besser = !a || punkte > a.punkte; hier = { key, punkte: besser ? punkte : a.punkte, geschafft: besser ? geschafft : a.geschafft, versuche: (a?.versuche || 0) + 1 }; try { localStorage.setItem('luv-tag', JSON.stringify(hier)); } catch { } return besser;
 }
-export const teiltext = (tag, punkte, stand, url, wo = '') => [`Luv und Lee, Tagesfahrt ${tag.kurz}`, ...(wo ? [wo] : []), `${zahl(punkte)} Punkte, ${stand.filter(z => z[0]).length} von ${stand.length} Aufgaben`, ...stand.map(([ok, t]) => `[${ok ? 'x' : ' '}] ${t}`), `${url}#tag`].join('\n');
+export const teiltext = (tag, punkte, stand, url, wo = '') => [txt`Luv und Lee, Tagesfahrt ${tag.kurz}`, ...(wo ? [wo] : []), txt`${zahl(punkte)} Punkte, ${stand.filter(z => z[0]).length} von ${stand.length} Aufgaben`, ...stand.map(([ok, t]) => `[${ok ? 'x' : ' '}] ${t}`), `${url}#tag`].join('\n');

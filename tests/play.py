@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THREE = ROOT / "node_modules/three/build"
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("out", nargs="?", type=pathlib.Path)
-ARGS.add_argument("--teil", choices=["landen", "welle", "welle2", "welle3", "welle4", "wellenkite", "wellenleinen", "wellenturns", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
+ARGS.add_argument("--teil", choices=["landen", "welle", "welle2", "welle3", "welle4", "wellenkite", "wellenleinen", "wellenturns", "kapstadt", "maasvlakte", "bigair", "kicker", "pause", "tagesfahrt", "tagesfahrt2", "tagesfahrt3", "offline", "installieren", "tasten", "sprache", "fahrten", "foiler", "sturz", "wasser", "ufer", "ufer2", "reviere", "reviere2", "menue", "quer", "bretter", "leben", "wenden", "wenden2", "wenden3", "gleitwende", "kurzhalse", "stoss", "kurse", "halsen", "halsen2", "wingwende", "windwende", "schlaufen", "antritt", "druck", "flug", "wind", "skurve", "strand", "stufen", "stufen2", "stufen3", "stufen4", "stufen5", "material", "material2", "direkt", "direkt2", "direkt3", "freestyle", "freestyle2", "wellentricks", "wellentricks2", "wellentricks3", "kfoil", "kfoil2", "kfoil3", "foilluft", "gewicht", "neu", "stall", "kitestart", "wasserstart", "groesse", "vorfahrt", "landung", "haltung", "intro", "luft", "weite", "leinen", "skala", "absprung", "tricks", "tricks2", "grafik", "tageslauf", "wetter", "bildrate", "12", "18", "25", "33"])
 ARGS = ARGS.parse_args()
 OUT = ARGS.out
 
@@ -810,7 +810,10 @@ TON = """async () => { const { Sound } = await import('./js/sound.js'), out = {}
     const b = await x.startRendering(); let e = 0, m = 0, bad = !s.on; for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) { e += v * v; m = Math.max(m, Math.abs(v)); if (!isFinite(v)) bad = true; } out[k] = { laut: +Math.sqrt(e / b.length / 2).toFixed(4), spitze: +m.toFixed(3), bad }; } return out; }"""
 
 def browser(p):
-    return p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    for name in ("new_context", "new_page"): # Die Tests lesen deutsche Texte, Playwright meldet sonst Englisch
+        setattr(b, name, lambda neu=getattr(b, name), **k: neu(**{"locale": "de-DE", **k}))
+    return b
 
 
 FREMD = []
@@ -1181,6 +1184,8 @@ def main():
                 if OUT:
                     OUT.mkdir(parents=True, exist_ok=True)
                     (OUT / f"{sport}-{spot}.jpg").write_bytes(base64.b64decode(r["img"].split(",")[1]))
+        if ARGS.teil in (None, "sprache"):
+            ablauf.sprache(b, serve, errors)
         if ARGS.teil in (None, "menue"):
             page.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" and "ERR_FAILED" not in m.text else None)
             wizard(page, errors)

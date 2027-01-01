@@ -1,6 +1,7 @@
 // Intro: nordbriselabs, Kitefun e.V., Titel. Läuft über dem Ladeschirm, das Spiel lädt dahinter.
 // Alles bewegt sich nur über transform und opacity und ist von Anfang an fertig geplant. So läuft es im Compositor weiter, wenn setup() den Hauptthread blockiert.
 // Das gilt nur, solange jede Eigenschaft eines Elements höchstens eine Animation hat, auch eine wartende zählt. Sonst rechnet Chromium sie im Hauptthread und das Element bleibt unsichtbar. Auftritt und Abgang liegen deshalb auf zwei Elementen (huelle).
+import { gewechselt, txt } from './sprache.js';
 import { NORD, KITEFUN, TITEL, TEXT } from './intro-bilder.js';
 const $ = i => document.getElementById(i), HELL = '#E8F4F3', TEAL = '#5FD3C9', NACHT = '#0E2A47', TIEF = '#0A2038', BLAU = '#1F4A72', KANTE = '#1B4768', INNEN = [207, 226, 230], { sin, cos, PI, min, max, hypot, sqrt, atan2, ceil, floor, random } = Math;
 const test = location.hash === '#test', ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -55,8 +56,8 @@ function bau() {
   const auf = (e, ab, d = 400, o = 1) => an(e, { opacity: [0, o] }, d, ab, { easing: 'ease-out' }), zu = (e, ab, d = 300) => e.animate({ opacity: [0] }, { duration: d, delay: ab, fill: 'forwards', easing: 'ease-in' });
   /* Aufdecken ohne clip-path: der Rahmen schiebt sich auf, der Inhalt hält dagegen. Rückgabe ist der Inhalt */
   const decke = (wo, x, y, b, h, k, ab, d, dir = 1, ease = 'linear') => { const [l, o, w, v] = raster(x, y, b, h, k), r = el(wo, 'zu', `left:${l}px;top:${o}px;width:${w}px;height:${v}px`), i = el(r, 'voll'), n = el(i, '', `left:${-l}px;top:${-o}px`); an(r, { transform: [`translateX(${-101 * dir}%)`, 'none'] }, d, ab, { easing: ease }); an(i, { transform: [`translateX(${101 * dir}%)`, 'none'] }, d, ab, { easing: ease }); return n; };
-  const O = document.createElement('div'); O.id = 'intro'; O.setAttribute('role', 'img'); O.setAttribute('aria-label', 'nordbriselabs und Kitefun e.V. präsentieren: Luv und Lee'); const st = document.createElement('style'); st.textContent = CSS; O.append(st);
-  const grund = el(O, 'voll grund'), dunst = el(O, 'voll dunst', 'opacity:0'), film = el(O, 'voll'), TI = el(O, 'voll'), hin = el(O, 'voll'), hinText = el(hin, 'hin hint', 'opacity:0', matchMedia('(pointer:coarse)').matches ? 'Tippen zum Überspringen' : 'Klick oder Taste überspringt');
+  const O = document.createElement('div'); O.id = 'intro'; O.setAttribute('role', 'img'); O.setAttribute('aria-label', txt('nordbriselabs und Kitefun e.V. präsentieren: Luv und Lee')); const st = document.createElement('style'); st.textContent = CSS; O.append(st);
+  const grund = el(O, 'voll grund'), dunst = el(O, 'voll dunst', 'opacity:0'), film = el(O, 'voll'), TI = el(O, 'voll'), hin = el(O, 'voll'), hinText = el(hin, 'hin hint', 'opacity:0', matchMedia('(pointer:coarse)').matches ? txt('Tippen zum Überspringen') : txt('Klick oder Taste überspringt'));
   auf(hinText, ruhig ? 600 : 1000, 500);
 
   // ---------- Logos in Ruhe ----------
@@ -149,7 +150,7 @@ function bau() {
 
   // ---------- Szene 3: eine Welle wischt durchs Bild, dahinter liegt der Titel ----------
   const TW = min(vw * 0.84, vh * 1.25, 660), kT = TW / TITEL.breit, tx = (vw - TW) / 2, ty = vh * (flach ? 0.6 : 0.56), tit = mitte(TI, tx, ty); tit.style.cssText += ';transform-origin:0 0;filter:drop-shadow(0 2px 10px rgba(7,26,46,.45))';
-  const worteT = TITEL.woerter.map(w => { const e = svg(tit, w[0], -80, w[1] - w[0], 100, kT, pfad(w[2], w[3] ? TEAL : HELL)); e.style.opacity = 0; return e; }), unter = el(TI, '', `left:${tx}px;top:${ty + 24 * kT}px`), warte = el(TI, 'hin', 'opacity:0;bottom:auto', 'Wind und Wellen werden geladen'); Object.assign(warte.style, { top: `${ty + 44 * kT}px`, fontSize: '15px' });
+  const worteT = TITEL.woerter.map(w => { const e = svg(tit, w[0], -80, w[1] - w[0], 100, kT, pfad(w[2], w[3] ? TEAL : HELL)); e.style.opacity = 0; return e; }), unter = el(TI, '', `left:${tx}px;top:${ty + 24 * kT}px`), warte = el(TI, 'hin', 'opacity:0;bottom:auto', txt('Wind und Wellen werden geladen')); Object.assign(warte.style, { top: `${ty + 44 * kT}px`, fontSize: '15px' });
   const WISCH = 1050; // zur Halbzeit ist das Bild ganz bedeckt
   function wischer(ab) {
     const G = min(vw, vh), r0 = G * 0.085, B = vw * 1.72 + vh * 0.3, E = el(O, '', `left:0;top:0;width:${B}px;height:${vh}px`); O.insertBefore(E, TI); const rnd = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(77);
@@ -212,4 +213,4 @@ function los() {
   horch('resize', () => { if ((innerWidth > innerHeight) !== (B.vw > B.vh)) ueber(); });
   B.dran[0].ready.then(() => { t0 = performance.now(); setTimeout(wisch, wischAb); }, () => { });
 }
-if (!test && document.body.animate) try { los(); } catch (e) { console.warn('Intro', e); $('intro')?.remove(); $('menu').inert = false; $('menu').style.visibility = ''; window.Intro = null; }
+if (!test && !gewechselt() && document.body.animate) try { los(); } catch (e) { console.warn('Intro', e); $('intro')?.remove(); $('menu').inert = false; $('menu').style.visibility = ''; window.Intro = null; }

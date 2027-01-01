@@ -1,6 +1,7 @@
 // Tricks in der Luft für alle Sportarten. Es gibt zwei Spuren, die sich überlagern dürfen: eine Drehung und eine Körperhaltung.
 // rot: Drehachse im Boardsystem (rechts, hoch, vorn), y und z wechseln mit der Fahrtseite. y negativ dreht die Nase nach Luv (rückwärts), positiv nach Lee. swing: hin und zurück statt einer vollen Runde.
 // min: so viele Sekunden bis zum Wasser braucht der Trick, pts: Punkte, key: Richtung am Stick
+import { txt } from './sprache.js';
 import { TAU, clamp, sstep as ss } from './mathe.js';
 export const TRICKS = {
   /* Reihenfolge angelehnt an den Trickbaum von https://kitesurfingofficial.com/tricks, die Verteilung auf zwölf Level ist eigen. lv: ab diesem Level frei, gr: Griff [0 hintere, 1 vordere Hand, Zehenkante 1 bis Fersenkante -1, Heck -.66 bis Nase .66],
@@ -108,6 +109,8 @@ export const TURNS_S = [
   { id: 'dj', n: 'Duck Jibe', pts: 180, sw: false, t: 'Vor dem Wind unter dem Segel durchtauchen' }, { id: 'ht', n: 'Helitack', pts: 220, sw: false, t: 'Durch den Wind, Segel back halten, dann schlägt es über den Bug herum' },
   { id: 'k', n: 'Carving 360', pts: 250, sw: false, t: 'Mit viel Tempo nach Lee carven und den ganzen Kreis durchziehen' },
 ];
+// Namen, Gruppen und Beschreibungen in die Sprache des Spielers. Muss vor den abgeleiteten Listen stehen, sie teilen sich die Einträge
+for (const t of [...Object.values(TRICKS), TURNS, TURNS_D, TURNS_W, TURNS_S].flat()) { t.n = txt(t.n); t.t = txt(t.t); if (t.cat) t.cat = txt(t.cat); }
 // Foilboard: wie das Directional, aber ohne die gesprungene Wende. Das Foil soll dabei im Wasser bleiben
 export const TURNS_F = TURNS_D.filter(t => t.id !== 'wr');
 /* Tricks mit dem Foilboard: Grabs, einfache Rollen und der Kiteloop. Das Brett bleibt an den Füßen, der Mast ist zum Drehen in der Luft zu lang */
@@ -162,5 +165,5 @@ export class Tricks {
 // Name und Punkte einer Landung. Verschiedene Tricks in einem Sprung erhöhen den Faktor
 export function rate(sport, seq, plain) {
   const cnt = {}; for (const q of seq) cnt[q] = (cnt[q] || 0) + 1; const ks = Object.keys(cnt), nm = ks.map(q => `${cnt[q] > 1 ? cnt[q] + '× ' : ''}${trick(sport, q).n}`), mul = 1 + 0.5 * Math.max(0, ks.length - 1);
-  return { name: nm.length > 1 ? `${nm.slice(0, -1).join(', ')} und ${nm[nm.length - 1]}` : nm[0] || plain, pts: seq.reduce((v, q) => v + trick(sport, q).pts, 0) * mul, mul };
+  return { name: nm.length > 1 ? txt`${nm.slice(0, -1).join(', ')} und ${nm[nm.length - 1]}` : nm[0] || plain, pts: seq.reduce((v, q) => v + trick(sport, q).pts, 0) * mul, mul };
 }
