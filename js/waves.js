@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { lies } from './wind.js';
 import { G, TAU, sstep } from './mathe.js';
+import { CpuOzean } from './fft.js';
 // Wasserteilchen laufen auf Kreisbahnen: am Kamm nach vorn, im Tal zurück. Jeder Punkt der Fläche hat deshalb einen
 // Ruhepunkt q und liegt waagerecht um D(q) daneben. Kämme werden dadurch enger, Täler weiter.
 export const SHARP = 1.6, MEAN = 0.32;
@@ -30,7 +31,7 @@ const gewicht = r => { let i = 0; while (i < RATIO.length - 2 && r < RATIO[i + 1
 const OFFEN = new THREE.DataTexture(new Uint8Array([255, 255, 26, 255]), 1, 1); OFFEN.needsUpdate = true;
 export class Waves {
   constructor() {
-    this.t = 0; this.ts = 0; this.comp = [];
+    this.t = 0; this.ts = 0; this.comp = []; this.fftOn = true; this.fftN = typeof matchMedia === 'function' ? 128 : 64; this.fftK = 3; this.cpu = new CpuOzean();
     this.u = {
       uW: { value: Array.from({ length: N }, () => new THREE.Vector4()) },   // dx, dz, k, amp
       uP: { value: new Float32Array(N) },                                     // Phase
@@ -51,7 +52,10 @@ export class Waves {
     const lo = Math.max(RATIO[RATIO.length - 1], Math.min(0.5, KURZ / Lp)), hi = RATIO[0]; let r = 29; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
     const rat = Array.from({ length: N }, (_, i) => hi * (lo / hi) ** ((i + 0.15 + 0.7 * R()) / N)), a = rat.map(gewicht), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
     this.setChop(rat.map(v => v * Lp), a.map(v => v / n * Hs * k * NORM), ang, quer); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
+    this.seeHs = Hs * k; this.seeLp = Lp; this.seeAng = ang; this.seeWind = (wind || 18) * 0.5144; this.baueFft();
   }
+  setFft(an, N = this.fftN, kask = this.fftK) { this.fftOn = !!an; this.fftN = N; this.fftK = kask; this.baueFft(); }
+  baueFft() { if (!this.fftOn) { this.cpu.aus(); return; } this.cpu.bauen(this.fftN, this.fftK, this.seeWind || 9, this.seeAng || 0, this.seeHs || 0.3, this.seeLp || 8); this.cpu.tick(this.t); }
   // Höhenkarte des Grunds: d Höhen in m (Wasserstand 0), n Punkte je Seite, b Ausschnitt [x, z, Breite, Tiefe]
   setGround(map, tex) { this.map = map; if (tex) { this.u.uDt.value = tex; this.u.uDb.value.set(...map.b); } }
   ground(x, z) {
@@ -95,9 +99,15 @@ export class Waves {
     const R = this.u.uRitt.value, Q = this.u.uRit2.value; if (R.x < 1e6) { Q.x = Math.min(1, Q.x + dt / 2); R.y += R.z * Q.z * dt; }
     this.t += dt; this.ts += dt; this.u.uTs.value = this.ts; if (this.g) this.u.uGu.value.set(this.g.dx, this.g.dz, this.t * this.g.speed * 0.8, this.g.amt);
     this.comp.forEach((c, i) => { c.ph = (c.w * this.t + c.p) % TAU; this.u.uP.value[i] = c.ph; });
+    if (this.fftOn) this.cpu.tick(this.t);
   }
   // Windsee am Ruhepunkt: Höhe h, Versatz X/Z, Ableitungen nach dem Ruhepunkt, Tempo des Teilchens
   raw(x, z, o) {
+    if (this.fftOn && this.cpu.an) {
+      this.cpu.sample(x, z, o);
+      const n = this.env(x, z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(x, z))) : 1) * this.sea(x, z);
+      o.h *= n; o.X *= n; o.Z *= n; o.hx *= n; o.hz *= n; o.xx *= n; o.xz *= n; o.zz *= n; o.u *= n; o.v *= n; o.w *= n; return o;
+    }
     let h = 0, X = 0, Z = 0, hx = 0, hz = 0, xx = 0, xz = 0, zz = 0, u = 0, v = 0, w = 0;
     for (const c of this.comp) {
       if (!c.a) continue; const th = c.k * (c.dx * x + c.dz * z) - c.ph, s = Math.sin(th), q = Math.cos(th), e = Math.exp(SHARP * (s - 1)), d = SWAY * c.a, g = c.a * SHARP * q * e, j = d * c.k * s, m = d * c.w * s;
@@ -108,7 +118,7 @@ export class Waves {
   // Ruhepunkt, dessen Wasser gerade bei x,z liegt
   rest(x, z, o = {}) {
     let a = x, b = z;
-    for (let i = 0; i < 6; i++) { this.raw(a, b, o); const ex = x - a - o.X, ez = z - b - o.Z; if (ex * ex + ez * ez < 1e-6) break; const A = 1 + o.xx, B = o.xz, C = 1 + o.zz, D = A * C - B * B; a += (C * ex - B * ez) / D; b += (A * ez - B * ex) / D; }
+    for (let i = 0; i < 10; i++) { this.raw(a, b, o); const ex = x - a - o.X, ez = z - b - o.Z; if (ex * ex + ez * ez < 1e-6) break; const A = 1 + o.xx, B = o.xz, C = 1 + o.zz, D = A * C - B * B; if (Math.abs(D) < 1e-4) break; a += (C * ex - B * ez) / D; b += (A * ez - B * ex) / D; }
     o.x = a; o.z = b; return o;
   }
   // Verdichtung der Fläche: 1 in Ruhe, klein am Kamm. Unter der Schwelle bricht die Welle.
@@ -144,18 +154,22 @@ export class Waves {
   height(x, z) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp).h + this.shore(q.x, q.z); }
   // Strömung der Windsee in tiefe m unter der Oberfläche: Die Kreisbahnen der Teilchen werden nach unten kleiner, kurze Wellen reichen kaum hinab
   strom(x, z, tiefe, o) {
-    const q = this.rest(x, z, tr); let u = 0, v = 0, w = 0; for (const c of this.comp) { if (!c.a) continue; const th = c.k * (c.dx * q.x + c.dz * q.z) - c.ph, s = Math.sin(th), e = Math.exp(-c.k * tiefe), m = SWAY * c.a * c.w * s * e; u += m * c.dx; v += m * c.dz; w -= c.a * SHARP * Math.cos(th) * Math.exp(SHARP * (s - 1)) * c.w * e; }
-    const n = this.env(q.x, q.z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(q.x, q.z))) : 1) * this.sea(q.x, q.z); o.u = u * n; o.v = v * n; o.w = w * n; const S = this.s; if (S.mode === 1) { const h = this.swell(q.x, q.z, tmp).h; o.w += (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 * Math.exp(-tiefe / (2.2 * S.wf)); } /* auch die lange Brandungswelle hebt und senkt das Wasser */ return o;
+    const q = this.rest(x, z, tr); let u = 0, v = 0, w = 0;
+    if (this.fftOn && this.cpu.an) { const fade = Math.exp(-tiefe * 0.35); o.u = q.u * fade; o.v = q.v * fade; o.w = q.w * fade; }
+    else { for (const c of this.comp) { if (!c.a) continue; const th = c.k * (c.dx * q.x + c.dz * q.z) - c.ph, s = Math.sin(th), e = Math.exp(-c.k * tiefe), m = SWAY * c.a * c.w * s * e; u += m * c.dx; v += m * c.dz; w -= c.a * SHARP * Math.cos(th) * Math.exp(SHARP * (s - 1)) * c.w * e; }
+      const n = this.env(q.x, q.z) * (this.map ? mix(0.06, 1, sstep(0, 1.6, -this.ground(q.x, q.z))) : 1) * this.sea(q.x, q.z); o.u = u * n; o.v = v * n; o.w = w * n; }
+    const S = this.s; if (S.mode === 1) { const h = this.swell(q.x, q.z, tmp).h; o.w += (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 * Math.exp(-tiefe / (2.2 * S.wf)); } /* auch die lange Brandungswelle hebt und senkt das Wasser */ return o;
   }
   // Höhe in t Sekunden: Die Brandungswelle wandert bis dahin weiter
   ahead(x, z, t) { const q = this.rest(x, z, tr); return q.h + this.swell(q.x, q.z, tmp, this.ts + t).h + this.shore(q.x, q.z); }
   // Wie ahead, nur läuft auch die Windsee weiter: auf eine Sekunde im Voraus stimmt es auf gut 10 cm
-  voraus(x, z, t) { for (const c of this.comp) c.ph += c.w * t; const h = this.ahead(x, z, t); for (const c of this.comp) c.ph -= c.w * t; return h; }
+  voraus(x, z, t) { if (this.fftOn) { const t0 = this.t; this.t += t; this.cpu.tick(this.t); const h = this.ahead(x, z, t); this.t = t0; this.cpu.tick(this.t); return h; } for (const c of this.comp) c.ph += c.w * t; const h = this.ahead(x, z, t); for (const c of this.comp) c.ph -= c.w * t; return h; }
   // Alles, was ein Körper vom Wasser spürt: Höhe h, Neigung sx/sz, Strömung vx/vz und ht, die Änderung der Höhe am festen Ort
   surface(x, z, o = {}) {
     const q = this.rest(x, z, tr), e = 0.35, S = this.s, a = this.swell(q.x, q.z, tmp), h = a.h, f = a.f, gx = (this.swell(q.x + e, q.z, tmp).h - this.swell(q.x - e, q.z, tmp).h) / (2 * e), gz = (this.swell(q.x, q.z + e, tmp).h - this.swell(q.x, q.z - e, tmp).h) / (2 * e), st = S.mode === 1 ? (this.swell(q.x, q.z, tmp, this.ts + 0.03).h - h) / 0.03 : 0;
     const A = 1 + q.xx, B = q.xz, C = 1 + q.zz, D = A * C - B * B, r = this.shore(q.x, q.z), hx = q.hx + gx + (r ? (this.shore(q.x + e, q.z) - r) / e : 0), hz = q.hz + gz + (r ? (this.shore(q.x, q.z + e) - r) / e : 0);
     o.h = q.h + h + r; o.sx = (C * hx - B * hz) / D; o.sz = (A * hz - B * hx) / D; o.ht = q.w + st - o.sx * q.u - o.sz * q.v;
+    if (this.fftOn) { const d = 0.01; o.sx = (this.height(x + d, z) - this.height(x - d, z)) / (2 * d); o.sz = (this.height(x, z + d) - this.height(x, z - d)) / (2 * d); }
     o.vx = q.u; o.vz = q.v + (S.mode === 1 ? h * 1.1 + f * S.c * 0.45 : 0); return o; // in der Brandung schiebt die Welle selbst, das Weißwasser am stärksten
   }
 }
