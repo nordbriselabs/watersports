@@ -161,7 +161,9 @@ export const ENGLISCH = {
   'Alle Daten sind für das Spiel bearbeitet. Zum Navigieren taugen sie nicht. Wo du in echt aufs Wasser darfst, regeln Gemeinde und Verein vor Ort, nicht dieses Spiel.': 'All data has been edited for the game. It is not suitable for navigation. Where you may go on the water in real life is up to the local authorities and clubs, not this game.',
   '© OpenStreetMap-Mitwirkende': '© OpenStreetMap contributors', ', MIT. Schriften: ': ', MIT. Fonts: ', ' und ': ' and ',
   'Figur und Technik': 'Character and technology',
-  'Körpermodell: ': 'Body model: ',
+  'Sichtbare Figur: ': 'Visible character: ',
+  ', MIT. Hilfsskelett: ': ', MIT. Helper skeleton: ',
+  ', CC0. Kite, Brett, Wing, Foil und Trapez sind im Spiel gebaut. 3D-Bibliothek: ': ', CC0. Kite, board, wing, foil and harness are built in the game. 3D library: ',
   'Deine Daten': 'Your data',
   'Einstellungen, Punkte und Level speichert das Spiel nur in deinem Browser. Löschst du dort die Websitedaten, sind sie weg. Es gibt keine Cookies und kein Tracking, und nichts wird von fremden Servern geladen. Alles Weitere steht im ': 'The game stores settings, points and level only in your browser. If you delete the site data there, they are gone. There are no cookies and no tracking, and nothing is loaded from third-party servers. For everything else, see ',
 
@@ -406,6 +408,8 @@ export const ENGLISCH = {
   // ---------- Das ist neu ----------
   'Das ist neu': 'What’s new',
   'Seit deinem letzten Besuch:': 'Since your last visit:',
+  'Kiten: Das Trapez sitzt am Körper, die Hände greifen die Bar mit den Fingern, der Daumen liegt darunter.': 'Kiting: the harness sits on the body, the hands grip the bar with the fingers, and the thumb lies underneath.',
+  'Kite, Twintip, Wing und Foil sind neu gebaut: Tubes und Latten, Pads und Schlaufen, Fenster im Wing, Mast und Flügel. Auf dem Foil steht das Brett sichtbar über dem Wasser.': 'Kite, twin-tip, wing and foil are rebuilt: tubes and struts, pads and straps, windows in the wing, mast and wings. On the foil the board sits visibly above the water.',
   'Um den Fahrer liegt das Wasser auf einem feineren Netz, und kürzere Wellen laufen mit. Das Brett bleibt auf derselben Fläche wie bisher.': 'Around the rider the water sits on a finer mesh, and shorter waves run with it. The board stays on the same surface as before.',
   'Ab Hoch spiegelt das Wasser das Bild davor, und ein zweiter Schatten fällt weiter hinaus. Niedrig bleibt beim bisherigen Netz.': 'From High the water mirrors the previous frame, and a second shadow falls farther out. Low keeps the previous mesh.',
   'Das Bild ist neu aufgebaut: Die Szene bleibt hell, bis die Tonkurve sie zeigt, die Sonne überstrahlt, und ab Hoch liegen die Fugen dunkler.': 'The picture is rebuilt: the scene stays bright until the tone curve shows it, the sun blooms, and from High the creases sit darker.',

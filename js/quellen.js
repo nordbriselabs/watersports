@@ -16,7 +16,7 @@ export const QUELLEN = [ // je Abschnitt: Überschrift, dann Absätze aus Text u
     [txt('Alle Daten sind für das Spiel bearbeitet. Zum Navigieren taugen sie nicht. Wo du in echt aufs Wasser darfst, regeln Gemeinde und Verein vor Ort, nicht dieses Spiel.')],
   ]],
   [txt('Figur und Technik'), [
-    [txt('Körpermodell: '), ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], txt(', MIT. Schriften: '), ['Space Grotesk', 'https://github.com/floriankarsten/space-grotesk'], txt(' und '), ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'], ', SIL Open Font License'],
+    [txt('Sichtbare Figur: '), ['Microsoft Rocketbox', 'https://github.com/microsoft/Microsoft-Rocketbox'], ', MIT. Hilfsskelett: ', ['MakeHuman', 'https://github.com/makehumancommunity/mpfb2'], ', CC0. Kite, Brett, Wing, Foil und Trapez sind im Spiel gebaut. 3D-Bibliothek: ', ['three.js', 'https://threejs.org'], txt(', MIT. Schriften: '), ['Space Grotesk', 'https://github.com/floriankarsten/space-grotesk'], txt(' und '), ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'], ', SIL Open Font License'],
   ]],
   [txt('Deine Daten'), [
     [txt('Einstellungen, Punkte und Level speichert das Spiel nur in deinem Browser. Löschst du dort die Websitedaten, sind sie weg. Es gibt keine Cookies und kein Tracking, und nichts wird von fremden Servern geladen. Alles Weitere steht im '), [txt('Datenschutz'), 'https://nordbriselabs.de/datenschutz.html']],
