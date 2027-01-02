@@ -22,7 +22,7 @@ export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28
 // Umrechnung: eine Teilwelle mit Höhe 1 hat eine Streuung von 0,36, Hs ist das Vierfache der Streuung
 const NORM = 1 / (4 * 0.36 * 0.8);
 // Anteil der Fläche, der je Windstärke gerade bricht
-const BREAK = { 12: 0.001, 18: 0.013, 25: 0.045, 33: 0.1 };
+const BREAK = { 12: 0.004, 18: 0.016, 25: 0.045, 33: 0.1 };
 // Spektrum der Windsee: Gewicht je Wellenlänge (als Anteil der Hauptwelle). Zwischen den Stützstellen wird über den Logarithmus gemischt
 const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6], KURZ = 0.55; // kürzere Wellen zeigt das feine Netz um den Fahrer; Physik und Shader rechnen dieselben Teilwellen
 const gewicht = r => { let i = 0; while (i < RATIO.length - 2 && r < RATIO[i + 1]) i++; const t = Math.min(1, Math.max(0, Math.log(RATIO[i] / r) / Math.log(RATIO[i] / RATIO[i + 1]))); return mix(WEIGHT[i], WEIGHT[i + 1], t) * r ** 1.12; };
