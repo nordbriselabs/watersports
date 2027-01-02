@@ -33,8 +33,7 @@ export class Foam {
         }
         else { chop(q,0.,o,D,G); J=(1.+G.x)*(1.+G.z)-G.y*G.y; }
         float n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
-        float schwelle=uCapJ-(uFft>.5&&uKas<2.5?.015:0.); /* zwei Kaskaden auf dem gröberen Netz falten etwas früher; die Menge bleibt dieselbe */
-        float br=(1.-smoothstep(schwelle-.05,schwelle+.02,J+n*.12-.05*(g-.4)))*smoothstep(.03,.2,uCap); /* Schaumkronen erst, wenn der Wind reicht, auf jeder Qualitätsstufe gleich */
+        float br=(1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4)))*smoothstep(.03,.2,uCap); /* Schaumkronen erst, wenn der Wind reicht, auf jeder Qualitätsstufe gleich */
         vec4 s=swell(q); vec2 w=q+D; float wk=texture2D(uWk,w/${wakeM}.).r*(1.-smoothstep(25.,31.,length(w-uPl.xz)));
         float f=old.r*exp(-uDtm*1.5), l=old.g*exp(-uDtm*.16)-uDtm*.012;
         f=min(1.,max(f+br*uDtm*8.,max(s.y,wk*.85)))*smoothstep(-.02,.05,.3-ground(q)); l=max(l,f*.85);
