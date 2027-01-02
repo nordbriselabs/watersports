@@ -4,6 +4,7 @@
 import { txt } from './sprache.js';
 import { zeigeBlatt, schliesse } from './blatt.js';
 export const NEU = [
+  { nr: 21, was: ['Kiten: Das Trapez sitzt am Körper, die Hände greifen die Bar mit den Fingern, der Daumen liegt darunter.', 'Kite, Twintip, Wing und Foil sind neu gebaut: Tubes und Latten, Pads und Schlaufen, Fenster im Wing, Mast und Flügel. Auf dem Foil steht das Brett sichtbar über dem Wasser.'] },
   { nr: 20, was: ['Um den Fahrer liegt das Wasser auf einem feineren Netz, und kürzere Wellen laufen mit. Das Brett bleibt auf derselben Fläche wie bisher.', 'Ab Hoch spiegelt das Wasser das Bild davor, und ein zweiter Schatten fällt weiter hinaus. Niedrig bleibt beim bisherigen Netz.'] },
   { nr: 19, was: ['Das Bild ist neu aufgebaut: Die Szene bleibt hell, bis die Tonkurve sie zeigt, die Sonne überstrahlt, und ab Hoch liegen die Fugen dunkler.', 'Das Wasser kräuselt feiner, steile Kämme schäumen, nasses Deck und Neopren glänzen. Niedrig lässt die schweren Schritte weg.'] },
   { nr: 18, was: ['Das Bild wirkt echter: Der Himmel ist oben tiefer blau und am Horizont dunstig, das Wasser spiegelt ihn in der Ferne und die Kämme leuchten durch.', 'Schaum und die Spur hinter dem Brett bleiben länger liegen. Das Tuch vom Kite lässt die Sonne durch, ab der Stufe Mittel stimmt das Bild die Farben wie ein Foto.'] },

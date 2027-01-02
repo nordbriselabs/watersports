@@ -25,7 +25,7 @@ import { loadBody } from './body.js';
 import { loadFigur } from './figur.js';
 import { Ragdoll } from './ragdoll.js';
 import { Foil, FLUEGEL } from './foil.js';
-import { Automatik, STUFE } from './qualitaet.js';
+import { Automatik, STUFE, geraet } from './qualitaet.js';
 import { Glanz } from './glanz.js';
 import { anstroemung, dreher, finne, grossBoe, kiteBeiwert, LINE, MASS, powerzone, RHO } from './aero.js';
 import { baueLeinenBand, fuelleLeinenBand } from './leinenband.js';
@@ -62,10 +62,11 @@ const save = () => speichern(eigen);
 // Lädt das gewählte Revier nicht, etwa ohne Netz, geht es auf dem ersten weiter, das der Browser schon kennt
 async function ersatz(fehler) { for (const k of Object.keys(REAL)) if (await loadSpot(k).then(() => true, () => false)) { cfg.spot = k; return; } throw fehler; }
 await Promise.all([loadBody(), loadFigur(), ...(location.hash === '#test' ? Object.keys(REAL) : [cfg.spot]).map(k => loadSpot(k).catch(ersatz))]);
-const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
-R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
-const phone = matchMedia('(pointer:coarse)').matches; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene), water = new Water(scene, sky, waves, phone ? 240 : 480, phone ? 256 : 512);
+const { phone, schwach } = geraet();
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !phone, powerPreference: 'high-performance' });
+R.toneMapping = THREE.CustomToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.25, 9000), waves = new Waves(), sky = new Sky(R, scene, phone ? 1024 : 1792), water = new Water(scene, sky, waves, phone ? 240 : 480, phone ? 256 : 512);
 bakeTrees(R); const life = new Life(scene); const pivot = new THREE.Group(), craftG = new THREE.Group(); pivot.add(craftG); scene.add(pivot); const rider = new Rider();
 const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { resize(); if (halt) draw(1e-3); /* angehalten zeichnet sonst niemand nach */ }); resize();
 // Gischt (js/spray.js)
@@ -74,9 +75,9 @@ const spray = new Spray(R, sky), puff = (...a) => spray.puff(...a); scene.add(sp
 const meer = new Meer(scene, (x, y, z, vx, vy, vz, s, l, nebel) => (nebel ? spray.nebel(x, y, z, vx, vy, vz, s, l, 0.42) : puff(x, y, z, vx, vy, vz, s, l)), (x, z, r) => water.spawn(x, z, rr(0.8), rr(0.8), r, 0.9, 3));
 const TIER = { suedkaper: txt('Da bläst er: ein Südkaper! Halte Abstand'), buckelwal: txt('Ein Buckelwal! Gleich springt er vielleicht'), hai: txt('Hai! Die Finne kreist um dich, bleib auf dem Board'), delfin: txt('Delfine! Sie reiten neben dir mit'), robbe: txt('Eine Robbe schaut dir nach'), seehund: txt('Seehunde auf der Sandbank! Halte Abstand, sonst flüchten sie ins Wasser') };
 // Qualitätsstufe (js/qualitaet.js): die gewählte oder die der Automatik
-const auto = new Automatik(phone), glanz = new Glanz(), nach = new Nach(); let bildStufe = null; const grafik = () => STUFE[cfg.grafik] ? cfg.grafik : auto.stufe;
+const auto = new Automatik(phone, schwach), glanz = new Glanz(), nach = new Nach(); let bildStufe = null; const grafik = () => STUFE[cfg.grafik] ? cfg.grafik : auto.stufe;
 function qualitaet() {
-  const n = grafik(), q = STUFE[n]; R.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio || 1, q.aufl) * (STUFE[cfg.grafik] ? 1 : auto.teil))); resize(); if (n === bildStufe) return; bildStufe = n;
+  const n = grafik(), q = STUFE[n], deckel = phone ? Math.min(q.aufl, n === 'niedrig' ? 1 : 1.25) : q.aufl; R.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio || 1, deckel) * (STUFE[cfg.grafik] ? 1 : auto.teil))); resize(); if (n === bildStufe) return; bildStufe = n;
   water.fein(q.netz, q.schaum, q.ringe); water.nahFein(q.nah || 0); water.spare(!q.spiegel); water.schlicht(!!q.schlicht); water.u.uFe.value = q.fern ? 1 : 0; water.u.uSsr.value = q.ssr ? 1 : 0; waves.setFft(!!q.fft, q.fftN || 64, q.fftK || 2); spray.menge(q.gischt); if (!q.glanz) glanz.weg(); nach.weg();
   const s = sky.sun.shadow; if (s.mapSize.x !== q.schatten) { s.mapSize.set(q.schatten, q.schatten); s.map?.dispose(); s.map = null; } sky.fern.castShadow = !!q.kaskade; sky.fern.intensity = q.kaskade ? 0.34 : 0; sky.bake.uniforms.schritte.value = q.wolken || 18; if (sky.L) { sky.malen(); sky.umgebung(); }
 }
@@ -838,7 +839,7 @@ const flySkip = () => kuerzeAnflug(fly);
 const cF = V(), E = new THREE.Euler(), Q = new THREE.Quaternion(), iq = new THREE.Quaternion(), kb = V(), kx = V(), kz = V(), M = new THREE.Matrix4();
 function place() {
   if (doll) { pivot.position.set(bd.x, bd.y + 0.75, bd.z); pivot.quaternion.setFromEuler(E.set(bd.pit, bd.yaw, bd.rol, 'YXZ')); craftG.position.y = -0.75; pivot.updateMatrixWorld(); return; }
-  pivot.position.set(P.x, P.y + 0.75, P.z); E.set(P.pit, P.yaw, P.rol, 'YXZ'); pivot.quaternion.setFromEuler(E); if (P.gr > 0.001) pivot.position.addScaledVector(kb.set(0, 0.75, 0).applyQuaternion(pivot.quaternion).sub(kx.set(0, 0.75, 0)), P.gr); /* auf dem Wasser kippt alles ums Brett, in der Luft um den Schwerpunkt */ const a = P.tk?.ang; if (a) { const x = P.tk.achse, q = P.tk.q ??= st.sideT || 1, w = P.tk.dreh; /* q zeigt nach Luv: Rückwärts gedreht geht die Nase in den Wind */ pivot.quaternion.multiply(kQ.setFromAxisAngle(kb.set(x[0], -x[1] * q, x[2] * q).normalize(), a)); if (w) pivot.quaternion.multiply(kQ.setFromAxisAngle(kb.set(0, -q, 0), w)); } craftG.position.y = -0.75; pivot.updateMatrixWorld();
+  pivot.position.set(P.x, P.y + 0.75, P.z); E.set(P.pit, P.yaw, P.rol, 'YXZ'); pivot.quaternion.setFromEuler(E); if (P.gr > 0.001) pivot.position.addScaledVector(kb.set(0, 0.75, 0).applyQuaternion(pivot.quaternion).sub(kx.set(0, 0.75, 0)), P.gr); /* auf dem Wasser kippt alles ums Brett, in der Luft um den Schwerpunkt */ const a = P.tk?.ang; if (a) { const x = P.tk.achse, q = P.tk.q ??= st.sideT || 1, w = P.tk.dreh; /* q zeigt nach Luv: Rückwärts gedreht geht die Nase in den Wind */ pivot.quaternion.multiply(kQ.setFromAxisAngle(kb.set(x[0], -x[1] * q, x[2] * q).normalize(), a)); if (w) pivot.quaternion.multiply(kQ.setFromAxisAngle(kb.set(0, -q, 0), w)); } /* nur das Bild: Auf dem Foil soll das Brett frei über dem Wasser stehen, die Physikhöhe bleibt */ const hub = !doll && P.foil > 0.45 && !P.air ? Math.max(0, 0.38 - (P.y - waves.height(P.x, P.z))) * Math.min(1, (P.foil - 0.45) / 0.4) : 0; craftG.position.y = -0.75 + hub; pivot.updateMatrixWorld();
 }
 function draw(dt) {
   place();

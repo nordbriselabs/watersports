@@ -47,10 +47,10 @@ uniform sampler2D uSky; uniform vec3 uSun,uSunC; ${KUPPEL}
 vec3 sky(vec3 d){ return texture2D(uSky,kup(d)).rgb; }`;
 
 export class Sky {
-  constructor(renderer, scene) {
-    this.r = renderer; this.scene = scene;
+  constructor(renderer, scene, kante = 1792) {
+    this.r = renderer; this.scene = scene; this.kw = kante;
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false };
-    this.hemi = new THREE.WebGLRenderTarget(1792, 1792, { ...opt, wrapS: THREE.ClampToEdgeWrapping }); this.eq = new THREE.WebGLRenderTarget(512, 256, opt);
+    this.hemi = new THREE.WebGLRenderTarget(kante, kante, { ...opt, wrapS: THREE.ClampToEdgeWrapping }); this.eq = new THREE.WebGLRenderTarget(kante > 1200 ? 512 : 256, kante > 1200 ? 256 : 128, opt);
     this.eq.texture.mapping = THREE.EquirectangularReflectionMapping;
     this.u = { uSky: { value: this.hemi.texture }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() } };
     this.bake = new THREE.ShaderMaterial({
@@ -140,8 +140,8 @@ export class Sky {
   }
   // Himmel in Streifen malen, damit kein einzelner Auftrag die Grafikkarte am Handy zu lange belegt. von, bis: Streifen, n: so viele sind es
   malen(von = 0, bis = 4, n = 4) {
-    const R = this.r, tm = R.toneMapping, h = 1792 / n; R.toneMapping = THREE.NoToneMapping; this.bake.uniforms.full.value = 0; this.hemi.scissorTest = true;
-    for (let i = von; i < bis; i++) { this.hemi.scissor.set(0, i * h, 1792, h); R.setRenderTarget(this.hemi); R.render(this.qs, this.cam); } R.setRenderTarget(null); R.toneMapping = tm;
+    const R = this.r, tm = R.toneMapping, k = this.kw, h = k / n; R.toneMapping = THREE.NoToneMapping; this.bake.uniforms.full.value = 0; this.hemi.scissorTest = true;
+    for (let i = von; i < bis; i++) { this.hemi.scissor.set(0, i * h, k, h); R.setRenderTarget(this.hemi); R.render(this.qs, this.cam); } R.setRenderTarget(null); R.toneMapping = tm;
   }
   // Umgebungslicht für alle Oberflächen aus demselben Himmel
   umgebung() {
