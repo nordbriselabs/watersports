@@ -11,7 +11,7 @@ export async function sichern() {
 
 // Alle Reviere auf Vorrat. Jedes Revier geht als eigener Auftrag an sw.js, denn Browser beenden den Helfer, wenn ein Auftrag zu lange dauert. Was schon da ist, wird übersprungen, ein Abbruch kostet deshalb höchstens ein Revier
 const MB = 1.7, frist = (p, ms) => Promise.race([p, new Promise((_, f) => setTimeout(f, ms, new Error('keine Antwort')))]); // Größe eines Reviers im Schnitt
-const fehlend = async () => { const c = await caches.open('luv'), da = new Set((await c.keys()).map(r => r.url)); return Object.keys(REAL).filter(k => teile(k).some(u => !da.has(u))); };
+const fehlend = async () => { const c = await caches.open('luv-2'), da = new Set((await c.keys()).map(r => r.url)); return Object.keys(REAL).filter(k => teile(k).some(u => !da.has(u))); };
 let laeuft = null, melden = () => {}; // läuft weiter, wenn man die Seite im Menü wechselt
 async function alleLaden() {
   const alle = Object.keys(REAL).length; sichern().catch(() => {}); navigator.storage?.persist?.().catch(() => {}); // das Spiel selbst gehört dazu, und der Browser soll den Vorrat nicht wegräumen

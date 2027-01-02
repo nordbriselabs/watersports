@@ -16,15 +16,24 @@ export class Foam {
       depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: /* glsl */`${WAVE_GLSL}
       uniform sampler2D uD0,uD1,uD2; uniform vec3 uKL; uniform float uFft,uKas;
-      varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uDtm,uKeep,uCapJ,uT,uTexel,uRi,uCw; uniform vec4 uBrett,uRing;
+      varying vec2 v; uniform sampler2D uPrev,uWk,uFt; uniform vec2 uC0,uC1,uWind; uniform vec3 uPl; uniform float uDtm,uKeep,uCapJ,uCap,uT,uTexel,uRi,uCw; uniform vec4 uBrett,uRing;
       void main(){
         vec2 q=v*${FOAM_M}.; q+=${FOAM_M}.*floor((uC1-q)/${FOAM_M}.+.5); // Ort dieses Bildpunkts nahe am Fahrer
         vec2 old=texture2D(uPrev,v-uWind*.22*uDtm/${FOAM_M}.).rg; vec2 e=abs(q-uC0); if(max(e.x,e.y)>${FOAM_M / 2 - 1}.||uKeep<.5) old=vec2(0.);
         vec3 o,G; vec2 D; float J;
-        if(uFft>.5){ vec4 fd=texture2D(uD0,q/uKL.x); if(uKas>1.5) fd+=texture2D(uD1,q/uKL.y); if(uKas>2.5) fd+=texture2D(uD2,q/uKL.z); o=vec3(fd.y); D=fd.xz; G=vec3(0.); J=fd.w; }
+        if(uFft>.5){
+          float h=.6; vec2 d0=texture2D(uD0,q/uKL.x).xz, dx0=texture2D(uD0,(q+vec2(h,0.))/uKL.x).xz, dz0=texture2D(uD0,(q+vec2(0.,h))/uKL.x).xz;
+          if(uKas>1.5){ d0+=texture2D(uD1,q/uKL.y).xz; dx0+=texture2D(uD1,(q+vec2(h,0.))/uKL.y).xz; dz0+=texture2D(uD1,(q+vec2(0.,h))/uKL.y).xz; }
+          if(uKas>2.5){ d0+=texture2D(uD2,q/uKL.z).xz; dx0+=texture2D(uD2,(q+vec2(h,0.))/uKL.z).xz; dz0+=texture2D(uD2,(q+vec2(0.,h))/uKL.z).xz; }
+          float n0=.86+.3*sin(q.x*.021+q.y*.013-uTs*.09)*sin(q.y*.024-q.x*.011+uTs*.07); n0*=mix(.06,1.,smoothstep(0.,1.6,-ground(q)))*windf(q).a;
+          vec2 qe=q+vec2(h,0.), qz=q+vec2(0.,h); float ne=.86+.3*sin(qe.x*.021+qe.y*.013-uTs*.09)*sin(qe.y*.024-qe.x*.011+uTs*.07); ne*=mix(.06,1.,smoothstep(0.,1.6,-ground(qe)))*windf(qe).a;
+          float nz=.86+.3*sin(qz.x*.021+qz.y*.013-uTs*.09)*sin(qz.y*.024-qz.x*.011+uTs*.07); nz*=mix(.06,1.,smoothstep(0.,1.6,-ground(qz)))*windf(qz).a;
+          vec2 D0=d0*n0, Dx=dx0*ne, Dz=dz0*nz; float xx=(Dx.x-D0.x)/h, zx=(Dx.y-D0.y)/h, xz=(Dz.x-D0.x)/h, zz=(Dz.y-D0.y)/h;
+          o=vec3(0.); D=D0; G=vec3(0.); J=(1.+xx)*(1.+zz)-xz*zx;
+        }
         else { chop(q,0.,o,D,G); J=(1.+G.x)*(1.+G.z)-G.y*G.y; }
         float n=texture2D(uFt,q*.031).b-.42, g=gust(q)*uGu.w;
-        float br=1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4));
+        float br=(1.-smoothstep(uCapJ-.05,uCapJ+.02,J+n*.12-.05*(g-.4)))*smoothstep(.03,.2,uCap); /* Schaumkronen erst, wenn der Wind reicht, auf jeder Qualitätsstufe gleich */
         vec4 s=swell(q); vec2 w=q+D; float wk=texture2D(uWk,w/${wakeM}.).r*(1.-smoothstep(25.,31.,length(w-uPl.xz)));
         float f=old.r*exp(-uDtm*1.5), l=old.g*exp(-uDtm*.16)-uDtm*.012;
         f=min(1.,max(f+br*uDtm*8.,max(s.y,wk*.85)))*smoothstep(-.02,.05,.3-ground(q)); l=max(l,f*.85);

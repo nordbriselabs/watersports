@@ -22,7 +22,7 @@ export const SEA = { brouwersdam: { 12: [0.32, 11], 18: [0.7, 18], 25: [1.25, 28
 // Umrechnung: eine Teilwelle mit Höhe 1 hat eine Streuung von 0,36, Hs ist das Vierfache der Streuung
 const NORM = 1 / (4 * 0.36 * 0.8);
 // Anteil der Fläche, der je Windstärke gerade bricht
-const BREAK = { 12: 0.001, 18: 0.013, 25: 0.045, 33: 0.1 };
+const BREAK = { 12: 0.004, 18: 0.016, 25: 0.045, 33: 0.1 };
 // Spektrum der Windsee: Gewicht je Wellenlänge (als Anteil der Hauptwelle). Zwischen den Stützstellen wird über den Logarithmus gemischt
 const RATIO = [1.15, 0.8, 0.56, 0.38, 0.25, 0.165, 0.108, 0.07, 0.046], WEIGHT = [0.75, 1, 0.95, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6], KURZ = 0.55; // kürzere Wellen zeigt das feine Netz um den Fahrer; Physik und Shader rechnen dieselben Teilwellen
 const gewicht = r => { let i = 0; while (i < RATIO.length - 2 && r < RATIO[i + 1]) i++; const t = Math.min(1, Math.max(0, Math.log(RATIO[i] / r) / Math.log(RATIO[i] / RATIO[i + 1]))); return mix(WEIGHT[i], WEIGHT[i + 1], t) * r ** 1.12; };
@@ -51,10 +51,13 @@ export class Waves {
     // Dicht benachbarte Längen schweben gegeneinander: So entstehen Wellengruppen von selbst
     const lo = Math.max(RATIO[RATIO.length - 1], Math.min(0.5, KURZ / Lp)), hi = RATIO[0]; let r = 29; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
     const rat = Array.from({ length: N }, (_, i) => hi * (lo / hi) ** ((i + 0.15 + 0.7 * R()) / N)), a = rat.map(gewicht), n = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
-    this.setChop(rat.map(v => v * Lp), a.map(v => v / n * Hs * k * NORM), ang, quer); this.u.uHs.value = Math.max(0.05, Hs * k); this.u.uCapJ.value = this.capJ((BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55));
-    this.seeHs = Hs * k; this.seeLp = Lp; this.seeAng = ang; this.seeWind = (wind || 18) * 0.5144; this.baueFft();
+    this.setChop(rat.map(v => v * Lp), a.map(v => v / n * Hs * k * NORM), ang, quer); this.u.uHs.value = Math.max(0.05, Hs * k);
+    this.seeHs = Hs * k; this.seeLp = Lp; this.seeAng = ang; this.seeWind = (wind || 18) * 0.5144;
+    this.brech = (BREAK[wind] || 0) * Math.min(1, 0.15 + Hs * 0.55);
+    // Erst die See dieser Stufe bauen, dann die Brechschwelle daran messen. Sonst gilt die Schwelle der vorigen Stufe oder des vorigen Windes
+    this.baueFft(); this.u.uCapJ.value = this.capJ(this.brech);
   }
-  setFft(an, N = this.fftN, kask = this.fftK) { this.fftOn = !!an; this.fftN = N; this.fftK = kask; this.baueFft(); }
+  setFft(an, N = this.fftN, kask = this.fftK) { this.fftOn = !!an; this.fftN = N; this.fftK = kask; this.baueFft(); if (this.brech != null) this.u.uCapJ.value = this.capJ(this.brech); }
   baueFft() { if (!this.fftOn) { this.cpu.aus(); return; } this.cpu.bauen(this.fftN, this.fftK, this.seeWind || 9, this.seeAng || 0, this.seeHs || 0.3, this.seeLp || 8); this.cpu.tick(this.t); }
   // Höhenkarte des Grunds: d Höhen in m (Wasserstand 0), n Punkte je Seite, b Ausschnitt [x, z, Breite, Tiefe]
   setGround(map, tex) { this.map = map; if (tex) { this.u.uDt.value = tex; this.u.uDb.value.set(...map.b); } }
@@ -123,8 +126,10 @@ export class Waves {
   }
   // Verdichtung der Fläche: 1 in Ruhe, klein am Kamm. Unter der Schwelle bricht die Welle.
   capJ(part) {
-    if (!part) return -9; const J = [], o = {}, map = this.map, F = this.F; this.map = this.F = null; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
-    for (let i = 0; i < 6000; i++) { this.raw(R() * 4000, R() * 4000, o); J.push((1 + o.xx) * (1 + o.zz) - o.xz * o.xz); }
+    if (!part) return -9; const J = [], o = {}, a = {}, b = {}, map = this.map, F = this.F; this.map = this.F = null; let r = 11; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+    // FFT-Schaum misst die Jacobi aus dem Versatz, Gerstner aus den Ableitungen. Die Schwelle folgt derselben Rechnung
+    if (this.fftOn && this.cpu.an) { const h = 0.6; for (let i = 0; i < 6000; i++) { const x = R() * 4000, z = R() * 4000; this.raw(x, z, o); this.raw(x + h, z, a); this.raw(x, z + h, b); const xx = (a.X - o.X) / h, zx = (a.Z - o.Z) / h, xz = (b.X - o.X) / h, zz = (b.Z - o.Z) / h; J.push((1 + xx) * (1 + zz) - xz * zx); } }
+    else for (let i = 0; i < 6000; i++) { this.raw(R() * 4000, R() * 4000, o); J.push((1 + o.xx) * (1 + o.zz) - o.xz * o.xz); }
     this.map = map; this.F = F; return J.sort((a, b) => a - b)[Math.floor(part * J.length)];
   }
   chop(x, z) { return this.rest(x, z, tr).h; }

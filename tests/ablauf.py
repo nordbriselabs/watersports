@@ -139,7 +139,7 @@ def offline(b, errors, root):
         c = b.new_context(viewport={"width": 390, "height": 664}, has_touch=True, is_mobile=True, reduced_motion="reduce"); g = c.new_page(); g.set_default_timeout(60_000); g.on("pageerror", lambda e: errors.append(f"Offline: {e}")); g.add_init_script("HTMLCanvasElement.prototype.getContext = (o => function (a, ...r) { const g = o.call(this, a, ...r); if (g && /webgl/.test(a)) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; return g; })(HTMLCanvasElement.prototype.getContext);" + (vorher or "")); return g # Zeichnen kostet hier nur Zeit
     def lade(g, wohin=None):
         t = time.time(); g.goto(f"http://127.0.0.1:{port[0]}/", wait_until="commit") if wohin is None else g.reload(wait_until="commit"); g.wait_for_function("document.getElementById('menu')?.dataset.step === 'haupt'"); return time.time() - t
-    lager = "async () => (await (await caches.open('luv')).keys()).map(r => new URL(r.url).pathname)"; 
+    lager = "async () => (await (await caches.open('luv-2')).keys()).map(r => new URL(r.url).pathname)"; 
     def warte(g, n): # wait_for_function wartet nicht auf Promises
         for _ in range(120):
             da = g.evaluate(lager)
@@ -161,7 +161,7 @@ def offline(b, errors, root):
     s = an(); regel[0] = lambda p: 0 if p == "/" else -1; lade(g, 1); soll("Verbindung reißt nach der Seite ab", g.title(), "Fassung 2"); g.wait_for_timeout(3500); aus(s); lade(g, 1); soll("nach dem Abriss ohne Netz", fassung(), EINS)
     s = an(); regel[0] = lambda p: 0; lade(g, 1); soll("neue Fassung kommt sofort", fassung(), ZWEI)
     for _ in range(40):
-        if "Fassung 2" in g.evaluate("async () => (await (await (await caches.open('luv')).match(location.href))?.text()) || ''"): break
+        if "Fassung 2" in g.evaluate("async () => (await (await (await caches.open('luv-2')).match(location.href))?.text()) || ''"): break
         g.wait_for_timeout(250)
     g.wait_for_timeout(500); aus(s); lade(g, 1); soll("neue Fassung auch ohne Netz", fassung(), ZWEI)
     s = an(); lahm.set(); t = lade(g, 1); print(f"lahmes Netz: nach {t:.1f} s im Menü"); soll("lahmes Netz hält nicht auf", t < 20); lahm.clear(); neu.clear(); g.context.close()
@@ -171,7 +171,8 @@ def offline(b, errors, root):
     # Vorrat: Auch als App lädt nur das gewählte Revier. Der Knopf holt den Rest, übersteht einen Abriss und macht dort weiter
     g = fenster("const mm = matchMedia; window.matchMedia = q => q.includes('standalone') ? { matches: true } : mm(q);"); lade(g); warte(g, ["/assets/spots/karten.png", "/assets/spots/lauterbourg.bin"]); g.wait_for_timeout(1500); soll("als App nur das gewählte Revier", [x for x in g.evaluate(lager) if x.endswith(".bin") and "spots" in x], ["/assets/spots/lauterbourg.bin"])
     bis = lambda t: g.wait_for_function("t => document.getElementById('offline')?.innerText.includes(t)", arg=t); g.click("#wb [data-go=spot]"); bis("fehlen 8 Reviere, rund 14 MB")
-    regel[0] = lambda p: -1 if "reschensee" in p else 0.3 if "spots" in p else 0; g.click("#offline"); bis("von 9 Revieren geladen"); g.click("#wback"); g.click("#wb [data-go=spot]"); bis("Lädt für offline"); bis("nicht geklappt"); n = len([x for x in g.evaluate(lager) if x.endswith("_fern.jpg")]); soll("Abriss: Teil ist da", 1 < n < 9)
+    regel[0] = lambda p: -1 if "reschensee" in p else 0.3 if "spots" in p else 0; g.click("#offline");
+    bis("von 9 Revieren geladen"); g.click("#wback"); g.click("#wb [data-go=spot]"); bis("Lädt für offline"); bis("nicht geklappt"); n = len([x for x in g.evaluate(lager) if x.endswith("_fern.jpg")]); soll("Abriss: Teil ist da", 1 < n < 9)
     regel[0] = lambda p: 0; g.click("#offline"); bis("Alle Reviere sind offline dabei"); da = warte(g, [f"/assets/spots/{k}{e}" for k in ("lauterbourg", "brouwersdam", "gold", "epplesee", "ellenbogen", "reschensee", "plobsheim", "kapstadt", "maasvlakte") for e in (".bin", ".jpg", "_fern.jpg", "_fein.jpg")]); print(f"Vorrat: {len(da)} Dateien gespeichert"); aus(s); lade(g, 1); g.click("#wb [data-go=spot]"); g.click("#wb [data-k=spot][data-v=gold]"); g.wait_for_function("document.getElementById('menu').dataset.step === 'haupt'"); soll("nie geöffnetes Revier ohne Netz", "Gold" in g.inner_text("#wb")); g.context.close()
 
 

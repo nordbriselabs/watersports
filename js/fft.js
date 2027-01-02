@@ -117,7 +117,8 @@ export class CpuOzean {
     let sum = 0, n = 0; const o = {};
     for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { this.sample(i * 7.3, j * 5.1, o); sum += o.h * o.h; n++; }
     const ist = 4 * Math.sqrt(sum / n), s = Math.max(0.05, Hs) * (Hs > 1.4 ? 0.34 : Hs > 0.9 ? 0.60 : 0.78) / Math.max(ist, 1e-4);
-    if (Math.abs(s - 1) > 0.02) { for (const k of this.kaskaden) for (let i = 0; i < k.h0.length; i++) k.h0[i] *= s; this.t = 1e9; }
+    // Nach dem Skalieren die Felder neu rechnen. Sonst bleibt die See bei t = 0 auf der unskalierten Höhe, und der nächste Tick auf 0 wird übersprungen
+    if (Math.abs(s - 1) > 0.02) { for (const k of this.kaskaden) { for (let i = 0; i < k.h0.length; i++) k.h0[i] *= s; k.t = 1e9; } this.t = 1e9; this.tick(0); }
   }
   aus() { this.an = false; }
   tick(t) { if (!this.an) return; this.t = t; for (const k of this.kaskaden) k.evolve(t, this.chop); }

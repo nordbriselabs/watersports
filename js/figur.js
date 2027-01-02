@@ -1,0 +1,70 @@
+// Sichtbarer Fahrer: Microsoft-Rocketbox-Figur Sports_Male_01, auf das Spiel-Skelett umgerechnet.
+// Die Haltung bleibt in Body.solve. Diese Datei dreht nur die Knochen der Figur mit.
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from './lib/utils/SkeletonUtils.js';
+
+const MAP = [
+  ['pelvis', 'Bip01_Pelvis'], ['spine', 'Bip01_Spine'], ['chest', 'Bip01_Spine2'], ['neck', 'Bip01_Neck'], ['head', 'Bip01_Head'],
+  ['clavL', 'Bip01_L_Clavicle'], ['uaL', 'Bip01_L_UpperArm'], ['faL', 'Bip01_L_Forearm'], ['handL', 'Bip01_L_Hand'],
+  ['clavR', 'Bip01_R_Clavicle'], ['uaR', 'Bip01_R_UpperArm'], ['faR', 'Bip01_R_Forearm'], ['handR', 'Bip01_R_Hand'],
+  ['thL', 'Bip01_L_Thigh'], ['shL', 'Bip01_L_Calf'], ['footL', 'Bip01_L_Foot'],
+  ['thR', 'Bip01_R_Thigh'], ['shR', 'Bip01_R_Calf'], ['footR', 'Bip01_R_Foot'],
+];
+const FINGER = { L: ['Bip01_L_Finger1', 'Bip01_L_Finger11', 'Bip01_L_Finger2', 'Bip01_L_Finger21', 'Bip01_L_Finger3', 'Bip01_L_Finger31', 'Bip01_L_Finger0', 'Bip01_L_Finger01'], R: ['Bip01_R_Finger1', 'Bip01_R_Finger11', 'Bip01_R_Finger2', 'Bip01_R_Finger21', 'Bip01_R_Finger3', 'Bip01_R_Finger31', 'Bip01_R_Finger0', 'Bip01_R_Finger01'] };
+
+let vorlage = null;
+export async function loadFigur() {
+  if (vorlage) return vorlage;
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const url = new URL('../assets/rider/sports_male.glb', import.meta.url).href;
+  vorlage = await loader.loadAsync(url);
+  vorlage.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  return vorlage;
+}
+
+function anzug(mat) {
+  mat.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 u=vMapUv; bool hand=(u.x>0.76&&u.x<0.98&&u.y>0.83&&u.y<0.95)||(u.x>0.02&&u.x<0.24&&u.y>0.83&&u.y<0.95);
+      bool fuss=(u.x>0.59&&u.x<0.80&&u.y>0.72)||(u.x>0.20&&u.x<0.41&&u.y>0.72);
+      if(!hand&&!fuss){ float l=dot(diffuseColor.rgb,vec3(0.30,0.50,0.20)); diffuseColor.rgb=vec3(0.028,0.032,0.038)*(0.45+1.15*l); }
+    `);
+  };
+  mat.customProgramCacheKey = () => 'neopren';
+  mat.roughness = 0.62; mat.metalness = 0.02;
+  return mat;
+}
+
+export class Figur {
+  constructor(body) {
+    const src = vorlage.scene; this.root = cloneSkinned(src); this.body = body; this.bones = {}; this.rest = {};
+    this.root.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.map) o.material.map = o.material.map; if (o.material.name === 'm021_body' || o.name.includes('static')) anzug(o.material); o.castShadow = o.receiveShadow = true; } });
+    body.g.add(this.root);
+    this.root.updateMatrixWorld(true);
+    const inv = new THREE.Quaternion();
+    body.g.getWorldQuaternion(inv).invert();
+    for (const [, name] of MAP) { const b = this.bones[name]; if (!b) continue; const q = new THREE.Quaternion(); b.getWorldQuaternion(q); this.rest[name] = inv.clone().multiply(q); }
+    this.q = new THREE.Quaternion(); this.pq = new THREE.Quaternion(); this.wq = new THREE.Quaternion();
+    body.skin.visible = false; body.hair.visible = false; if (body.vest) body.vest.visible = false;
+  }
+  follow() {
+    const g = this.body.g; g.updateMatrixWorld(true);
+    const pelvis = this.bones['Bip01_Pelvis'], gp = this.body.b.pelvis;
+    if (pelvis && gp) {
+      this.root.position.set(0, 0, 0); this.root.updateMatrixWorld(true);
+      const want = gp.position, have = new THREE.Vector3(); pelvis.getWorldPosition(have); g.worldToLocal(have);
+      this.root.position.copy(want).sub(have);
+    }
+    for (const [game, name] of MAP) {
+      const bone = this.bones[name], src = this.body.b[game]; if (!bone || !src || !this.rest[name]) continue;
+      this.wq.copy(src.quaternion).multiply(this.rest[name]);
+      bone.parent.getWorldQuaternion(this.pq); g.getWorldQuaternion(this.q);
+      this.pq.premultiply(this.q.invert());
+      bone.quaternion.copy(this.pq.invert().multiply(this.wq));
+      bone.updateMatrixWorld(true);
+    }
+    for (const s of ['L', 'R']) { const c = this.body.curl[s] || 0; for (const name of FINGER[s]) { const b = this.bones[name]; if (b) b.rotateX(c * 0.85); } }
+  }
+}
