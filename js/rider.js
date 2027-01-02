@@ -11,7 +11,9 @@ import { Schwung, Feder, rau } from './schwung.js';
 import { clamp, damp, lerp, sstep as rampe } from './mathe.js';
 import { V } from './vektor.js';
 import { cfg } from './einstellungen.js';
+import { geraet } from './qualitaet.js';
 const UP = V(0, 1, 0);
+const feinBild = () => { const g = cfg.grafik; return g === 'hoch' || g === 'ultra' || (g === 'auto' && !geraet().phone); };
 const std = (c, r = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...x });
 const m4 = new THREE.Matrix4(), E1 = new THREE.Euler(), Q1 = new THREE.Quaternion();
 // Dünner Stoff: Sonne und Himmel scheinen von der Rückseite durch
@@ -52,7 +54,7 @@ export class Rider {
 // ---------- Boards ----------
 // deco malt das Deck, unten die Unterseite (von unten gelesen richtig herum, vorn ist oben). kan: Kanäle als Bump, Liste aus [Mitte, Breite, von, bis]
 function board(L, W, T, nose, tail, rocker, col, deco, unten, kan) {
-  const fein = cfg.grafik !== 'niedrig', n = fein ? 112 : 56, m = fein ? 36 : 20, p = [], uv = [], ix = [];
+  const fein = feinBild(), n = fein ? 112 : 56, m = fein ? 36 : 20, p = [], uv = [], ix = [];
   const kanal = (x, t) => { if (!kan) return 0; let d = 0; for (const [mitte, b, a, e] of kan) { if (t < a || t > e) continue; const u = Math.abs(x - (mitte - 0.5) * 2); if (u < b) d = Math.max(d, 0.011 * (1 - u / b) * Math.sin(Math.PI * (t - a) / Math.max(0.05, e - a))); } return d; };
   for (let i = 0; i <= n; i++) {
     const t = i / n, z = (t - 0.5) * L, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), t > 0.5 ? nose : tail)), 0.55), w = W / 2 * e, y = rocker * (Math.pow(Math.max(0, t - 0.42) / 0.58, 2.2) + 0.42 * Math.pow(Math.max(0, 0.38 - t) / 0.38, 1.8)), th = T * (0.32 + 0.68 * Math.pow(e, 0.55));
@@ -70,7 +72,7 @@ function board(L, W, T, nose, tail, rocker, col, deco, unten, kan) {
   }`); }; mt.customProgramCacheKey = () => 'brett'; return new THREE.Mesh(g, mt);
 }
 const pad = (w, l, z, y, c = 0x20262c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, l), std(c, 0.95)); m.position.set(0, y, z); return m; };
-const fin = (h, c, z, x = 0, col = 0x14181c) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-c * 0.35, -h * 0.55, -c * 0.15, -h); s.quadraticCurveTo(c * 0.55, -h * 0.42, c * 0.15, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.007, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0016, bevelSegments: 2 }), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.22, clearcoat: 0.75, clearcoatRoughness: 0.12, transmission: 0.08, thickness: 0.01 })); m.rotation.y = -Math.PI / 2; m.position.set(x, -0.03, z); return m; };
+const fin = (h, c, z, x = 0, col = 0x14181c) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-c * 0.35, -h * 0.55, -c * 0.15, -h); s.quadraticCurveTo(c * 0.55, -h * 0.42, c * 0.15, 0); const fein = feinBild(), m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.007, bevelEnabled: fein, bevelThickness: 0.0016, bevelSize: 0.0016, bevelSegments: fein ? 2 : 1 }), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.22, clearcoat: fein ? 0.75 : 0.25, clearcoatRoughness: 0.12, transmission: fein ? 0.08 : 0, thickness: 0.01 })); m.rotation.y = -Math.PI / 2; m.position.set(x, -0.03, z); return m; };
 // Malhilfen für die Unterseiten. band: schräger Streifen über die ganze Breite, wort: Schriftzug längs
 const band = (c, w, h, f, a, b, k = 0) => { c.fillStyle = f; c.beginPath(); c.moveTo(0, h * a); c.lineTo(w, h * (a + k)); c.lineTo(w, h * (b + k)); c.lineTo(0, h * b); c.fill(); };
 const wort = (c, w, h, t, y, f, g = 0.5, st = 1) => { c.save(); c.translate(w / 2, h * y); c.rotate(-Math.PI / 2); c.scale(st, 1); c.fillStyle = f; c.font = `italic 900 ${Math.round(w * g)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 0); c.restore(); };
@@ -103,7 +105,7 @@ function standpad(N, x, y, z, w, l, br, col = 0x20262c) {
    z0: Lage vor der Brettmitte, unten: Unterseite des Bretts am Mast, hoch: Mastlänge gegenüber 0,89 m. Der vordere Flügel sitzt wie in FOILS (js/game.js) bei z = z0 - 0,06 in der Tiefe 0,89 * hoch, der Mast 22 cm dahinter */
 const FOILMASS = { wing: { S: 0.08, b: 0.98 }, kite: { S: 0.1, b: 0.82 } }, XS = [0, 0.06, 0.24, 0.55, 1, 0.55, 0.24, 0.06], NACA = x => 5 * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
 function hydrofoil(art, z0, unten = -0.035, hoch = 1) {
-  const fein = cfg.grafik !== 'niedrig', F = { ...FOILMASS[art], ...FOIL.FLUEGEL?.[art] }, tief = -0.89 * hoch, zm = z0 - 0.28, { teil, haut, mesh } = netz(), CARBON = 0x1c2126, ALU = 0x9aa3aa;
+  const fein = feinBild(), F = { ...FOILMASS[art], ...FOIL.FLUEGEL?.[art] }, tief = -0.89 * hoch, zm = z0 - 0.28, { teil, haut, mesh } = netz(), CARBON = 0x1c2126, ALU = 0x9aa3aa;
   // Profil: Dicke nach NACA, vorn rund, hinten spitz, einmal herum. Liefert [Weg nach hinten, Höhe] für die Tiefe ch, die Dicke d und die Wölbung w
   const prof = (j, ch, d, w = 0) => { const x = XS[j], o = j % 4 ? (j < 4 ? 1 : -1) : 0; return [x * ch, (o * NACA(x) * d + w * 4 * x * (1 - x)) * ch]; };
   // Flügel: zur Spitze schmaler und gerundet, nach hinten gepfeilt, die Enden hängen etwas (vform). Die Linie auf einem Viertel der Tiefe liegt im Mittel bei z
@@ -197,10 +199,10 @@ function buildBar() {
   const o = new THREE.Group(), str = [vor(BARL, 0xc4372b), vor(-BARL, 0x2b6cb0), stück(0, [0.006, 0, 0.56, 0x2a3036], [0.017, 0.56, YM, 0x15191d], [0.022, 0.55, 0.58, 0xc4372b]), loop]; o.add(bake(g), ...str); o.userData.str = str; return o;
 }
 let letzter; // Der Kite des Spielers bleibt über Neustarts erhalten, solange Bauart und Größe gleich sind
-const spielKite = (art, A) => { const fein = cfg.grafik !== 'niedrig', k = art + A + fein; if (letzter?.k !== k) { letzter?.o.g.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); letzter = { k, o: buildKite(art, thin, A, fein) }; } return letzter.o; };
-export const mateKite = art => buildKite(art, thin, undefined, cfg.grafik !== 'niedrig');
+const spielKite = (art, A) => { const fein = feinBild(), k = art + A + fein; if (letzter?.k !== k) { letzter?.o.g.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); letzter = { k, o: buildKite(art, thin, A, fein) }; } return letzter.o; };
+export const mateKite = art => buildKite(art, thin, undefined, feinBild());
 function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv)
-  const fein = cfg.grafik !== 'niedrig', g = new THREE.Group(), nu = fein ? 40 : 20, nv = fein ? 12 : 7, p = [], uv = [], wf = [], ix = [], sp = 1.62, le = a => 0.55 - 0.72 * Math.pow(Math.abs(a), 1.8), ch = a => 1.22 * Math.pow(1 - Math.pow(Math.abs(a), 2.4) * 0.9, 0.7), dh = a => 0.32 * Math.pow(Math.abs(a), 1.5);
+  const fein = feinBild(), g = new THREE.Group(), nu = fein ? 40 : 20, nv = fein ? 12 : 7, p = [], uv = [], wf = [], ix = [], sp = 1.62, le = a => 0.55 - 0.72 * Math.pow(Math.abs(a), 1.8), ch = a => 1.22 * Math.pow(1 - Math.pow(Math.abs(a), 2.4) * 0.9, 0.7), dh = a => 0.32 * Math.pow(Math.abs(a), 1.5);
   // Das Tuch ist an Fronttube, Strut und Tips angenäht und wölbt sich dazwischen: zwei Bäuche. bauch: Anteil über die Spannweite, 0 an Strut und Tip
   const bauch = a => Math.pow(Math.sin(Math.PI * Math.pow(Math.abs(a), 0.8)), 0.7);
   for (let i = 0; i <= nu; i++) { const a = i / nu * 2 - 1, B = bauch(a); for (let j = 0; j <= nv; j++) { const v = j / nv, t = Math.sin(Math.PI * Math.pow(v, 0.6)); p.push(dh(a) - 0.012 * Math.min(1, v * 6) - 0.09 * B * t, a * sp, le(a) - v * ch(a)); uv.push(i / nu, 1 - v); wf.push(B * v * v, B * t); } }
@@ -211,7 +213,7 @@ function buildWing() { // Spannweite = y, Profiltiefe = -z, Unterseite = +x (Luv
     c.strokeStyle = 'rgba(10,20,30,.28)'; c.lineWidth = 1.6; for (const x of [0.16, 0.24, 0.32, 0.41, 0.59, 0.68, 0.76, 0.84]) { c.beginPath(); c.moveTo(W * x, 0); c.lineTo(W * x, H); c.stroke(); } for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(0, H * i / 6); c.lineTo(W, H * i / 6); c.stroke(); }
     for (const x of [0.6, 0.29]) { const X = W * x, Y = H * 0.28, w = W * 0.12, h = H * 0.46, r = 10, weg = () => { c.beginPath(); c.roundRect(X, Y, w, h, r); }; c.globalCompositeOperation = 'destination-out'; weg(); c.fill(); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(186,220,232,.28)'; weg(); c.fill(); c.strokeStyle = '#0e2a47'; c.lineWidth = 5; weg(); c.stroke(); } });
   /* Last und Flattern im Shader, wie beim Kite: Unter Zug werden die Bäuche tiefer, lose läuft eine Welle über die Abströmkante. u.l: Last 0 bis 1, u.f: Flattern 0 bis 1, u.t: Zeit */
-  const u = { t: { value: 0 }, f: { value: 0.25 }, l: { value: 0.6 } }, tuch = new THREE.MeshPhysicalMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.48, transparent: true, depthWrite: true, transmission: 0.12, thickness: 0.02, sheen: 0.35 });
+  const u = { t: { value: 0 }, f: { value: 0.25 }, l: { value: 0.6 } }, tuch = new THREE.MeshPhysicalMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.48, transparent: true, depthWrite: true, transmission: fein ? 0.12 : 0, thickness: 0.02, sheen: fein ? 0.35 : 0 });
   tuch.onBeforeCompile = s => { s.uniforms.wt = u.t; s.uniforms.wk = u.f; s.uniforms.wl = u.l; s.vertexShader = 'uniform float wt,wk,wl;\nattribute vec2 wf;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x-=wf.y*.075*wl+wk*wf.x*(.045*sin(uv.x*44.+wt*29.)+.03*sin(uv.x*19.-wt*17.+uv.y*6.));'); };
   const sm = new THREE.Mesh(geo, thin(tuch)); tuch.customProgramCacheKey = () => 'wingtuch'; sm.renderOrder = 3; sm.frustumCulled = false; g.add(sm); g.userData.u = u;
   /* Gestell: segmentierte Fronttube, Mittelstrut, Boom mit Griffen, Fensterrahmen */
